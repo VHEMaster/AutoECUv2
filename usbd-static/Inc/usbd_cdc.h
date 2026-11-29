@@ -151,6 +151,9 @@ extern USBD_ClassTypeDef USBD_CDC;
 /** @defgroup USB_CORE_Exported_Functions
   * @{
   */
+/* Assign consecutive bulk and notification endpoints before enumeration. */
+void USBD_CDC_SetEndpoints(uint8_t bulk_ep);
+
 uint8_t USBD_CDC_RegisterInterface(USBD_HandleTypeDef *pdev,
                                    USBD_CDC_ItfTypeDef *fops);
 

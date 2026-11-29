@@ -9,6 +9,7 @@ static uint16_t config_length;
 static uint8_t vcp_enabled;
 static uint8_t winusb_enabled;
 static uint8_t cdc_interface;
+static uint8_t cdc_bulk_ep;
 static uint8_t cdc_open;
 static uint8_t vendor_open;
 
@@ -32,6 +33,8 @@ USBD_StatusTypeDef USBD_COMPOSITE_Configure(uint8_t vcp, uint8_t winusb)
   vcp_enabled = vcp;
   winusb_enabled = winusb;
   cdc_interface = winusb ? 1u : 0u;
+  cdc_bulk_ep = winusb ? 2u : 1u;
+  USBD_CDC_SetEndpoints(cdc_bulk_ep);
   config_length = sizeof(config_header);
   memcpy(config_desc, config_header, config_length);
 
@@ -65,6 +68,15 @@ USBD_StatusTypeDef USBD_COMPOSITE_Configure(uint8_t vcp, uint8_t winusb)
       }
       if(item[1] == USB_DESC_TYPE_INTERFACE && item[0] >= 9u) {
         item[2] += cdc_interface;
+      } else if(item[1] == USB_DESC_TYPE_ENDPOINT && item[0] >= 7u) {
+        /* CDC template uses EP2/EP3; standalone CDC uses EP1/EP2. */
+        if(item[2] == CDC_IN_EP) {
+          item[2] = 0x80u | cdc_bulk_ep;
+        } else if(item[2] == CDC_OUT_EP) {
+          item[2] = cdc_bulk_ep;
+        } else if(item[2] == CDC_CMD_EP) {
+          item[2] = 0x80u | (cdc_bulk_ep + 1u);
+        }
       } else if(item[1] == 0x24u && item[0] >= 5u) {
         if(item[2] == 0x01u) {
           item[4] += cdc_interface;
@@ -82,6 +94,11 @@ USBD_StatusTypeDef USBD_COMPOSITE_Configure(uint8_t vcp, uint8_t winusb)
   config_desc[4] = (winusb ? 1u : 0u) + (vcp ? 2u : 0u);
 
   return USBD_OK;
+}
+
+uint8_t USBD_COMPOSITE_GetEndpointCount(void)
+{
+  return vcp_enabled ? (winusb_enabled ? 4u : 3u) : 2u;
 }
 
 static uint8_t *composite_get_config(uint16_t *length)
@@ -157,7 +174,8 @@ static uint8_t composite_setup(USBD_HandleTypeDef *pdev, USBD_SetupReqTypedef *r
     }
     if(req->bmRequest == 0x02u && req->bRequest == USB_REQ_CLEAR_FEATURE &&
         req->wValue == USB_FEATURE_EP_HALT &&
-        (req->wIndex == CDC_IN_EP || req->wIndex == CDC_OUT_EP || req->wIndex == CDC_CMD_EP)) {
+        (req->wIndex == (0x80u | cdc_bulk_ep) || req->wIndex == cdc_bulk_ep ||
+            req->wIndex == (0x80u | (cdc_bulk_ep + 1u)))) {
       return USBD_OK;
     }
   }
@@ -180,7 +198,7 @@ static uint8_t composite_data_in(USBD_HandleTypeDef *pdev, uint8_t epnum)
   if(vendor_open && epnum == (USBD_VENDOR_EP_IN & 0x0Fu)) {
     return USBD_VENDOR.DataIn(pdev, epnum);
   }
-  if(cdc_open && epnum == (CDC_IN_EP & 0x0Fu)) {
+  if(cdc_open && epnum == cdc_bulk_ep) {
     return USBD_CDC.DataIn(pdev, epnum);
   }
   return USBD_OK;
@@ -191,7 +209,7 @@ static uint8_t composite_data_out(USBD_HandleTypeDef *pdev, uint8_t epnum)
   if(vendor_open && epnum == (USBD_VENDOR_EP_OUT & 0x0Fu)) {
     return USBD_VENDOR.DataOut(pdev, epnum);
   }
-  if(cdc_open && epnum == (CDC_OUT_EP & 0x0Fu)) {
+  if(cdc_open && epnum == cdc_bulk_ep) {
     return USBD_CDC.DataOut(pdev, epnum);
   }
   return USBD_FAIL;

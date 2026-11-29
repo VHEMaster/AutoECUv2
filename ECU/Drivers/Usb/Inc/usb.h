@@ -50,8 +50,6 @@ typedef struct {
     uint32_t tx_length;
 }usb_vcp_ctx_t;
 
-typedef struct usb_ctx_tag usb_ctx_t;
-
 typedef struct usb_ctx_tag {
     usb_init_ctx_t init;
     usb_config_t config;

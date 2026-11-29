@@ -272,6 +272,13 @@ static uint8_t CDCInEpAdd = CDC_IN_EP;
 static uint8_t CDCOutEpAdd = CDC_OUT_EP;
 static uint8_t CDCCmdEpAdd = CDC_CMD_EP;
 
+void USBD_CDC_SetEndpoints(uint8_t bulk_ep)
+{
+  CDCInEpAdd = 0x80U | bulk_ep;
+  CDCOutEpAdd = bulk_ep;
+  CDCCmdEpAdd = 0x80U | (bulk_ep + 1U);
+}
+
 /**
   * @}
   */

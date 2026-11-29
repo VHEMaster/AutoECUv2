@@ -16,8 +16,8 @@ typedef enum {
   USB_FSM_START,
 }usb_fsm_t;
 
-struct usb_ctx_tag;
+typedef struct usb_ctx_tag usb_ctx_t;
 
-void usb_fsm(struct usb_ctx_tag *ctx);
+void usb_fsm(usb_ctx_t *ctx);
 
 #endif /* DRIVERS_USB_INC_USB_FSM_H_ */
