@@ -67,14 +67,6 @@
 #define LWIP_DNS_SECURE 7
 /*----- Default Value for TCP_TTL: 255 ---*/
 #define TCP_TTL 4
-/*----- Value in opt.h for TCP_SND_QUEUELEN: (4*TCP_SND_BUF + (TCP_MSS - 1))/TCP_MSS -----*/
-#define TCP_SND_QUEUELEN 9
-/*----- Value in opt.h for TCP_SNDLOWAT: LWIP_MIN(LWIP_MAX(((TCP_SND_BUF)/2), (2 * TCP_MSS) + 1), (TCP_SND_BUF) - 1) -*/
-#define TCP_SNDLOWAT 1071
-/*----- Value in opt.h for TCP_SNDQUEUELOWAT: LWIP_MAX(TCP_SND_QUEUELEN)/2, 5) -*/
-#define TCP_SNDQUEUELOWAT 5
-/*----- Value in opt.h for TCP_WND_UPDATE_THRESHOLD: LWIP_MIN(TCP_WND/4, TCP_MSS*4) -----*/
-#define TCP_WND_UPDATE_THRESHOLD 536
 /*----- Value in opt.h for LWIP_NETIF_LINK_CALLBACK: 0 -----*/
 #define LWIP_NETIF_LINK_CALLBACK 1
 /*----- Value in opt.h for LWIP_NETCONN: 1 -----*/
@@ -103,6 +95,13 @@
 
 /* Windows Direct Cable handshake: 0=disabled, 1=enabled. */
 #define PPPOS_CLIENTSERVER_SUPPORT 1
+
+/* Limit PPP IPv4 MTU and TCP segment sizes to reduce transport TX buffering. */
+#define PPP_MRU                         480
+#define PPP_MAXMRU                      480
+#define TCP_MSS                         440
+#define TCP_SND_BUF                     (2 * TCP_MSS)
+#define TCP_WND                         (4 * TCP_MSS)
 
 /* Use fixed-size, statically allocated memory pools instead of lwIP heap. */
 #define MEM_LIBC_MALLOC                 0
