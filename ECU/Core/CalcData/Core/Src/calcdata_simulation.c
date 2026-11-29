@@ -10,49 +10,109 @@
 #include "config_temperature.h"
 #include "config_global.h"
 
+typedef struct {
+    ecu_sensor_type_t type;
+    ecu_sensor_instance_t instance;
+    ecu_runtime_param_index_t value_param;
+    ecu_runtime_param_index_t trusted_param;
+    float value;
+    bool trusted;
+}calcdata_simulation_sensor_t;
+
+static calcdata_simulation_sensor_t simulated_sensors[] = {
+    {
+        .type = ECU_SENSOR_TYPE_TEMPERATURE,
+        .instance = ECU_SENSOR_TEMPERATURE_3,
+        .value_param = ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE,
+        .trusted_param = ECU_SENSOR_TEMPERATURE_READ_PARAM_TRUSTED,
+        .value = 35.0f,
+        .trusted = true,
+    },
+    {
+        .type = ECU_SENSOR_TYPE_TEMPERATURE,
+        .instance = ECU_SENSOR_TEMPERATURE_4,
+        .value_param = ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE,
+        .trusted_param = ECU_SENSOR_TEMPERATURE_READ_PARAM_TRUSTED,
+        .value = 36.0f,
+        .trusted = true,
+    },
+    {
+        .type = ECU_SENSOR_TYPE_TEMPERATURE,
+        .instance = ECU_SENSOR_TEMPERATURE_1,
+        .value_param = ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE,
+        .trusted_param = ECU_SENSOR_TEMPERATURE_READ_PARAM_TRUSTED,
+        .value = 15.0f,
+        .trusted = true,
+    },
+    {
+        .type = ECU_SENSOR_TYPE_MAF,
+        .instance = ECU_SENSOR_MAF_1,
+        .value_param = ECU_SENSOR_MAF_READ_PARAM_MASSAIRFLOW,
+        .trusted_param = ECU_SENSOR_MAF_READ_PARAM_TRUSTED,
+        .value = 250.0f,
+        .trusted = true,
+    },
+    {
+        .type = ECU_SENSOR_TYPE_PRESSURE,
+        .instance = ECU_SENSOR_PRESSURE_1,
+        .value_param = ECU_SENSOR_PRESSURE_READ_PARAM_PRESSURE,
+        .trusted_param = ECU_SENSOR_PRESSURE_READ_PARAM_TRUSTED,
+        .value = 0.880f,
+        .trusted = true,
+    },
+    {
+        .type = ECU_SENSOR_TYPE_TPS,
+        .instance = ECU_SENSOR_TPS_1,
+        .value_param = ECU_SENSOR_TPS_READ_PARAM_THROTTLE_POSITION,
+        .trusted_param = ECU_SENSOR_TPS_READ_PARAM_TRUSTED,
+        .value = 28.0f,
+        .trusted = true,
+    },
+    {
+        .type = ECU_SENSOR_TYPE_EGT,
+        .instance = ECU_SENSOR_EGT_1,
+        .value_param = ECU_SENSOR_EGT_READ_PARAM_TEMPERATURE,
+        .trusted_param = ECU_SENSOR_EGT_READ_PARAM_TRUSTED,
+        .value = 700.0f,
+        .trusted = true,
+    },
+    {
+        .type = ECU_SENSOR_TYPE_EGT,
+        .instance = ECU_SENSOR_EGT_2,
+        .value_param = ECU_SENSOR_EGT_READ_PARAM_TEMPERATURE,
+        .trusted_param = ECU_SENSOR_EGT_READ_PARAM_TRUSTED,
+        .value = 720.0f,
+        .trusted = true,
+    },
+    {
+        .type = ECU_SENSOR_TYPE_APS,
+        .instance = ECU_SENSOR_APS_1,
+        .value_param = ECU_SENSOR_APS_READ_PARAM_PEDAL_POSITION,
+        .trusted_param = ECU_SENSOR_APS_READ_PARAM_TRUSTED,
+        .value = 32.5f,
+        .trusted = true,
+    },
+};
+
 volatile bool calcdata_simulation_apply = true;
 
 void core_calcdata_simulation(ecu_core_ctx_t *ctx)
 {
+  const bool apply = calcdata_simulation_apply;
   ecu_core_runtime_global_parameters_ctx_t *params_base = &ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_SIMULATED];
-  ecu_core_runtime_value_ctx_t *params;
-  ecu_core_runtime_value_ctx_t *value;
 
-  if(calcdata_simulation_apply) {
-    params = params_base->sensors[ECU_SENSOR_TYPE_TEMPERATURE][ECU_SENSOR_TEMPERATURE_3].params[ECU_COMMON_READ];
-    value = &params[ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE]; value->value = 35.0f; value->valid = true;
-    value = &params[ECU_SENSOR_TEMPERATURE_READ_PARAM_TRUSTED]; value->value = ECU_RUNTIME_PARAMETER_TRUE; value->valid = true;
+  for(uint32_t i = 0; i < ITEMSOF(simulated_sensors); i++) {
+    const calcdata_simulation_sensor_t *sensor = &simulated_sensors[i];
+    ecu_core_runtime_value_ctx_t *params = params_base->sensors[sensor->type][sensor->instance].params[ECU_COMMON_READ];
+    ecu_core_runtime_value_ctx_t *value = &params[sensor->value_param];
+    ecu_core_runtime_value_ctx_t *trusted = &params[sensor->trusted_param];
 
-    params = params_base->sensors[ECU_SENSOR_TYPE_TEMPERATURE][ECU_SENSOR_TEMPERATURE_4].params[ECU_COMMON_READ];
-    value = &params[ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE]; value->value = 36.0f; value->valid = true;
-    value = &params[ECU_SENSOR_TEMPERATURE_READ_PARAM_TRUSTED]; value->value = ECU_RUNTIME_PARAMETER_TRUE; value->valid = true;
+    if(apply) {
+      value->value = sensor->value;
+      trusted->value = sensor->trusted ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
+    }
 
-    params = params_base->sensors[ECU_SENSOR_TYPE_TEMPERATURE][ECU_SENSOR_TEMPERATURE_1].params[ECU_COMMON_READ];
-    value = &params[ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE]; value->value = 15.0f; value->valid = true;
-    value = &params[ECU_SENSOR_TEMPERATURE_READ_PARAM_TRUSTED]; value->value = ECU_RUNTIME_PARAMETER_TRUE; value->valid = true;
-
-    params = params_base->sensors[ECU_SENSOR_TYPE_MAF][ECU_SENSOR_MAF_1].params[ECU_COMMON_READ];
-    value = &params[ECU_SENSOR_MAF_READ_PARAM_MASSAIRFLOW]; value->value = 250.0f; value->valid = true;
-    value = &params[ECU_SENSOR_MAF_READ_PARAM_TRUSTED]; value->value = ECU_RUNTIME_PARAMETER_TRUE; value->valid = true;
-
-    params = params_base->sensors[ECU_SENSOR_TYPE_PRESSURE][ECU_SENSOR_PRESSURE_1].params[ECU_COMMON_READ];
-    value = &params[ECU_SENSOR_PRESSURE_READ_PARAM_PRESSURE]; value->value = 0.880f; value->valid = true;
-    value = &params[ECU_SENSOR_PRESSURE_READ_PARAM_TRUSTED]; value->value = ECU_RUNTIME_PARAMETER_TRUE; value->valid = true;
-
-    params = params_base->sensors[ECU_SENSOR_TYPE_TPS][ECU_SENSOR_TPS_1].params[ECU_COMMON_READ];
-    value = &params[ECU_SENSOR_TPS_READ_PARAM_THROTTLE_POSITION]; value->value = 28.0f; value->valid = true;
-    value = &params[ECU_SENSOR_TPS_READ_PARAM_TRUSTED]; value->value = ECU_RUNTIME_PARAMETER_TRUE; value->valid = true;
-
-    params = params_base->sensors[ECU_SENSOR_TYPE_EGT][ECU_SENSOR_EGT_1].params[ECU_COMMON_READ];
-    value = &params[ECU_SENSOR_EGT_READ_PARAM_TEMPERATURE]; value->value = 700.0f; value->valid = true;
-    value = &params[ECU_SENSOR_EGT_READ_PARAM_TRUSTED]; value->value = ECU_RUNTIME_PARAMETER_TRUE; value->valid = true;
-
-    params = params_base->sensors[ECU_SENSOR_TYPE_EGT][ECU_SENSOR_EGT_2].params[ECU_COMMON_READ];
-    value = &params[ECU_SENSOR_EGT_READ_PARAM_TEMPERATURE]; value->value = 720.0f; value->valid = true;
-    value = &params[ECU_SENSOR_EGT_READ_PARAM_TRUSTED]; value->value = ECU_RUNTIME_PARAMETER_TRUE; value->valid = true;
-
-    params = params_base->sensors[ECU_SENSOR_TYPE_APS][ECU_SENSOR_APS_1].params[ECU_COMMON_READ];
-    value = &params[ECU_SENSOR_APS_READ_PARAM_PEDAL_POSITION]; value->value = 32.5f; value->valid = true;
-    value = &params[ECU_SENSOR_APS_READ_PARAM_TRUSTED]; value->value = ECU_RUNTIME_PARAMETER_TRUE; value->valid = true;
+    value->valid = apply;
+    trusted->valid = apply;
   }
 }
