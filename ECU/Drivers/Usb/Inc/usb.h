@@ -11,6 +11,7 @@
 #include "common.h"
 #include "versioned_usb.h"
 #include "usb_fsm.h"
+#include "time.h"
 
 typedef struct {
     uint8_t *rx_packet;
@@ -77,7 +78,7 @@ typedef struct usb_ctx_tag {
     uint32_t tx_length;
 
     usb_vcp_ctx_t vcp;
-    uint32_t disconnect_time;
+    time_us_t disconnect_time;
 
 }usb_ctx_t;
 

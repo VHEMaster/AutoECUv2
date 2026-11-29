@@ -58,6 +58,7 @@ USBD_HandleTypeDef hUsbDeviceFS;
 
 USBD_StatusTypeDef USB_DEVICE_Init(void)
 {
+  memset(&hUsbDeviceFS, 0u, sizeof(hUsbDeviceFS));
   HAL_PWREx_EnableUSBVoltageDetector();
   return USBD_Init(&hUsbDeviceFS, &FS_Desc, DEVICE_FS);
 }

@@ -301,12 +301,6 @@ static uint8_t USBD_CDC_Init(USBD_HandleTypeDef *pdev, uint8_t cfgidx)
 
   hcdc = &cdc_handle;
 
-  if (hcdc == NULL)
-  {
-    pdev->pClassDataCmsit[pdev->classId] = NULL;
-    return (uint8_t)USBD_EMEM;
-  }
-
   (void)USBD_memset(hcdc, 0, sizeof(USBD_CDC_HandleTypeDef));
 
   pdev->pClassDataCmsit[pdev->classId] = (void *)hcdc;
@@ -322,14 +316,20 @@ static uint8_t USBD_CDC_Init(USBD_HandleTypeDef *pdev, uint8_t cfgidx)
   if (pdev->dev_speed == USBD_SPEED_HIGH)
   {
     /* Open EP IN */
-    (void)USBD_LL_OpenEP(pdev, CDCInEpAdd, USBD_EP_TYPE_BULK,
-                         CDC_DATA_HS_IN_PACKET_SIZE);
+    if (USBD_LL_OpenEP(pdev, CDCInEpAdd, USBD_EP_TYPE_BULK,
+                       CDC_DATA_HS_IN_PACKET_SIZE) != USBD_OK)
+    {
+      return (uint8_t)USBD_FAIL;
+    }
 
     pdev->ep_in[CDCInEpAdd & 0xFU].is_used = 1U;
 
     /* Open EP OUT */
-    (void)USBD_LL_OpenEP(pdev, CDCOutEpAdd, USBD_EP_TYPE_BULK,
-                         CDC_DATA_HS_OUT_PACKET_SIZE);
+    if (USBD_LL_OpenEP(pdev, CDCOutEpAdd, USBD_EP_TYPE_BULK,
+                       CDC_DATA_HS_OUT_PACKET_SIZE) != USBD_OK)
+    {
+      return (uint8_t)USBD_FAIL;
+    }
 
     pdev->ep_out[CDCOutEpAdd & 0xFU].is_used = 1U;
 
@@ -339,14 +339,20 @@ static uint8_t USBD_CDC_Init(USBD_HandleTypeDef *pdev, uint8_t cfgidx)
   else
   {
     /* Open EP IN */
-    (void)USBD_LL_OpenEP(pdev, CDCInEpAdd, USBD_EP_TYPE_BULK,
-                         CDC_DATA_FS_IN_PACKET_SIZE);
+    if (USBD_LL_OpenEP(pdev, CDCInEpAdd, USBD_EP_TYPE_BULK,
+                       CDC_DATA_FS_IN_PACKET_SIZE) != USBD_OK)
+    {
+      return (uint8_t)USBD_FAIL;
+    }
 
     pdev->ep_in[CDCInEpAdd & 0xFU].is_used = 1U;
 
     /* Open EP OUT */
-    (void)USBD_LL_OpenEP(pdev, CDCOutEpAdd, USBD_EP_TYPE_BULK,
-                         CDC_DATA_FS_OUT_PACKET_SIZE);
+    if (USBD_LL_OpenEP(pdev, CDCOutEpAdd, USBD_EP_TYPE_BULK,
+                       CDC_DATA_FS_OUT_PACKET_SIZE) != USBD_OK)
+    {
+      return (uint8_t)USBD_FAIL;
+    }
 
     pdev->ep_out[CDCOutEpAdd & 0xFU].is_used = 1U;
 
@@ -355,7 +361,10 @@ static uint8_t USBD_CDC_Init(USBD_HandleTypeDef *pdev, uint8_t cfgidx)
   }
 
   /* Open Command IN EP */
-  (void)USBD_LL_OpenEP(pdev, CDCCmdEpAdd, USBD_EP_TYPE_INTR, CDC_CMD_PACKET_SIZE);
+  if (USBD_LL_OpenEP(pdev, CDCCmdEpAdd, USBD_EP_TYPE_INTR, CDC_CMD_PACKET_SIZE) != USBD_OK)
+  {
+    return (uint8_t)USBD_FAIL;
+  }
   pdev->ep_in[CDCCmdEpAdd & 0xFU].is_used = 1U;
 
   hcdc->RxBuffer = NULL;
@@ -401,16 +410,25 @@ static uint8_t USBD_CDC_DeInit(USBD_HandleTypeDef *pdev, uint8_t cfgidx)
 #endif /* USE_USBD_COMPOSITE */
 
   /* Close EP IN */
-  (void)USBD_LL_CloseEP(pdev, CDCInEpAdd);
-  pdev->ep_in[CDCInEpAdd & 0xFU].is_used = 0U;
+  if (pdev->ep_in[CDCInEpAdd & 0xFU].is_used != 0U)
+  {
+    (void)USBD_LL_CloseEP(pdev, CDCInEpAdd);
+    pdev->ep_in[CDCInEpAdd & 0xFU].is_used = 0U;
+  }
 
   /* Close EP OUT */
-  (void)USBD_LL_CloseEP(pdev, CDCOutEpAdd);
-  pdev->ep_out[CDCOutEpAdd & 0xFU].is_used = 0U;
+  if (pdev->ep_out[CDCOutEpAdd & 0xFU].is_used != 0U)
+  {
+    (void)USBD_LL_CloseEP(pdev, CDCOutEpAdd);
+    pdev->ep_out[CDCOutEpAdd & 0xFU].is_used = 0U;
+  }
 
   /* Close Command IN EP */
-  (void)USBD_LL_CloseEP(pdev, CDCCmdEpAdd);
-  pdev->ep_in[CDCCmdEpAdd & 0xFU].is_used = 0U;
+  if (pdev->ep_in[CDCCmdEpAdd & 0xFU].is_used != 0U)
+  {
+    (void)USBD_LL_CloseEP(pdev, CDCCmdEpAdd);
+    pdev->ep_in[CDCCmdEpAdd & 0xFU].is_used = 0U;
+  }
   pdev->ep_in[CDCCmdEpAdd & 0xFU].bInterval = 0U;
 
   /* DeInit  physical Interface components */
