@@ -20,10 +20,10 @@ USBD_StatusTypeDef USBD_COMPOSITE_Configure(uint8_t vcp, uint8_t winusb)
   uint16_t pos;
   uint8_t *item;
   static const uint8_t config_header[] = {
-    9u, USB_DESC_TYPE_CONFIGURATION, 0u, 0u, 0u, 1u, 0u, 0xC0u, 0u
+    9u, USB_DESC_TYPE_CONFIGURATION, 0u, 0u, 0u, 1u, USBD_IDX_CONFIG_STR, 0xC0u, 0u
   };
   static const uint8_t cdc_iad[] = {
-    8u, 0x0Bu, 0u, 2u, 0x02u, 0x02u, 0x01u, 0u
+    8u, 0x0Bu, 0u, 2u, 0x02u, 0x02u, 0x01u, USBD_IDX_VCP_STR
   };
 
   if(!vcp && !winusb) {
@@ -44,6 +44,7 @@ USBD_StatusTypeDef USBD_COMPOSITE_Configure(uint8_t vcp, uint8_t winusb)
       return USBD_FAIL;
     }
     memcpy(&config_desc[config_length], &desc[9], length - 9u);
+    config_desc[config_length + 8u] = USBD_IDX_WINUSB_STR;
     config_length += length - 9u;
   }
 
@@ -68,6 +69,7 @@ USBD_StatusTypeDef USBD_COMPOSITE_Configure(uint8_t vcp, uint8_t winusb)
       }
       if(item[1] == USB_DESC_TYPE_INTERFACE && item[0] >= 9u) {
         item[2] += cdc_interface;
+        item[8] = USBD_IDX_VCP_STR;
       } else if(item[1] == USB_DESC_TYPE_ENDPOINT && item[0] >= 7u) {
         /* CDC template uses EP2/EP3; standalone CDC uses EP1/EP2. */
         if(item[2] == CDC_IN_EP) {

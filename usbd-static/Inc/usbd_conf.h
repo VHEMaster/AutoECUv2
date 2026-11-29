@@ -72,6 +72,11 @@
 /*---------- -----------*/
 #define USBD_LPM_ENABLED     0U
 #define USBD_CLASS_BOS_ENABLED 1U
+#define USBD_CLASS_USER_STRING_DESC 1U
+
+/* Function string descriptor indexes (0..5 are reserved by the USBD core). */
+#define USBD_IDX_WINUSB_STR USBD_IDX_INTERFACE_STR
+#define USBD_IDX_VCP_STR    0x06U
 /*---------- -----------*/
 #define USBD_SELF_POWERED     1U
 

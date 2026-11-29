@@ -65,11 +65,16 @@
 
 #define USBD_VID     1155
 #define USBD_LANGID_STRING     1033
-#define USBD_MANUFACTURER_STRING     "AutoECU"
+#define USBD_MANUFACTURER_STRING     "VHEMaster"
 #define USBD_PID_FS     22336
 #define USBD_PRODUCT_STRING_FS     "AutoECUv2"
+#define USBD_PRODUCT_STRING_WINUSB     "AutoECUv2 WinUSB"
+#define USBD_PRODUCT_STRING_VCP     "AutoECUv2 VCP"
 #define USBD_CONFIGURATION_STRING_FS     "AutoECU USB"
-#define USBD_INTERFACE_STRING_FS     "AutoECU Communication"
+#define USBD_INTERFACE_STRING_WINUSB     "AutoECUv2 WinUSB"
+#define USBD_INTERFACE_STRING_VCP     "AutoECUv2 VCP"
+
+static const char *product_string = USBD_PRODUCT_STRING_FS;
 
 /* USER CODE BEGIN PRIVATE_DEFINES */
 
@@ -120,6 +125,7 @@ uint8_t * USBD_FS_ProductStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length
 uint8_t * USBD_FS_SerialStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length);
 uint8_t * USBD_FS_ConfigStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length);
 uint8_t * USBD_FS_InterfaceStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length);
+static uint8_t *USBD_FS_UserStrDescriptor(USBD_SpeedTypeDef speed, uint8_t idx, uint16_t *length);
 
 /**
   * @}
@@ -139,6 +145,7 @@ USBD_DescriptorsTypeDef FS_Desc =
 , USBD_FS_SerialStrDescriptor
 , USBD_FS_ConfigStrDescriptor
 , USBD_FS_InterfaceStrDescriptor
+, USBD_FS_UserStrDescriptor
 , USBD_VENDOR_BOS
 };
 
@@ -248,14 +255,8 @@ uint8_t * USBD_FS_LangIDStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
   */
 uint8_t * USBD_FS_ProductStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
 {
-  if(speed == 0)
-  {
-    USBD_GetString((uint8_t *)USBD_PRODUCT_STRING_FS, USBD_StrDesc, length);
-  }
-  else
-  {
-    USBD_GetString((uint8_t *)USBD_PRODUCT_STRING_FS, USBD_StrDesc, length);
-  }
+  UNUSED(speed);
+  USBD_GetString((uint8_t *)product_string, USBD_StrDesc, length);
   return USBD_StrDesc;
 }
 
@@ -319,15 +320,22 @@ uint8_t * USBD_FS_ConfigStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
   */
 uint8_t * USBD_FS_InterfaceStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
 {
-  if(speed == 0)
-  {
-    USBD_GetString((uint8_t *)USBD_INTERFACE_STRING_FS, USBD_StrDesc, length);
-  }
-  else
-  {
-    USBD_GetString((uint8_t *)USBD_INTERFACE_STRING_FS, USBD_StrDesc, length);
-  }
+  UNUSED(speed);
+  USBD_GetString((uint8_t *)USBD_INTERFACE_STRING_WINUSB, USBD_StrDesc, length);
   return USBD_StrDesc;
+}
+
+static uint8_t *USBD_FS_UserStrDescriptor(USBD_SpeedTypeDef speed, uint8_t idx, uint16_t *length)
+{
+  UNUSED(speed);
+
+  if(idx == USBD_IDX_VCP_STR) {
+    USBD_GetString((uint8_t *)USBD_INTERFACE_STRING_VCP, USBD_StrDesc, length);
+    return USBD_StrDesc;
+  }
+
+  *length = 0u;
+  return NULL;
 }
 
 /**
@@ -337,6 +345,8 @@ uint8_t * USBD_FS_InterfaceStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *leng
   */
 void USBD_FS_SetMode(uint8_t vcp_enabled, uint8_t winusb_enabled)
 {
+  product_string = vcp_enabled ? (winusb_enabled ? USBD_PRODUCT_STRING_FS : USBD_PRODUCT_STRING_VCP) : USBD_PRODUCT_STRING_WINUSB;
+
   USBD_FS_DeviceDesc[2] = winusb_enabled ? 0x10u : 0x00u;
   USBD_FS_DeviceDesc[4] = vcp_enabled ? (winusb_enabled ? 0xEFu : 0x02u) : 0u;
   USBD_FS_DeviceDesc[5] = vcp_enabled ? 0x02u : 0u;
