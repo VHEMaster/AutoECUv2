@@ -48,8 +48,16 @@ typedef struct {
     uint32_t vcp_tx_buffer_size;
 }usb_init_ctx_t;
 
+typedef enum {
+  USB_VCP_FSM_DETACHED = 0,
+  USB_VCP_FSM_WAIT_RX,
+  USB_VCP_FSM_CONNECTED_RX,
+  USB_VCP_FSM_CONNECTED_DTR,
+  USB_VCP_FSM_WAIT_DTR,
+}usb_vcp_fsm_t;
+
 typedef struct {
-    bool attached;
+    usb_vcp_fsm_t fsm;
     uint32_t generation;
     uint32_t ring_generation;
     bool rx_armed;
@@ -59,9 +67,6 @@ typedef struct {
     uint32_t tx_read_pointer;
     uint32_t tx_write_pointer;
     uint32_t tx_length;
-    bool connected;
-    bool dtr;
-    bool dtr_seen;
     uint32_t dtr_generation;
     uint32_t dtr_ring_generation;
     uint32_t tx_overflows;
@@ -128,6 +133,7 @@ error_t usb_vcp_rx(usb_ctx_t *ctx, void *buffer, uint32_t *p_length);
 error_t usb_vcp_rx_nocopy(usb_ctx_t *ctx, const void **p_buffer, uint32_t *p_length);
 error_t usb_vcp_rx_release(usb_ctx_t *ctx, uint32_t length);
 void usb_vcp_rx_discard(usb_ctx_t *ctx);
+bool usb_vcp_is_attached(const usb_ctx_t *ctx);
 bool usb_vcp_is_connected(const usb_ctx_t *ctx);
 uint32_t usb_vcp_get_generation(const usb_ctx_t *ctx);
 

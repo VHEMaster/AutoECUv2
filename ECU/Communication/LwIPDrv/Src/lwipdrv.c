@@ -24,7 +24,7 @@ static uint32_t lwipdrv_ppp_output_cb(ppp_pcb *pcb, const void *data, uint32_t l
   switch(lwipdrv_arbiter_tx(&ctx->lwip.arbiter)) {
     case LWIPDRV_TRANSPORT_RS422:
       if(ctx->init.rs422_ctx == NULL || ctx->config.rs422_enabled == false ||
-          ctx->lwip.rs422_reserved || ctx->lwip.rs422_switch_pending) {
+          ctx->lwip.rs422_reserved || ctx->lwip.rs422_switch_fsm != LWIPDRV_SWITCH_FSM_IDLE) {
         return 0u;
       }
       err = rs422_tx(ctx->init.rs422_ctx, data, len);
@@ -37,7 +37,7 @@ static uint32_t lwipdrv_ppp_output_cb(ppp_pcb *pcb, const void *data, uint32_t l
       break;
     case LWIPDRV_TRANSPORT_VCP:
       if(ctx->init.usb_ctx == NULL || ctx->config.vcp_enabled == false ||
-          ctx->lwip.vcp_reserved || ctx->lwip.vcp_switch_pending) {
+          ctx->lwip.vcp_reserved || ctx->lwip.vcp_switch_fsm != LWIPDRV_SWITCH_FSM_IDLE) {
         return 0u;
       }
       err = usb_vcp_tx(ctx->init.usb_ctx, data, len);
@@ -62,8 +62,8 @@ static void lwipdrv_ppp_link_cb(ppp_pcb *pcb, int status, void *arg)
     lwipdrv_arbiter_link_up(&ctx->lwip.arbiter);
   } else {
     lwipdrv_arbiter_close(&ctx->lwip.arbiter);
-    if(ctx->configured) {
-      ctx->lwip.restart_pending = true;
+    if(ctx->configured && ctx->lwip.ppp_fsm == LWIPDRV_PPP_FSM_IDLE) {
+      ctx->lwip.ppp_fsm = LWIPDRV_PPP_FSM_CLOSE;
     }
   }
 
@@ -176,55 +176,70 @@ error_t lwipdrv_configure(lwipdrv_ctx_t *ctx, const lwipdrv_config_t *config)
   return err;
 }
 
-static void lwipdrv_ppp_restart(lwipdrv_ctx_t *ctx)
+/* Only the lwIP main loop advances the PPP lifecycle. */
+static void lwipdrv_ppp_listen_configure(lwipdrv_ctx_t *ctx)
 {
-  err_t err;
+  IP4_ADDR(&ctx->lwip.addr_our, ctx->config.ip_addr_our[0], ctx->config.ip_addr_our[1], ctx->config.ip_addr_our[2], ctx->config.ip_addr_our[3]);
+  IP4_ADDR(&ctx->lwip.addr_his, ctx->config.ip_addr_his[0], ctx->config.ip_addr_his[1], ctx->config.ip_addr_his[2], ctx->config.ip_addr_his[3]);
+  ppp_set_ipcp_ouraddr(ctx->lwip.ppp, &ctx->lwip.addr_our);
+  ppp_set_ipcp_hisaddr(ctx->lwip.ppp, &ctx->lwip.addr_his);
+  ppp_set_silent(ctx->lwip.ppp, true);
 
-  do {
-    if(ctx->reset_trigger) {
-      ctx->reset_trigger = false;
-      ctx->lwip.restart_pending = true;
-      ctx->lwip.close_pending = false;
-      ctx->lwip.link_up = false;
-      lwipdrv_arbiter_close(&ctx->lwip.arbiter);
-      doip_lwip_stop(&ctx->doip);
-      (void)doip_reset(ctx->init.doip_ctx);
-      tunerstudio_lwip_stop(&ctx->tunerstudio);
-    }
-    BREAK_IF(!ctx->lwip.restart_pending);
+  ctx->lwip.ppp->settings.lcp_echo_interval = ctx->config.lcp_echo_enabled ? ctx->config.lcp_echo_interval : 0u;
+  ctx->lwip.ppp->settings.lcp_echo_fails = ctx->config.lcp_echo_fails;
+}
 
-    if(ctx->lwip.ppp->phase != PPP_PHASE_DEAD) {
-      if(!ctx->lwip.close_pending) {
-        ctx->lwip.close_pending = true;
-        (void)ppp_close(ctx->lwip.ppp, ctx->lwip.no_carrier ? 1u : 0u);
-      }
-      break;
-    }
-    ctx->lwip.close_pending = false;
-    ctx->lwip.no_carrier = false;
-    lwipdrv_arbiter_reset(&ctx->lwip.arbiter);
+static void lwipdrv_ppp_fsm(lwipdrv_ctx_t *ctx)
+{
+  if(ctx->reset_trigger) {
+    ctx->reset_trigger = false;
+    ctx->lwip.ppp_fsm = LWIPDRV_PPP_FSM_CLOSE;
     ctx->lwip.link_up = false;
-    if(!ctx->configured || (!ctx->config.rs422_enabled && !ctx->config.winusb_enabled && !ctx->config.vcp_enabled)) {
-      ctx->lwip.restart_pending = false;
-      break;
+    lwipdrv_arbiter_close(&ctx->lwip.arbiter);
+    doip_lwip_stop(&ctx->doip);
+    (void)doip_reset(ctx->init.doip_ctx);
+    tunerstudio_lwip_stop(&ctx->tunerstudio);
+  }
+
+  while(true) {
+    switch(ctx->lwip.ppp_fsm) {
+      case LWIPDRV_PPP_FSM_IDLE:
+        break;
+      case LWIPDRV_PPP_FSM_CLOSE:
+        if(ctx->lwip.ppp->phase != PPP_PHASE_DEAD) {
+          ctx->lwip.ppp_fsm = LWIPDRV_PPP_FSM_WAIT_DEAD;
+          (void)ppp_close(ctx->lwip.ppp, ctx->lwip.no_carrier ? 1u : 0u);
+          break;
+        }
+        ctx->lwip.ppp_fsm = LWIPDRV_PPP_FSM_LISTEN;
+        continue;
+      case LWIPDRV_PPP_FSM_WAIT_DEAD:
+        if(ctx->lwip.ppp->phase == PPP_PHASE_DEAD) {
+          ctx->lwip.ppp_fsm = LWIPDRV_PPP_FSM_LISTEN;
+          continue;
+        }
+        break;
+      case LWIPDRV_PPP_FSM_LISTEN:
+        ctx->lwip.no_carrier = false;
+        lwipdrv_arbiter_reset(&ctx->lwip.arbiter);
+        ctx->lwip.link_up = false;
+        if(!ctx->configured || (!ctx->config.rs422_enabled && !ctx->config.winusb_enabled && !ctx->config.vcp_enabled)) {
+          ctx->lwip.ppp_fsm = LWIPDRV_PPP_FSM_IDLE;
+          break;
+        }
+
+        lwipdrv_ppp_listen_configure(ctx);
+        if(ppp_listen(ctx->lwip.ppp) == ERR_OK) {
+          ppp_set_default(ctx->lwip.ppp);
+          ctx->lwip.ppp_fsm = LWIPDRV_PPP_FSM_IDLE;
+        }
+        break;
+      default:
+        ctx->lwip.ppp_fsm = LWIPDRV_PPP_FSM_CLOSE;
+        break;
     }
-
-    IP4_ADDR(&ctx->lwip.addr_our, ctx->config.ip_addr_our[0], ctx->config.ip_addr_our[1], ctx->config.ip_addr_our[2], ctx->config.ip_addr_our[3]);
-    IP4_ADDR(&ctx->lwip.addr_his, ctx->config.ip_addr_his[0], ctx->config.ip_addr_his[1], ctx->config.ip_addr_his[2], ctx->config.ip_addr_his[3]);
-    ppp_set_ipcp_ouraddr(ctx->lwip.ppp, &ctx->lwip.addr_our);
-    ppp_set_ipcp_hisaddr(ctx->lwip.ppp, &ctx->lwip.addr_his);
-    ppp_set_silent(ctx->lwip.ppp, true);
-
-    ctx->lwip.ppp->settings.lcp_echo_interval = ctx->config.lcp_echo_enabled ? ctx->config.lcp_echo_interval : 0u;
-    ctx->lwip.ppp->settings.lcp_echo_fails = ctx->config.lcp_echo_fails;
-
-    err = ppp_listen(ctx->lwip.ppp);
-    BREAK_IF(err != ERR_OK);
-
-    ppp_set_default(ctx->lwip.ppp);
-    ctx->lwip.restart_pending = false;
-
-  } while(0);
+    break;
+  }
 }
 
 error_t lwipdrv_reset(lwipdrv_ctx_t *ctx)
@@ -272,7 +287,7 @@ static void lwipdrv_rs422_select(lwipdrv_ctx_t *ctx)
 
   if(reserved != ctx->lwip.rs422_reserved) {
     ctx->lwip.rs422_reserved = reserved;
-    ctx->lwip.rs422_switch_pending = true;
+    ctx->lwip.rs422_switch_fsm = LWIPDRV_SWITCH_FSM_WAIT_PPP;
     ctx->lwip.rs422_switch_time = time_now_us();
 
     if(reserved && lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_RS422) {
@@ -286,26 +301,51 @@ static void lwipdrv_rs422_switch(lwipdrv_ctx_t *ctx)
 {
   rs422_ctx_t *rs422_ctx = ctx->init.rs422_ctx;
 
-  do {
-    BREAK_IF(rs422_ctx == NULL || ctx->lwip.rs422_switch_pending == false);
+  if(rs422_ctx == NULL) {
+    return;
+  }
 
-    /* A PPP session or negotiation using this port must close first. */
-    BREAK_IF(ctx->lwip.rs422_reserved &&
-        lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_RS422);
-
-    /* Do not interleave previously queued TX with the new transport. */
-    if(rs422_ctx->configured && (rs422_ctx->tx_busy ||
-        ATOMIC_LOAD(rs422_ctx->tx_read_pointer) != ATOMIC_LOAD(rs422_ctx->tx_write_pointer))) {
-      BREAK_IF(time_diff(time_now_us(), ctx->lwip.rs422_switch_time) < LWIPDRV_SWITCH_TIMEOUT);
-      ctx->lwip.rs422_switch_timeouts++;
-      ctx->lwip.rs422_switch_time = time_now_us();
-      BREAK_IF(rs422_reset(rs422_ctx) != E_OK);
+  while(true) {
+    switch(ctx->lwip.rs422_switch_fsm) {
+      case LWIPDRV_SWITCH_FSM_IDLE:
+        break;
+      case LWIPDRV_SWITCH_FSM_WAIT_PPP:
+        if(ctx->lwip.rs422_reserved &&
+            lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_RS422) {
+          break;
+        }
+        ctx->lwip.rs422_switch_fsm = LWIPDRV_SWITCH_FSM_DRAIN_TX;
+        continue;
+      case LWIPDRV_SWITCH_FSM_DRAIN_TX:
+        if(rs422_ctx->configured && (rs422_ctx->tx_busy ||
+            ATOMIC_LOAD(rs422_ctx->tx_read_pointer) != ATOMIC_LOAD(rs422_ctx->tx_write_pointer))) {
+          if(time_diff(time_now_us(), ctx->lwip.rs422_switch_time) >= LWIPDRV_SWITCH_TIMEOUT) {
+            ctx->lwip.rs422_switch_fsm = LWIPDRV_SWITCH_FSM_RECOVER;
+            continue;
+          }
+          break;
+        }
+        ctx->lwip.rs422_switch_fsm = LWIPDRV_SWITCH_FSM_DISCARD_RX;
+        continue;
+      case LWIPDRV_SWITCH_FSM_RECOVER:
+        ctx->lwip.rs422_switch_timeouts++;
+        ctx->lwip.rs422_switch_time = time_now_us();
+        if(rs422_reset(rs422_ctx) == E_OK) {
+          ctx->lwip.rs422_switch_fsm = LWIPDRV_SWITCH_FSM_DISCARD_RX;
+          continue;
+        }
+        ctx->lwip.rs422_switch_fsm = LWIPDRV_SWITCH_FSM_DRAIN_TX;
+        break;
+      case LWIPDRV_SWITCH_FSM_DISCARD_RX:
+        rs422_rx_discard(rs422_ctx);
+        ctx->lwip.rs422_switch_fsm = LWIPDRV_SWITCH_FSM_IDLE;
+        break;
+      default:
+        ctx->lwip.rs422_switch_fsm = LWIPDRV_SWITCH_FSM_WAIT_PPP;
+        break;
     }
-
-    rs422_rx_discard(rs422_ctx);
-    ctx->lwip.rs422_switch_pending = false;
-
-  } while(0);
+    break;
+  }
 }
 
 static void lwipdrv_vcp_select(lwipdrv_ctx_t *ctx)
@@ -318,7 +358,7 @@ static void lwipdrv_vcp_select(lwipdrv_ctx_t *ctx)
 
   if(reserved != ctx->lwip.vcp_reserved) {
     ctx->lwip.vcp_reserved = reserved;
-    ctx->lwip.vcp_switch_pending = true;
+    ctx->lwip.vcp_switch_fsm = LWIPDRV_SWITCH_FSM_WAIT_PPP;
     ctx->lwip.vcp_switch_time = time_now_us();
 
     if(reserved && lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_VCP) {
@@ -332,26 +372,50 @@ static void lwipdrv_vcp_switch(lwipdrv_ctx_t *ctx)
 {
   usb_ctx_t *usb_ctx = ctx->init.usb_ctx;
 
-  do {
-    BREAK_IF(usb_ctx == NULL || ctx->lwip.vcp_switch_pending == false);
-    BREAK_IF(ctx->lwip.vcp_reserved &&
-        lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_VCP);
+  if(usb_ctx == NULL) {
+    return;
+  }
 
-    if(usb_ctx->configured && ATOMIC_LOAD(usb_ctx->vcp.attached) && (usb_ctx->vcp.tx_busy ||
-        ATOMIC_LOAD(usb_ctx->vcp.tx_read_pointer) != ATOMIC_LOAD(usb_ctx->vcp.tx_write_pointer))) {
-      BREAK_IF(time_diff(time_now_us(), ctx->lwip.vcp_switch_time) < LWIPDRV_SWITCH_TIMEOUT);
-      /* A stalled endpoint cannot be safely reused without stopping USB. */
-      if(usb_reconnect(usb_ctx) == E_OK) {
-        ctx->lwip.vcp_switch_timeouts++;
-        ctx->lwip.vcp_switch_time = time_now_us();
-      }
-      break;
+  while(true) {
+    switch(ctx->lwip.vcp_switch_fsm) {
+      case LWIPDRV_SWITCH_FSM_IDLE:
+        break;
+      case LWIPDRV_SWITCH_FSM_WAIT_PPP:
+        if(ctx->lwip.vcp_reserved &&
+            lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_VCP) {
+          break;
+        }
+        ctx->lwip.vcp_switch_fsm = LWIPDRV_SWITCH_FSM_DRAIN_TX;
+        continue;
+      case LWIPDRV_SWITCH_FSM_DRAIN_TX:
+        if(usb_ctx->configured && usb_vcp_is_attached(usb_ctx) && (usb_ctx->vcp.tx_busy ||
+            ATOMIC_LOAD(usb_ctx->vcp.tx_read_pointer) != ATOMIC_LOAD(usb_ctx->vcp.tx_write_pointer))) {
+          if(time_diff(time_now_us(), ctx->lwip.vcp_switch_time) >= LWIPDRV_SWITCH_TIMEOUT) {
+            ctx->lwip.vcp_switch_fsm = LWIPDRV_SWITCH_FSM_RECOVER;
+            continue;
+          }
+          break;
+        }
+        ctx->lwip.vcp_switch_fsm = LWIPDRV_SWITCH_FSM_DISCARD_RX;
+        continue;
+      case LWIPDRV_SWITCH_FSM_RECOVER:
+        /* Do not reuse a stalled endpoint before the USB FSM stops it. */
+        if(usb_reconnect(usb_ctx) == E_OK) {
+          ctx->lwip.vcp_switch_timeouts++;
+          ctx->lwip.vcp_switch_time = time_now_us();
+        }
+        ctx->lwip.vcp_switch_fsm = LWIPDRV_SWITCH_FSM_DRAIN_TX;
+        break;
+      case LWIPDRV_SWITCH_FSM_DISCARD_RX:
+        usb_vcp_rx_discard(usb_ctx);
+        ctx->lwip.vcp_switch_fsm = LWIPDRV_SWITCH_FSM_IDLE;
+        break;
+      default:
+        ctx->lwip.vcp_switch_fsm = LWIPDRV_SWITCH_FSM_WAIT_PPP;
+        break;
     }
-
-    usb_vcp_rx_discard(usb_ctx);
-    ctx->lwip.vcp_switch_pending = false;
-
-  } while(0);
+    break;
+  }
 }
 
 void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
@@ -377,7 +441,7 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
       if(lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_WINUSB &&
           (winusb_changed || usb_winusb_is_connected(ctx->init.usb_ctx) == false)) {
         ctx->lwip.no_carrier = true;
-        if(ctx->lwip.restart_pending == false) {
+        if(ctx->lwip.ppp_fsm == LWIPDRV_PPP_FSM_IDLE) {
           ctx->reset_trigger = true;
         }
       }
@@ -388,13 +452,13 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
       if(lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_VCP &&
           (vcp_changed || usb_vcp_is_connected(ctx->init.usb_ctx) == false)) {
         ctx->lwip.no_carrier = true;
-        if(ctx->lwip.restart_pending == false) {
+        if(ctx->lwip.ppp_fsm == LWIPDRV_PPP_FSM_IDLE) {
           ctx->reset_trigger = true;
         }
       }
 
       if((USBD_WINUSB_TakeRequests() & 1u) && ctx->lwip.arbiter.owner == LWIPDRV_TRANSPORT_WINUSB &&
-          ctx->lwip.link_up && !ctx->lwip.restart_pending) {
+          ctx->lwip.link_up && ctx->lwip.ppp_fsm == LWIPDRV_PPP_FSM_IDLE) {
         ctx->reset_trigger = true;
       }
     }
@@ -405,21 +469,21 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
         (lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_WINUSB && ctx->config.winusb_enabled == false) ||
         (lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_VCP && ctx->config.vcp_enabled == false)) {
       ctx->lwip.no_carrier = true;
-      if(ctx->lwip.restart_pending == false) {
+      if(ctx->lwip.ppp_fsm == LWIPDRV_PPP_FSM_IDLE) {
         ctx->reset_trigger = true;
       }
     }
-    lwipdrv_ppp_restart(ctx);
+    lwipdrv_ppp_fsm(ctx);
     sys_check_timeouts();
     lwipdrv_rs422_switch(ctx);
     lwipdrv_vcp_switch(ctx);
 
     if(ctx->init.rs422_ctx != NULL && ctx->config.rs422_enabled &&
-        ctx->lwip.rs422_reserved == false && ctx->lwip.rs422_switch_pending == false) {
+        ctx->lwip.rs422_reserved == false && ctx->lwip.rs422_switch_fsm == LWIPDRV_SWITCH_FSM_IDLE) {
       bytes = 256u;
       err = rs422_rx_nocopy(ctx->init.rs422_ctx, &buffer, &bytes);
       if(err == E_OK && bytes > 0u) {
-        if(ctx->lwip.ppp->phase != PPP_PHASE_DEAD && (ctx->configured || ctx->lwip.close_pending) &&
+        if(ctx->lwip.ppp->phase != PPP_PHASE_DEAD && (ctx->configured || ctx->lwip.ppp_fsm == LWIPDRV_PPP_FSM_WAIT_DEAD) &&
             lwipdrv_arbiter_rx(&ctx->lwip.arbiter, LWIPDRV_TRANSPORT_RS422)) {
           pppos_input(ctx->lwip.ppp, buffer, bytes);
         }
@@ -428,13 +492,13 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
     }
 
     ctx->init.tunerstudio_ctx->rs422.available = ctx->init.tunerstudio_ctx->rs422.requested &&
-        (ctx->init.tunerstudio_ctx->init.rs422_ctx != ctx->init.rs422_ctx || ctx->lwip.rs422_switch_pending == false);
+        (ctx->init.tunerstudio_ctx->init.rs422_ctx != ctx->init.rs422_ctx || ctx->lwip.rs422_switch_fsm == LWIPDRV_SWITCH_FSM_IDLE);
 
     if(ctx->init.usb_ctx != NULL && ctx->config.winusb_enabled) {
       bytes = 256u;
       err = usb_winusb_rx_nocopy(ctx->init.usb_ctx, &buffer, &bytes);
       if(err == E_OK && bytes > 0u) {
-        if(ctx->lwip.ppp->phase != PPP_PHASE_DEAD && (ctx->configured || ctx->lwip.close_pending) &&
+        if(ctx->lwip.ppp->phase != PPP_PHASE_DEAD && (ctx->configured || ctx->lwip.ppp_fsm == LWIPDRV_PPP_FSM_WAIT_DEAD) &&
             lwipdrv_arbiter_rx(&ctx->lwip.arbiter, LWIPDRV_TRANSPORT_WINUSB)) {
           pppos_input(ctx->lwip.ppp, buffer, bytes);
         }
@@ -443,14 +507,14 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
     }
 
     ctx->init.tunerstudio_ctx->vcp.available = ctx->init.tunerstudio_ctx->vcp.requested &&
-        (ctx->init.tunerstudio_ctx->init.usb_ctx != ctx->init.usb_ctx || ctx->lwip.vcp_switch_pending == false);
+        (ctx->init.tunerstudio_ctx->init.usb_ctx != ctx->init.usb_ctx || ctx->lwip.vcp_switch_fsm == LWIPDRV_SWITCH_FSM_IDLE);
 
     if(ctx->init.usb_ctx != NULL && ctx->config.vcp_enabled &&
-        ctx->lwip.vcp_reserved == false && ctx->lwip.vcp_switch_pending == false) {
+        ctx->lwip.vcp_reserved == false && ctx->lwip.vcp_switch_fsm == LWIPDRV_SWITCH_FSM_IDLE) {
       bytes = 256u;
       err = usb_vcp_rx_nocopy(ctx->init.usb_ctx, &buffer, &bytes);
       if(err == E_OK && bytes > 0u) {
-        if(ctx->lwip.ppp->phase != PPP_PHASE_DEAD && (ctx->configured || ctx->lwip.close_pending) &&
+        if(ctx->lwip.ppp->phase != PPP_PHASE_DEAD && (ctx->configured || ctx->lwip.ppp_fsm == LWIPDRV_PPP_FSM_WAIT_DEAD) &&
             lwipdrv_arbiter_rx(&ctx->lwip.arbiter, LWIPDRV_TRANSPORT_VCP)) {
           pppos_input(ctx->lwip.ppp, buffer, bytes);
         }
@@ -459,12 +523,12 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
     }
 
     link_up = ctx->configured && ctx->lwip.link_up &&
-        netif_is_link_up(&ctx->lwip.ppp_netif) && !ctx->lwip.restart_pending;
+        netif_is_link_up(&ctx->lwip.ppp_netif) && ctx->lwip.ppp_fsm == LWIPDRV_PPP_FSM_IDLE;
     doip_lwip_loop(&ctx->doip, link_up);
     tunerstudio_lwip_loop(&ctx->tunerstudio, link_up);
     USBD_WINUSB_SetLinkStatus(ctx->lwip.arbiter.owner, link_up,
         ctx->init.usb_ctx != NULL && ctx->configured && ctx->config.winusb_enabled &&
-        !ctx->lwip.restart_pending && usb_winusb_is_connected(ctx->init.usb_ctx));
+        ctx->lwip.ppp_fsm == LWIPDRV_PPP_FSM_IDLE && usb_winusb_is_connected(ctx->init.usb_ctx));
     ATOMIC_RELEASE(ctx->lock);
 
   } while(0);

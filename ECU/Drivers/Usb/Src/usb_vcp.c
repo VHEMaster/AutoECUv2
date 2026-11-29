@@ -8,10 +8,15 @@
 #include "usb.h"
 #include "usb_private.h"
 
+bool usb_vcp_is_attached(const usb_ctx_t *ctx)
+{
+  return ctx != NULL && ATOMIC_LOAD(ctx->vcp.fsm) != USB_VCP_FSM_DETACHED;
+}
+
 bool usb_vcp_is_connected(const usb_ctx_t *ctx)
 {
   return ctx != NULL && ctx->configured && !ATOMIC_LOAD(ctx->bus_suspend_pending) &&
-      ATOMIC_LOAD(ctx->vcp.attached) && ATOMIC_LOAD(ctx->vcp.connected) &&
+      usb_vcp_fsm_connected(ctx) &&
       ctx->vcp.ring_generation == ATOMIC_LOAD(ctx->vcp.generation) &&
       ctx->vcp.dtr_ring_generation == ATOMIC_LOAD(ctx->vcp.dtr_generation);
 }

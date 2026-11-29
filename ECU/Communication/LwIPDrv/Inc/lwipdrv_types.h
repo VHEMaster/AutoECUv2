@@ -27,6 +27,21 @@
 
 typedef struct lwipdrv_ctx_tag lwipdrv_ctx_t;
 
+typedef enum {
+  LWIPDRV_PPP_FSM_IDLE = 0,
+  LWIPDRV_PPP_FSM_CLOSE,
+  LWIPDRV_PPP_FSM_WAIT_DEAD,
+  LWIPDRV_PPP_FSM_LISTEN,
+}lwipdrv_ppp_fsm_t;
+
+typedef enum {
+  LWIPDRV_SWITCH_FSM_IDLE = 0,
+  LWIPDRV_SWITCH_FSM_WAIT_PPP,
+  LWIPDRV_SWITCH_FSM_DRAIN_TX,
+  LWIPDRV_SWITCH_FSM_RECOVER,
+  LWIPDRV_SWITCH_FSM_DISCARD_RX,
+}lwipdrv_switch_fsm_t;
+
 typedef struct {
     ecu_comm_rs422_t rs422_instance;
     ecu_comm_usb_t usb_instance;
@@ -44,17 +59,16 @@ typedef struct {
     ip4_addr_t addr_his;
 
     bool link_up;
-    bool restart_pending;
-    bool close_pending;
+    lwipdrv_ppp_fsm_t ppp_fsm;
     bool no_carrier;
     bool rs422_reserved;
-    bool rs422_switch_pending;
+    lwipdrv_switch_fsm_t rs422_switch_fsm;
     time_us_t rs422_switch_time;
     uint32_t rs422_switch_timeouts;
     uint32_t winusb_generation;
     uint32_t vcp_generation;
     bool vcp_reserved;
-    bool vcp_switch_pending;
+    lwipdrv_switch_fsm_t vcp_switch_fsm;
     time_us_t vcp_switch_time;
     uint32_t vcp_switch_timeouts;
     lwipdrv_arbiter_t arbiter;

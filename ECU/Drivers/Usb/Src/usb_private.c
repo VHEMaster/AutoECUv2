@@ -198,11 +198,7 @@ static int8_t usb_vcp_open(void)
     return -1;
   }
 
-  ATOMIC_STORE(ctx->vcp.connected, false);
-  ctx->vcp.dtr = false;
-  ctx->vcp.dtr_seen = false;
-  ATOMIC_POST_INCREMENT(ctx->vcp.generation, 1u);
-  ATOMIC_STORE(ctx->vcp.attached, true);
+  usb_vcp_fsm_attach(ctx);
 
   return 0;
 }
@@ -210,12 +206,8 @@ static int8_t usb_vcp_open(void)
 static int8_t usb_vcp_close(void)
 {
   usb_ctx_t *ctx = usb_device_ctx;
-  if(ctx != NULL && ATOMIC_LOAD(ctx->vcp.attached)) {
-    ATOMIC_STORE(ctx->vcp.connected, false);
-    ctx->vcp.dtr = false;
-    ctx->vcp.dtr_seen = false;
-    ATOMIC_STORE(ctx->vcp.attached, false);
-    ATOMIC_POST_INCREMENT(ctx->vcp.generation, 1u);
+  if(ctx != NULL) {
+    usb_vcp_fsm_detach(ctx);
   }
   return 0;
 }
@@ -236,7 +228,7 @@ void usb_device_suspended_irq(void)
 {
   usb_ctx_t *ctx = usb_device_ctx;
 
-  if(ctx != NULL && (ATOMIC_LOAD(ctx->attached) || ATOMIC_LOAD(ctx->vcp.attached))) {
+  if(ctx != NULL && (ATOMIC_LOAD(ctx->attached) || usb_vcp_is_attached(ctx))) {
     /* With VBUS sensing disabled, cable removal may only signal suspend.
      * Stop exposing either stream immediately; tear down endpoints in main.
      */
@@ -247,7 +239,7 @@ void usb_device_suspended_irq(void)
 static bool usb_vcp_ready(const usb_ctx_t *ctx)
 {
   return ctx != NULL && ctx->configured && !ATOMIC_LOAD(ctx->bus_suspend_pending) &&
-      ATOMIC_LOAD(ctx->vcp.attached) &&
+      usb_vcp_is_attached(ctx) &&
       ctx->vcp.ring_generation == ATOMIC_LOAD(ctx->vcp.generation) &&
       ctx->vcp.dtr_ring_generation == ATOMIC_LOAD(ctx->vcp.dtr_generation);
 }
@@ -263,14 +255,7 @@ static int8_t usb_vcp_control(uint8_t command, uint8_t *buffer, uint16_t length)
     const USBD_SetupReqTypedef *req = (const USBD_SetupReqTypedef *)buffer;
     if(ctx != NULL) {
       bool dtr = (req->wValue & 1u) != 0u;
-      if(dtr) {
-        ctx->vcp.dtr_seen = true;
-        ATOMIC_STORE(ctx->vcp.connected, true);
-      } else if(ctx->vcp.dtr) {
-        ATOMIC_STORE(ctx->vcp.connected, false);
-        ATOMIC_POST_INCREMENT(ctx->vcp.dtr_generation, 1u);
-      }
-      ctx->vcp.dtr = dtr;
+      usb_vcp_fsm_dtr(ctx, dtr);
     }
   }
   /* Line coding is stored for host compatibility; no physical UART exists. */
@@ -287,7 +272,7 @@ static int8_t usb_vcp_received(uint8_t *buffer, uint32_t *length)
 
     ctx->vcp.rx_armed = false;
     BREAK_IF(!usb_vcp_ready(ctx));
-    BREAK_IF(ctx->vcp.dtr_seen && !ATOMIC_LOAD(ctx->vcp.connected));
+    BREAK_IF(!usb_vcp_fsm_can_receive(ctx));
     used = ctx->vcp.rx_write_pointer - ctx->vcp.rx_read_pointer;
     BREAK_IF(*length == 0u);
     if(*length > ctx->init.vcp_rx_packet_size || *length > ctx->init.vcp_rx_buffer_size - used) {
@@ -298,7 +283,7 @@ static int8_t usb_vcp_received(uint8_t *buffer, uint32_t *length)
     usb_ring_write(ctx->init.vcp_rx_buffer, ctx->init.vcp_rx_buffer_size, ctx->vcp.rx_write_pointer, buffer, *length);
     ctx->vcp.rx_write_pointer += *length;
     /* Legacy hosts that do not assert DTR start a session with their first OUT. */
-    ATOMIC_STORE(ctx->vcp.connected, true);
+    usb_vcp_fsm_received(ctx);
 
   } while(0);
 
@@ -313,7 +298,7 @@ static int8_t usb_vcp_transmitted(uint8_t *buffer, uint32_t *length, uint8_t epn
   UNUSED(length);
   UNUSED(epnum);
 
-  if(ctx != NULL && ctx->configured && ATOMIC_LOAD(ctx->vcp.attached) &&
+  if(ctx != NULL && ctx->configured && usb_vcp_is_attached(ctx) &&
       ctx->vcp.ring_generation == ATOMIC_LOAD(ctx->vcp.generation) && ctx->vcp.tx_busy) {
     ctx->vcp.tx_read_pointer += ctx->vcp.tx_length;
     ctx->vcp.tx_length = 0u;
@@ -359,7 +344,7 @@ void usb_vcp_loop(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev)
     BREAK_IF(!usb_vcp_ready(ctx) || pdev->dev_state != USBD_STATE_CONFIGURED);
 
     used = ctx->vcp.rx_write_pointer - ctx->vcp.rx_read_pointer;
-    if(ctx->vcp.rx_armed == false && (!ctx->vcp.dtr_seen || ATOMIC_LOAD(ctx->vcp.connected)) &&
+    if(ctx->vcp.rx_armed == false && usb_vcp_fsm_can_receive(ctx) &&
         ctx->init.vcp_rx_buffer_size - used >= ctx->init.vcp_rx_packet_size) {
       if(USBD_CDC_ReceivePacket(pdev) == USBD_OK) {
         ctx->vcp.rx_armed = true;

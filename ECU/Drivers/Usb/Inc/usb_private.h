@@ -14,6 +14,12 @@
 
 extern USBD_CDC_ItfTypeDef usb_vcp_interface;
 void usb_vcp_loop(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev);
+bool usb_vcp_fsm_can_receive(const usb_ctx_t *ctx);
+bool usb_vcp_fsm_connected(const usb_ctx_t *ctx);
+void usb_vcp_fsm_attach(usb_ctx_t *ctx);
+void usb_vcp_fsm_detach(usb_ctx_t *ctx);
+void usb_vcp_fsm_dtr(usb_ctx_t *ctx, bool dtr);
+void usb_vcp_fsm_received(usb_ctx_t *ctx);
 
 void usb_set_device_ctx(usb_ctx_t *ctx);
 void usb_device_disconnected_irq(void);
