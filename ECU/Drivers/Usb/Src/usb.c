@@ -137,10 +137,10 @@ error_t usb_tx(usb_ctx_t *ctx, const void *buffer, uint32_t length)
     BREAK_IF_ACTION(usb_is_connected(ctx) == false, err = E_INVALACT);
 
     used = ctx->tx_write_pointer - ctx->tx_read_pointer;
-    BREAK_IF_ACTION(length > ctx->init.tx_buffer_size - used, err = E_AGAIN);
+    BREAK_IF_ACTION(length > ctx->init.winusb_tx_buffer_size - used, err = E_AGAIN);
     BREAK_IF(length == 0u);
 
-    usb_ring_write(ctx->init.tx_buffer, ctx->init.tx_buffer_size, ctx->tx_write_pointer, buffer, length);
+    usb_ring_write(ctx->init.winusb_tx_buffer, ctx->init.winusb_tx_buffer_size, ctx->tx_write_pointer, buffer, length);
     BREAK_IF_ACTION(usb_is_connected(ctx) == false, err = E_INVALACT);
     ctx->tx_write_pointer += length;
 
@@ -162,7 +162,7 @@ error_t usb_rx(usb_ctx_t *ctx, void *buffer, uint32_t *p_length)
     length = MIN(ctx->rx_write_pointer - ctx->rx_read_pointer, *p_length);
     BREAK_IF(length == 0u);
 
-    usb_ring_read(ctx->init.rx_buffer, ctx->init.rx_buffer_size, ctx->rx_read_pointer, buffer, length);
+    usb_ring_read(ctx->init.winusb_rx_buffer, ctx->init.winusb_rx_buffer_size, ctx->rx_read_pointer, buffer, length);
     BREAK_IF_ACTION(usb_is_connected(ctx) == false, length = 0u);
     ctx->rx_read_pointer += length;
     err = E_OK;
@@ -189,12 +189,12 @@ error_t usb_rx_nocopy(usb_ctx_t *ctx, const void **p_buffer, uint32_t *p_length)
 
   do {
     BREAK_IF(usb_is_connected(ctx) == false);
-    position = ctx->rx_read_pointer & (ctx->init.rx_buffer_size - 1u);
+    position = ctx->rx_read_pointer & (ctx->init.winusb_rx_buffer_size - 1u);
     length = MIN(ctx->rx_write_pointer - ctx->rx_read_pointer, capacity);
-    length = MIN(length, ctx->init.rx_buffer_size - position);
+    length = MIN(length, ctx->init.winusb_rx_buffer_size - position);
     BREAK_IF(length == 0u);
 
-    *p_buffer = &ctx->init.rx_buffer[position];
+    *p_buffer = &ctx->init.winusb_rx_buffer[position];
     *p_length = length;
 
   } while(0);
@@ -211,8 +211,8 @@ error_t usb_rx_release(usb_ctx_t *ctx, uint32_t length)
   RETURN_IF(ctx == NULL, E_PARAM);
 
   do {
-    position = ctx->rx_read_pointer & (ctx->init.rx_buffer_size - 1u);
-    available = MIN(ctx->rx_write_pointer - ctx->rx_read_pointer, ctx->init.rx_buffer_size - position);
+    position = ctx->rx_read_pointer & (ctx->init.winusb_rx_buffer_size - 1u);
+    available = MIN(ctx->rx_write_pointer - ctx->rx_read_pointer, ctx->init.winusb_rx_buffer_size - position);
     BREAK_IF_ACTION(length == 0u || length > available, err = E_PARAM);
 
     ctx->rx_read_pointer += length;

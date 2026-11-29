@@ -14,14 +14,14 @@
 #include "time.h"
 
 typedef struct {
-    uint8_t *rx_packet;
-    uint8_t *tx_packet;
-    uint8_t *rx_buffer;
-    uint8_t *tx_buffer;
-    uint32_t rx_packet_size;
-    uint32_t tx_packet_size;
-    uint32_t rx_buffer_size;
-    uint32_t tx_buffer_size;
+    uint8_t *winusb_rx_packet;
+    uint8_t *winusb_tx_packet;
+    uint8_t *winusb_rx_buffer;
+    uint8_t *winusb_tx_buffer;
+    uint32_t winusb_rx_packet_size;
+    uint32_t winusb_tx_packet_size;
+    uint32_t winusb_rx_buffer_size;
+    uint32_t winusb_tx_buffer_size;
 
     uint16_t vid;
     uint16_t pid;

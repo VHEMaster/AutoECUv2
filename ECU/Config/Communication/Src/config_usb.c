@@ -25,20 +25,25 @@ typedef struct {
 
 #ifdef CORE_CM4
 
-#define ECU_COMM_USB_RX_BUFFER_SIZE     (4096u)
-#define ECU_COMM_USB_TX_BUFFER_SIZE     (4096u)
-#define ECU_COMM_USB_RX_PACKET_SIZE     (64u)
-#define ECU_COMM_USB_TX_TRANSFER_SIZE   (256u)
+#define ECU_COMM_USB_WINUSB_RX_BUFFER_SIZE     (4096u)
+#define ECU_COMM_USB_WINUSB_TX_BUFFER_SIZE     (4096u)
+#define ECU_COMM_USB_WINUSB_RX_PACKET_SIZE     (64u)
+#define ECU_COMM_USB_WINUSB_TX_TRANSFER_SIZE   (256u)
 
-static uint8_t ecu_comm_usb_rx_packet[ECU_COMM_USB_RX_PACKET_SIZE];
-static uint8_t ecu_comm_usb_tx_packet[ECU_COMM_USB_TX_TRANSFER_SIZE];
-static RAM_D3_SECTION ALIGNED(4) uint8_t ecu_comm_usb_rx_buffer[ECU_COMM_USB_RX_BUFFER_SIZE];
-static RAM_D3_SECTION ALIGNED(4) uint8_t ecu_comm_usb_tx_buffer[ECU_COMM_USB_TX_BUFFER_SIZE];
+#define ECU_COMM_USB_VCP_RX_BUFFER_SIZE     (4096u)
+#define ECU_COMM_USB_VCP_TX_BUFFER_SIZE     (4096u)
+#define ECU_COMM_USB_VCP_RX_PACKET_SIZE     (64u)
+#define ECU_COMM_USB_VCP_TX_TRANSFER_SIZE   (256u)
 
-static ALIGNED(4) uint8_t ecu_comm_usb_vcp_rx_packet[ECU_COMM_USB_RX_PACKET_SIZE];
-static ALIGNED(4) uint8_t ecu_comm_usb_vcp_tx_packet[ECU_COMM_USB_TX_TRANSFER_SIZE];
-static RAM_D3_SECTION ALIGNED(4) uint8_t ecu_comm_usb_vcp_rx_buffer[ECU_COMM_USB_RX_BUFFER_SIZE];
-static RAM_D3_SECTION ALIGNED(4) uint8_t ecu_comm_usb_vcp_tx_buffer[ECU_COMM_USB_TX_BUFFER_SIZE];
+static uint8_t ecu_comm_usb_winusb_rx_packet[ECU_COMM_USB_WINUSB_RX_PACKET_SIZE];
+static uint8_t ecu_comm_usb_winusb_tx_packet[ECU_COMM_USB_WINUSB_TX_TRANSFER_SIZE];
+static RAM_D3_SECTION ALIGNED(4) uint8_t ecu_comm_usb_winusb_rx_buffer[ECU_COMM_USB_WINUSB_RX_BUFFER_SIZE];
+static RAM_D3_SECTION ALIGNED(4) uint8_t ecu_comm_usb_winusb_tx_buffer[ECU_COMM_USB_WINUSB_TX_BUFFER_SIZE];
+
+static ALIGNED(4) uint8_t ecu_comm_usb_vcp_rx_packet[ECU_COMM_USB_VCP_RX_PACKET_SIZE];
+static ALIGNED(4) uint8_t ecu_comm_usb_vcp_tx_packet[ECU_COMM_USB_VCP_TX_TRANSFER_SIZE];
+static RAM_D3_SECTION ALIGNED(4) uint8_t ecu_comm_usb_vcp_rx_buffer[ECU_COMM_USB_VCP_RX_BUFFER_SIZE];
+static RAM_D3_SECTION ALIGNED(4) uint8_t ecu_comm_usb_vcp_tx_buffer[ECU_COMM_USB_VCP_TX_BUFFER_SIZE];
 
 static error_t ecu_comm_usb_rpc_executor_configure_unpack(uint32_t arg_index, const void *buffer, uint32_t capacity, uint32_t *p_pos, void *usrdata);
 static error_t ecu_comm_usb_rpc_executor_configure_execute(uint32_t *p_resp_count, error_t *p_result, void *usrdata);
@@ -79,14 +84,14 @@ static RAM_SECTION ecu_comm_usb_ctx_t ecu_comm_usb_ctx[ECU_COMM_USB_MAX] = {
     {
 #ifdef CORE_CM4
         .init = {
-            .rx_packet = ecu_comm_usb_rx_packet,
-            .tx_packet = ecu_comm_usb_tx_packet,
-            .rx_buffer = ecu_comm_usb_rx_buffer,
-            .tx_buffer = ecu_comm_usb_tx_buffer,
-            .rx_packet_size = sizeof(ecu_comm_usb_rx_packet),
-            .tx_packet_size = sizeof(ecu_comm_usb_tx_packet),
-            .rx_buffer_size = sizeof(ecu_comm_usb_rx_buffer),
-            .tx_buffer_size = sizeof(ecu_comm_usb_tx_buffer),
+            .winusb_rx_packet = ecu_comm_usb_winusb_rx_packet,
+            .winusb_tx_packet = ecu_comm_usb_winusb_tx_packet,
+            .winusb_rx_buffer = ecu_comm_usb_winusb_rx_buffer,
+            .winusb_tx_buffer = ecu_comm_usb_winusb_tx_buffer,
+            .winusb_rx_packet_size = sizeof(ecu_comm_usb_winusb_rx_packet),
+            .winusb_tx_packet_size = sizeof(ecu_comm_usb_winusb_tx_packet),
+            .winusb_rx_buffer_size = sizeof(ecu_comm_usb_winusb_rx_buffer),
+            .winusb_tx_buffer_size = sizeof(ecu_comm_usb_winusb_tx_buffer),
             .vid = 0x0483u,
             .pid = 0x5742u,
             .pid_winusb = 0x5740u,
