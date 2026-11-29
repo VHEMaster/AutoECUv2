@@ -309,16 +309,106 @@ static error_t doip_lwip_start(doip_lwip_ctx_t *ctx)
   return err;
 }
 
-static void doip_lwip_connection_loop(doip_lwip_connection_t *conn)
+static bool doip_lwip_connection_drained(const doip_lwip_connection_t *conn, doip_state_t state)
+{
+  const doip_connection_t *connection = &conn->ctx->doip_ctx->connections[conn->connection];
+
+  return conn->rx == NULL && conn->unacked == 0u &&
+      !connection->upstream_ready && !connection->upstream_pending &&
+      connection->rx_state == DOIP_RX_STATE_HEADER && connection->rx_pos == 0u &&
+      connection->downstream.read == connection->downstream.write &&
+      state != DOIP_STATE_ROUTING_PENDING;
+}
+
+static void doip_lwip_connection_close(doip_lwip_connection_t *conn)
+{
+  struct tcp_pcb *pcb;
+  err_t result;
+
+  pcb = conn->pcb;
+  tcp_arg(pcb, NULL);
+  tcp_recv(pcb, NULL);
+  tcp_sent(pcb, NULL);
+  tcp_err(pcb, NULL);
+
+  result = tcp_close(pcb);
+  if(result == ERR_OK) {
+    conn->pcb = NULL;
+    doip_lwip_connection_release(conn);
+  } else {
+
+    tcp_arg(pcb, conn);
+    tcp_recv(pcb, doip_lwip_receive_cb);
+    tcp_sent(pcb, doip_lwip_sent_cb);
+    tcp_err(pcb, doip_lwip_error_cb);
+  }
+}
+
+static void doip_lwip_connection_receive(doip_lwip_connection_t *conn)
 {
   doip_lwip_ctx_t *ctx = conn->ctx;
   uint8_t payload[DOIP_LWIP_TRANSFER_LEN];
-  struct tcp_pcb *pcb;
   uint16_t length;
   uint16_t bytes;
-  doip_state_t state;
+  error_t err;
+
+  for(uint32_t i = 0; i < DOIP_LWIP_LOOP_ITERATIONS && conn->rx != NULL; i++) {
+    length = MIN((uint32_t)(conn->rx->tot_len - conn->rx_pos), sizeof(payload));
+    BREAK_IF(pbuf_copy_partial(conn->rx, payload, length, conn->rx_pos) != length);
+
+    bytes = length;
+    err = doip_stream_write_upstream(ctx->doip_ctx, conn->connection, payload, &bytes);
+    BREAK_IF(err != E_OK || bytes == 0u);
+
+    conn->rx_pos += bytes;
+    tcp_recved(conn->pcb, bytes);
+    if(conn->rx_pos == conn->rx->tot_len) {
+      pbuf_free(conn->rx);
+      conn->rx = NULL;
+      conn->rx_pos = 0u;
+    }
+  }
+}
+
+static void doip_lwip_connection_transmit(doip_lwip_connection_t *conn)
+{
+  doip_lwip_ctx_t *ctx = conn->ctx;
+  uint8_t payload[DOIP_LWIP_TRANSFER_LEN];
+  uint16_t length;
   error_t err;
   err_t result;
+
+  for(uint32_t i = 0; i < DOIP_LWIP_LOOP_ITERATIONS; i++) {
+    length = MIN(tcp_sndbuf(conn->pcb), sizeof(payload));
+    BREAK_IF(length == 0u);
+
+    err = doip_stream_peek_downstream(ctx->doip_ctx, conn->connection, payload, &length);
+    BREAK_IF(err != E_OK || length == 0u);
+
+    result = tcp_write(conn->pcb, payload, length, TCP_WRITE_FLAG_COPY);
+    BREAK_IF(result == ERR_MEM);
+    if(result != ERR_OK) {
+      ctx->error_code = E_IO;
+      doip_lwip_connection_abort(conn);
+      break;
+    }
+
+    err = doip_stream_consume_downstream(ctx->doip_ctx, conn->connection, length);
+    if(err != E_OK) {
+      ctx->error_code = E_FAULT;
+      doip_lwip_connection_abort(conn);
+      break;
+    }
+
+    conn->unacked += length;
+  }
+}
+
+static void doip_lwip_connection_loop(doip_lwip_connection_t *conn)
+{
+  doip_lwip_ctx_t *ctx = conn->ctx;
+  doip_state_t state;
+  error_t err;
 
   do {
     BREAK_IF(conn->pcb == NULL);
@@ -326,80 +416,19 @@ static void doip_lwip_connection_loop(doip_lwip_connection_t *conn)
       doip_lwip_connection_abort(conn);
       break;
     }
-    (void)doip_connection_get_state(ctx->doip_ctx, conn->connection, &state);
+    err = doip_connection_get_state(ctx->doip_ctx, conn->connection, &state);
+    BREAK_IF(err != E_OK);
     if(conn->remote_closed && time_diff(time_now_us(), conn->remote_close_time) >= ctx->doip_ctx->config.receive_timeout) {
       doip_lwip_connection_abort(conn);
       break;
     }
-    if(state == DOIP_STATE_CLOSED || (conn->remote_closed && conn->rx == NULL &&
-        conn->unacked == 0u && !ctx->doip_ctx->connections[conn->connection].upstream_ready &&
-        !ctx->doip_ctx->connections[conn->connection].upstream_pending &&
-        ctx->doip_ctx->connections[conn->connection].rx_state == DOIP_RX_STATE_HEADER &&
-        ctx->doip_ctx->connections[conn->connection].rx_pos == 0u &&
-        ctx->doip_ctx->connections[conn->connection].downstream.read ==
-            ctx->doip_ctx->connections[conn->connection].downstream.write &&
-        state != DOIP_STATE_ROUTING_PENDING)) {
-      pcb = conn->pcb;
-      tcp_arg(pcb, NULL);
-      tcp_recv(pcb, NULL);
-      tcp_sent(pcb, NULL);
-      tcp_err(pcb, NULL);
-
-      result = tcp_close(pcb);
-      if(result == ERR_OK) {
-        conn->pcb = NULL;
-        doip_lwip_connection_release(conn);
-      } else {
-
-        tcp_arg(pcb, conn);
-        tcp_recv(pcb, doip_lwip_receive_cb);
-        tcp_sent(pcb, doip_lwip_sent_cb);
-        tcp_err(pcb, doip_lwip_error_cb);
-      }
+    if(state == DOIP_STATE_CLOSED || (conn->remote_closed && doip_lwip_connection_drained(conn, state))) {
+      doip_lwip_connection_close(conn);
       break;
     }
 
-    for(uint32_t i = 0; i < DOIP_LWIP_LOOP_ITERATIONS && conn->rx != NULL; i++) {
-      length = MIN((uint32_t)(conn->rx->tot_len - conn->rx_pos), sizeof(payload));
-      BREAK_IF(pbuf_copy_partial(conn->rx, payload, length, conn->rx_pos) != length);
-
-      bytes = length;
-      err = doip_stream_write_upstream(ctx->doip_ctx, conn->connection, payload, &bytes);
-      BREAK_IF(err != E_OK || bytes == 0u);
-
-      conn->rx_pos += bytes;
-      tcp_recved(conn->pcb, bytes);
-      if(conn->rx_pos == conn->rx->tot_len) {
-        pbuf_free(conn->rx);
-        conn->rx = NULL;
-        conn->rx_pos = 0u;
-      }
-    }
-
-    for(uint32_t i = 0; i < DOIP_LWIP_LOOP_ITERATIONS; i++) {
-      length = MIN(tcp_sndbuf(conn->pcb), sizeof(payload));
-      BREAK_IF(length == 0u);
-
-      err = doip_stream_peek_downstream(ctx->doip_ctx, conn->connection, payload, &length);
-      BREAK_IF(err != E_OK || length == 0u);
-
-      result = tcp_write(conn->pcb, payload, length, TCP_WRITE_FLAG_COPY);
-      BREAK_IF(result == ERR_MEM);
-      if(result != ERR_OK) {
-        ctx->error_code = E_IO;
-        doip_lwip_connection_abort(conn);
-        break;
-      }
-
-      err = doip_stream_consume_downstream(ctx->doip_ctx, conn->connection, length);
-      if(err != E_OK) {
-        ctx->error_code = E_FAULT;
-        doip_lwip_connection_abort(conn);
-        break;
-      }
-
-      conn->unacked += length;
-    }
+    doip_lwip_connection_receive(conn);
+    doip_lwip_connection_transmit(conn);
     if(conn->pcb != NULL) {
       (void)tcp_output(conn->pcb);
     }

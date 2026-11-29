@@ -316,41 +316,45 @@ USBD_CDC_ItfTypeDef usb_vcp_interface = {
   .TransmitCplt = usb_vcp_transmitted,
 };
 
-void usb_vcp_loop(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev)
+static void usb_vcp_sync_rings(usb_ctx_t *ctx)
 {
-  uint32_t prim;
-  uint32_t length;
+  if(ctx->vcp.ring_generation != ATOMIC_LOAD(ctx->vcp.generation)) {
+    ctx->vcp.rx_read_pointer = 0u;
+    ctx->vcp.rx_write_pointer = 0u;
+    ctx->vcp.tx_read_pointer = 0u;
+    ctx->vcp.tx_write_pointer = 0u;
+    ctx->vcp.rx_armed = false;
+    ctx->vcp.tx_busy = false;
+    ctx->vcp.tx_length = 0u;
+    ctx->vcp.ring_generation = ATOMIC_LOAD(ctx->vcp.generation);
+    ctx->vcp.reset_count++;
+  }
+  if(ctx->vcp.dtr_ring_generation != ATOMIC_LOAD(ctx->vcp.dtr_generation)) {
+    /* Preserve an active transfer until its completion callback. */
+    ctx->vcp.rx_read_pointer = ctx->vcp.rx_write_pointer;
+    ctx->vcp.tx_write_pointer = ctx->vcp.tx_read_pointer + ctx->vcp.tx_length;
+    ctx->vcp.dtr_ring_generation = ATOMIC_LOAD(ctx->vcp.dtr_generation);
+  }
+}
+
+static void usb_vcp_arm_rx(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev)
+{
   uint32_t used;
 
-  prim = EnterCritical();
+  used = ctx->vcp.rx_write_pointer - ctx->vcp.rx_read_pointer;
+  if(ctx->vcp.rx_armed == false && usb_vcp_fsm_can_receive(ctx) &&
+      ctx->init.vcp_rx_buffer_size - used >= ctx->init.vcp_rx_packet_size) {
+    if(USBD_CDC_ReceivePacket(pdev) == USBD_OK) {
+      ctx->vcp.rx_armed = true;
+    }
+  }
+}
+
+static void usb_vcp_start_tx(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev)
+{
+  uint32_t length;
+
   do {
-    if(ctx->vcp.ring_generation != ATOMIC_LOAD(ctx->vcp.generation)) {
-      ctx->vcp.rx_read_pointer = 0u;
-      ctx->vcp.rx_write_pointer = 0u;
-      ctx->vcp.tx_read_pointer = 0u;
-      ctx->vcp.tx_write_pointer = 0u;
-      ctx->vcp.rx_armed = false;
-      ctx->vcp.tx_busy = false;
-      ctx->vcp.tx_length = 0u;
-      ctx->vcp.ring_generation = ATOMIC_LOAD(ctx->vcp.generation);
-      ctx->vcp.reset_count++;
-    }
-    if(ctx->vcp.dtr_ring_generation != ATOMIC_LOAD(ctx->vcp.dtr_generation)) {
-      /* Preserve an active transfer until its completion callback. */
-      ctx->vcp.rx_read_pointer = ctx->vcp.rx_write_pointer;
-      ctx->vcp.tx_write_pointer = ctx->vcp.tx_read_pointer + ctx->vcp.tx_length;
-      ctx->vcp.dtr_ring_generation = ATOMIC_LOAD(ctx->vcp.dtr_generation);
-    }
-    BREAK_IF(!usb_vcp_ready(ctx) || pdev->dev_state != USBD_STATE_CONFIGURED);
-
-    used = ctx->vcp.rx_write_pointer - ctx->vcp.rx_read_pointer;
-    if(ctx->vcp.rx_armed == false && usb_vcp_fsm_can_receive(ctx) &&
-        ctx->init.vcp_rx_buffer_size - used >= ctx->init.vcp_rx_packet_size) {
-      if(USBD_CDC_ReceivePacket(pdev) == USBD_OK) {
-        ctx->vcp.rx_armed = true;
-      }
-    }
-
     BREAK_IF(!usb_vcp_is_connected(ctx) || ctx->vcp.tx_busy);
     length = MIN(ctx->vcp.tx_write_pointer - ctx->vcp.tx_read_pointer, ctx->init.vcp_tx_packet_size);
     BREAK_IF(length == 0u);
@@ -361,6 +365,21 @@ void usb_vcp_loop(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev)
 
     ctx->vcp.tx_length = length;
     ctx->vcp.tx_busy = true;
+
+  } while(0);
+}
+
+void usb_vcp_loop(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev)
+{
+  uint32_t prim;
+
+  prim = EnterCritical();
+  do {
+    usb_vcp_sync_rings(ctx);
+    BREAK_IF(!usb_vcp_ready(ctx) || pdev->dev_state != USBD_STATE_CONFIGURED);
+
+    usb_vcp_arm_rx(ctx, pdev);
+    usb_vcp_start_tx(ctx, pdev);
 
   } while(0);
   ExitCritical(prim);

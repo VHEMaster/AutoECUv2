@@ -40,7 +40,7 @@ error_t rs422_private_tx_copy(rs422_ctx_t *ctx, void *dst, const void *src, uint
   return err;
 }
 
-void rs422_private_tx_process(rs422_ctx_t *ctx)
+static void rs422_private_tx_start(rs422_ctx_t *ctx)
 {
   HAL_StatusTypeDef status;
   uint32_t length;
@@ -49,63 +49,71 @@ void rs422_private_tx_process(rs422_ctx_t *ctx)
   uint32_t write;
   uint8_t *fifo;
 
+  read = ATOMIC_LOAD(ctx->tx_read_pointer);
+  write = ATOMIC_LOAD(ctx->tx_write_pointer);
+  length = GetUsedToRead(ctx->init.buffer_tx_size, read, write);
 
-  do {
-    BREAK_IF(ctx == NULL);
-    BREAK_IF(ctx->configured == false);
-
-    BREAK_IF(ATOMIC_TRY_LOCK(ctx->tx_process_lock) == false);
-
-    while(true) {
-      if(ctx->tx_busy == false) {
-        read = ATOMIC_LOAD(ctx->tx_read_pointer);
-        write = ATOMIC_LOAD(ctx->tx_write_pointer);
-        length = GetUsedToRead(ctx->init.buffer_tx_size, read, write);
-
-        if(length > 0u) {
-          send = ctx->init.buffer_tx_size - read;
-          if(send > length) {
-            send = length;
-          }
-
-          ctx->tx_dma_length = send;
-          ctx->tx_busy = true;
-          ATOMIC_STORE(ctx->tx_errcode, E_AGAIN);
-
-          fifo = ctx->init.buffer_tx;
-
-          if(send >= ctx->init.dma_tx_threshold) {
-            status = HAL_UART_Transmit_DMA(ctx->init.handle, fifo + read, send);
-          } else {
-            status = HAL_UART_Transmit_IT(ctx->init.handle, fifo + read, send);
-          }
-          if(status != HAL_OK) {
-            ctx->tx_busy = false;
-            ctx->tx_errcode = E_HAL;
-            ctx->tx_errors++;
-            break;
-          }
-        }
-      } else if(ctx->tx_errcode != E_AGAIN) {
-        if(ctx->tx_errcode != E_OK) {
-          ctx->tx_errors++;
-        }
-
-        send = ctx->tx_dma_length;
-        read = ATOMIC_LOAD(ctx->tx_read_pointer);
-
-        read += send;
-        if(read >= ctx->init.buffer_tx_size) {
-          read -= ctx->init.buffer_tx_size;
-        }
-        ctx->tx_busy = false;
-        ATOMIC_STORE(ctx->tx_read_pointer, read);
-
-        continue;
-      }
-      break;
+  if(length > 0u) {
+    send = ctx->init.buffer_tx_size - read;
+    if(send > length) {
+      send = length;
     }
+
+    ctx->tx_dma_length = send;
+    ctx->tx_busy = true;
+    ATOMIC_STORE(ctx->tx_errcode, E_AGAIN);
+
+    fifo = ctx->init.buffer_tx;
+
+    if(send >= ctx->init.dma_tx_threshold) {
+      status = HAL_UART_Transmit_DMA(ctx->init.handle, fifo + read, send);
+    } else {
+      status = HAL_UART_Transmit_IT(ctx->init.handle, fifo + read, send);
+    }
+    if(status != HAL_OK) {
+      ctx->tx_busy = false;
+      ctx->tx_errcode = E_HAL;
+      ctx->tx_errors++;
+      return;
+    }
+  }
+}
+
+static void rs422_private_tx_complete(rs422_ctx_t *ctx)
+{
+  uint32_t send;
+  uint32_t read;
+
+  if(ctx->tx_errcode != E_OK) {
+    ctx->tx_errors++;
+  }
+
+  send = ctx->tx_dma_length;
+  read = ATOMIC_LOAD(ctx->tx_read_pointer);
+
+  read += send;
+  if(read >= ctx->init.buffer_tx_size) {
+    read -= ctx->init.buffer_tx_size;
+  }
+  ctx->tx_busy = false;
+  ATOMIC_STORE(ctx->tx_read_pointer, read);
+}
+
+void rs422_private_tx_process(rs422_ctx_t *ctx)
+{
+  do {
+    BREAK_IF(ctx == NULL || !ctx->configured);
+    BREAK_IF(!ATOMIC_TRY_LOCK(ctx->tx_process_lock));
+
+    if(ctx->tx_busy && ATOMIC_LOAD(ctx->tx_errcode) != E_AGAIN) {
+      rs422_private_tx_complete(ctx);
+    }
+    if(!ctx->tx_busy) {
+      rs422_private_tx_start(ctx);
+    }
+
     ATOMIC_RELEASE(ctx->tx_process_lock);
+
   } while(0);
 }
 

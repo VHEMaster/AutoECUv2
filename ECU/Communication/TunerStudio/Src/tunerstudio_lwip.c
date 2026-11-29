@@ -178,80 +178,102 @@ static error_t tunerstudio_lwip_start(tunerstudio_lwip_ctx_t *ctx)
   return err;
 }
 
-static void tunerstudio_lwip_connection_loop(tunerstudio_lwip_ctx_t *ctx)
+static bool tunerstudio_lwip_connection_transmit(tunerstudio_lwip_ctx_t *ctx)
 {
   tunerstudio_arbiter_t *arbiter = &ctx->tunerstudio_ctx->arbiter;
-  struct tcp_pcb *pcb;
+  struct tcp_pcb *pcb = ctx->pcb;
   const uint8_t *tx;
-  uint8_t *rx;
   uint16_t length;
   error_t err;
   err_t result;
 
-  do {
-    BREAK_IF(ctx->pcb == NULL);
-
-    pcb = ctx->pcb;
-    err = tunerstudio_arbiter_tx_peek(arbiter, TUNERSTUDIO_TRANSPORT_LWIP, &tx, &length);
-    if(err == E_OK) {
-      length = MIN(length, tcp_sndbuf(pcb));
-      if(length != 0u) {
-        result = tcp_write(pcb, tx, length, TCP_WRITE_FLAG_COPY);
-        if(result == ERR_OK) {
-          err = tunerstudio_arbiter_tx_consume(arbiter, TUNERSTUDIO_TRANSPORT_LWIP, length);
-          if(err != E_OK) {
-            ctx->error_code = E_FAULT;
-            tunerstudio_lwip_abort(ctx);
-            break;
-          }
-        } else if(result != ERR_MEM) {
-          ctx->error_code = E_IO;
-          tunerstudio_lwip_abort(ctx);
-          break;
-        }
-      }
-    }
-
-    if(ctx->rx != NULL) {
-      err = tunerstudio_arbiter_rx_acquire(arbiter, TUNERSTUDIO_TRANSPORT_LWIP, &rx, &length);
-      if(err == E_OK) {
-        length = MIN(length, ctx->rx->tot_len - ctx->rx_pos);
-        if(pbuf_copy_partial(ctx->rx, rx, length, ctx->rx_pos) != length ||
-            tunerstudio_arbiter_rx_commit(arbiter, TUNERSTUDIO_TRANSPORT_LWIP, length) != E_OK) {
+  err = tunerstudio_arbiter_tx_peek(arbiter, TUNERSTUDIO_TRANSPORT_LWIP, &tx, &length);
+  if(err == E_OK) {
+    length = MIN(length, tcp_sndbuf(pcb));
+    if(length != 0u) {
+      result = tcp_write(pcb, tx, length, TCP_WRITE_FLAG_COPY);
+      if(result == ERR_OK) {
+        err = tunerstudio_arbiter_tx_consume(arbiter, TUNERSTUDIO_TRANSPORT_LWIP, length);
+        if(err != E_OK) {
           ctx->error_code = E_FAULT;
           tunerstudio_lwip_abort(ctx);
-          break;
+          return false;
         }
-
-        ctx->rx_pos += length;
-        tcp_recved(pcb, length);
-        if(ctx->rx_pos == ctx->rx->tot_len) {
-          pbuf_free(ctx->rx);
-          ctx->rx = NULL;
-          ctx->rx_pos = 0u;
-        }
+      } else if(result != ERR_MEM) {
+        ctx->error_code = E_IO;
+        tunerstudio_lwip_abort(ctx);
+        return false;
       }
     }
+  }
 
-    (void)tcp_output(pcb);
+  return true;
+}
 
-    /* Drain both the received pbuf and the arbiter channel before closing. */
-    if(ctx->remote_closed && ctx->rx == NULL &&
-        tunerstudio_arbiter_channel_idle(arbiter, TUNERSTUDIO_TRANSPORT_LWIP)) {
-      tcp_arg(pcb, NULL);
-      tcp_recv(pcb, NULL);
-      tcp_err(pcb, NULL);
+static bool tunerstudio_lwip_connection_receive(tunerstudio_lwip_ctx_t *ctx)
+{
+  tunerstudio_arbiter_t *arbiter = &ctx->tunerstudio_ctx->arbiter;
+  struct tcp_pcb *pcb = ctx->pcb;
+  uint8_t *rx;
+  uint16_t length;
+  error_t err;
 
-      result = tcp_close(pcb);
-      if(result == ERR_OK) {
-        ctx->pcb = NULL;
-        tunerstudio_lwip_release(ctx);
-      } else {
-
-        tcp_arg(pcb, ctx);
-        tcp_recv(pcb, tunerstudio_lwip_receive_cb);
-        tcp_err(pcb, tunerstudio_lwip_error_cb);
+  if(ctx->rx != NULL) {
+    err = tunerstudio_arbiter_rx_acquire(arbiter, TUNERSTUDIO_TRANSPORT_LWIP, &rx, &length);
+    if(err == E_OK) {
+      length = MIN(length, ctx->rx->tot_len - ctx->rx_pos);
+      if(pbuf_copy_partial(ctx->rx, rx, length, ctx->rx_pos) != length ||
+          tunerstudio_arbiter_rx_commit(arbiter, TUNERSTUDIO_TRANSPORT_LWIP, length) != E_OK) {
+        ctx->error_code = E_FAULT;
+        tunerstudio_lwip_abort(ctx);
+        return false;
       }
+
+      ctx->rx_pos += length;
+      tcp_recved(pcb, length);
+      if(ctx->rx_pos == ctx->rx->tot_len) {
+        pbuf_free(ctx->rx);
+        ctx->rx = NULL;
+        ctx->rx_pos = 0u;
+      }
+    }
+  }
+
+  return true;
+}
+
+static void tunerstudio_lwip_connection_close(tunerstudio_lwip_ctx_t *ctx)
+{
+  struct tcp_pcb *pcb = ctx->pcb;
+  err_t result;
+
+  tcp_arg(pcb, NULL);
+  tcp_recv(pcb, NULL);
+  tcp_err(pcb, NULL);
+
+  result = tcp_close(pcb);
+  if(result == ERR_OK) {
+    ctx->pcb = NULL;
+    tunerstudio_lwip_release(ctx);
+  } else {
+
+    tcp_arg(pcb, ctx);
+    tcp_recv(pcb, tunerstudio_lwip_receive_cb);
+    tcp_err(pcb, tunerstudio_lwip_error_cb);
+  }
+}
+
+static void tunerstudio_lwip_connection_loop(tunerstudio_lwip_ctx_t *ctx)
+{
+  do {
+    BREAK_IF(ctx->pcb == NULL);
+    BREAK_IF(!tunerstudio_lwip_connection_transmit(ctx));
+    BREAK_IF(!tunerstudio_lwip_connection_receive(ctx));
+
+    (void)tcp_output(ctx->pcb);
+    if(ctx->remote_closed && ctx->rx == NULL &&
+        tunerstudio_arbiter_channel_idle(&ctx->tunerstudio_ctx->arbiter, TUNERSTUDIO_TRANSPORT_LWIP)) {
+      tunerstudio_lwip_connection_close(ctx);
     }
 
   } while(0);
