@@ -138,42 +138,42 @@ static const ecu_config_common_config_t ecu_config_common_config = {
 
 #ifdef CORE_CM7
     .entities = {
-        {
+        [ECU_COMMON_ENTITY_DEVICE] = {
             .instance_limit = ECU_DEVICE_INSTANCE_MAX,
             .get_type_max_func = ecu_devices_get_type_max,
             .get_instance_max_func = ecu_devices_get_instance_max,
             .get_type_params_count_read_write_funcs = {
-                ecu_devices_get_type_parameters_count_read,
-                ecu_devices_get_type_parameters_count_write,
+                [ECU_COMMON_READ] = ecu_devices_get_type_parameters_count_read,
+                [ECU_COMMON_WRITE] = ecu_devices_get_type_parameters_count_write,
             },
-        }, // ECU_COMMON_ENTITY_DEVICE
-        {
+        },
+        [ECU_COMMON_ENTITY_SENSOR] = {
             .instance_limit = ECU_SENSOR_INSTANCE_MAX,
             .get_type_max_func = ecu_sensors_get_type_max,
             .get_instance_max_func = ecu_sensors_get_instance_max,
             .get_type_params_count_read_write_funcs = {
-                ecu_sensors_get_type_parameters_count_read,
-                ecu_sensors_get_type_parameters_count_write,
+                [ECU_COMMON_READ] = ecu_sensors_get_type_parameters_count_read,
+                [ECU_COMMON_WRITE] = ecu_sensors_get_type_parameters_count_write,
             },
-        }, // ECU_COMMON_ENTITY_SENSOR
-        {
+        },
+        [ECU_COMMON_ENTITY_MODULE] = {
             .instance_limit = ECU_MODULE_INSTANCE_MAX,
             .get_type_max_func = ecu_modules_get_type_max,
             .get_instance_max_func = ecu_modules_get_instance_max,
             .get_type_params_count_read_write_funcs = {
-                ecu_modules_get_type_parameters_count_read,
-                ecu_modules_get_type_parameters_count_write,
+                [ECU_COMMON_READ] = ecu_modules_get_type_parameters_count_read,
+                [ECU_COMMON_WRITE] = ecu_modules_get_type_parameters_count_write,
             },
-        }, // ECU_COMMON_ENTITY_MODULE
-        {
+        },
+        [ECU_COMMON_ENTITY_TIMING] = {
             .instance_limit = ECU_TIMING_INSTANCE_MAX,
             .get_type_max_func = ecu_timings_get_type_max,
             .get_instance_max_func = ecu_timings_get_instance_max,
             .get_type_params_count_read_write_funcs = {
-                ecu_timings_get_type_parameters_count_read,
-                ecu_timings_get_type_parameters_count_write,
+                [ECU_COMMON_READ] = ecu_timings_get_type_parameters_count_read,
+                [ECU_COMMON_WRITE] = ecu_timings_get_type_parameters_count_write,
             },
-        }, // ECU_COMMON_ENTITY_TIMING
+        },
     },
 #endif /* CORE_CM7 */
 };

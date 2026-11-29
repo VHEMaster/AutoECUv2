@@ -57,36 +57,36 @@ static const cj125_config_t ecu_devices_wbo2_config_default = {
 
     .staged_nunited = CJ125_CONFIG_STAGED_STAGED,
     .config_staged = {
-        {
+        [CJ125_CONFIG_STAGED_STAGE_IDLE] = {
             .reg_enscun = true,
             .reg_set_dia_q = false,
             .pa_enabled = false,
             .pump_ref_current = CJ125_CONFIG_PRC_OFF,
-        }, //CJ125_CONFIG_STAGED_STAGE_IDLE
-        {
+        },
+        [CJ125_CONFIG_STAGED_STAGE_PREHEAT] = {
             .reg_enscun = true,
             .reg_set_dia_q = false,
             .pa_enabled = false,
             .pump_ref_current = CJ125_CONFIG_PRC_OFF,
-        }, //CJ125_CONFIG_STAGED_STAGE_PREHEAT
-        {
+        },
+        [CJ125_CONFIG_STAGED_STAGE_HEATUP_INITIAL] = {
             .reg_enscun = false,
             .reg_set_dia_q = false,
             .pa_enabled = false,
             .pump_ref_current = CJ125_CONFIG_PRC_OFF,
-        }, //CJ125_CONFIG_STAGED_STAGE_HEATUP_INITIAL
-        {
+        },
+        [CJ125_CONFIG_STAGED_STAGE_HEATUP_FINAL] = {
             .reg_enscun = false,
             .reg_set_dia_q = false,
             .pa_enabled = false,
             .pump_ref_current = CJ125_CONFIG_PRC_20UA,
-        }, //CJ125_CONFIG_STAGED_STAGE_HEATUP_FINAL
-        {
+        },
+        [CJ125_CONFIG_STAGED_STAGE_OPERATING] = {
             .reg_enscun = false,
             .reg_set_dia_q = false,
             .pa_enabled = true,
             .pump_ref_current = CJ125_CONFIG_PRC_20UA,
-        }, //CJ125_CONFIG_STAGED_STAGE_OPERATING
+        },
     },
     .config_united = {
         .reg_enscun = false,
@@ -132,12 +132,12 @@ static const cj125_config_t ecu_devices_wbo2_config_default = {
 };
 
 static const bool ecu_devices_wbo2_enabled_default[ECU_DEVICE_WBO2_MAX] = {
-    true,
-    true,
+    [ECU_DEVICE_WBO2_1] = true,
+    [ECU_DEVICE_WBO2_2] = true,
 };
 
 static RAM_SECTION ecu_devices_wbo2_ctx_t ecu_devices_wbo2_ctx[ECU_DEVICE_WBO2_MAX] = {
-    {
+    [ECU_DEVICE_WBO2_1] = {
       .slave_index = ECU_SPI_SLAVE_WBO21,
       .init = {
           .nrst_pin = { .port = LAMBDA_NRST_GPIO_Port, .pin = LAMBDA_NRST_Pin },
@@ -153,7 +153,7 @@ static RAM_SECTION ecu_devices_wbo2_ctx_t ecu_devices_wbo2_ctx[ECU_DEVICE_WBO2_M
       .input_ref = ECU_IN_PORT2_V5V,
       .input_pwr = ECU_IN_PORT2_VIGN,
     },
-    {
+    [ECU_DEVICE_WBO2_2] = {
       .slave_index = ECU_SPI_SLAVE_WBO22,
       .init = {
           .nrst_pin = { .port = LAMBDA_NRST_GPIO_Port, .pin = LAMBDA_NRST_Pin },

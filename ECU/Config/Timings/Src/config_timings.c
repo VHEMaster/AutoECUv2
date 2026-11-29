@@ -70,38 +70,38 @@ static const ecu_config_timings_config_t ecu_config_timings = {
             .params_read_count = ECU_TIMING_BASE_READ_PARAM_MAX,
             .params_write_count = ECU_TIMING_BASE_WRITE_PARAM_MAX,
         }, //ECU_TIMING_TYPE_BASE
-        {
+        [ECU_TIMING_TYPE_IGNITION] = {
             .loop_slow = (ecu_timing_loop_func_t)NULL,
             .loop_main = (ecu_timing_loop_func_t)NULL,
             .loop_fast = (ecu_timing_loop_func_t)NULL,
             .instance_max = ECU_TIMING_IGNITION_MAX,
             .params_read_count = ECU_TIMING_IGNITION_READ_PARAM_MAX,
             .params_write_count = ECU_TIMING_IGNITION_WRITE_PARAM_MAX,
-        }, //ECU_TIMING_TYPE_IGNITION
-        {
+        },
+        [ECU_TIMING_TYPE_INJECTION] = {
             .loop_slow = (ecu_timing_loop_func_t)NULL,
             .loop_main = (ecu_timing_loop_func_t)NULL,
             .loop_fast = (ecu_timing_loop_func_t)NULL,
             .instance_max = ECU_TIMING_INJECTION_MAX,
             .params_read_count = ECU_TIMING_INJECTION_READ_PARAM_MAX,
             .params_write_count = ECU_TIMING_INJECTION_WRITE_PARAM_MAX,
-        }, //ECU_TIMING_TYPE_INJECTION
-        {
+        },
+        [ECU_TIMING_TYPE_CYBALANCE] = {
             .loop_slow = (ecu_timing_loop_func_t)NULL,
             .loop_main = (ecu_timing_loop_func_t)NULL,
             .loop_fast = (ecu_timing_loop_func_t)NULL,
             .instance_max = ECU_TIMING_CYBALANCE_MAX,
             .params_read_count = ECU_TIMING_CYBALANCE_READ_PARAM_MAX,
             .params_write_count = ECU_TIMING_CYBALANCE_WRITE_PARAM_MAX,
-        }, //ECU_TIMING_TYPE_CYBALANCE
-        {
+        },
+        [ECU_TIMING_TYPE_KNOCKWINDOW] = {
             .loop_slow = (ecu_timing_loop_func_t)NULL,
             .loop_main = (ecu_timing_loop_func_t)NULL,
             .loop_fast = (ecu_timing_loop_func_t)NULL,
             .instance_max = ECU_TIMING_KNOCKWINDOW_MAX,
             .params_read_count = ECU_TIMING_KNOCKWINDOW_READ_PARAM_MAX,
             .params_write_count = ECU_TIMING_KNOCKWINDOW_WRITE_PARAM_MAX,
-        }, //ECU_TIMING_TYPE_KNOCKWINDOW
+        },
     },
     .timings = {
         {

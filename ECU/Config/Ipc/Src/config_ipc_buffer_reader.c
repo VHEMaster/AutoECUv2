@@ -46,7 +46,7 @@ typedef struct {
 }ecu_ipc_buffer_reader_ctx_t;
 
 static RAM_SECTION ecu_ipc_buffer_reader_ctx_t ecu_ipc_buffer_reader_ctx[ECU_IPC_BUFFER_READER_MAX] = {
-    {
+    [ECU_IPC_BUFFER_READER_1] = {
       .init = {
           .instance = ECU_IPC_BUFFER_READER_1,
           .itemsize = sizeof(ecu_config_buffer_reader_buffers[0][0]),
@@ -56,8 +56,8 @@ static RAM_SECTION ecu_ipc_buffer_reader_ctx_t ecu_ipc_buffer_reader_ctx[ECU_IPC
           .descriptors = ecu_config_buffer_reader_descriptors[ECU_IPC_BUFFER_READER_1],
           .buffer = ecu_config_buffer_reader_buffers[ECU_IPC_BUFFER_READER_1],
       },
-    }, //ECU_IPC_BUFFER_READER_1
-    {
+    },
+    [ECU_IPC_BUFFER_READER_2] = {
       .init = {
           .instance = ECU_IPC_BUFFER_READER_2,
           .itemsize = sizeof(ecu_config_buffer_reader_buffers[0][0]),
@@ -67,7 +67,7 @@ static RAM_SECTION ecu_ipc_buffer_reader_ctx_t ecu_ipc_buffer_reader_ctx[ECU_IPC
           .descriptors = ecu_config_buffer_reader_descriptors[ECU_IPC_BUFFER_READER_2],
           .buffer = ecu_config_buffer_reader_buffers[ECU_IPC_BUFFER_READER_2],
       },
-    }, //ECU_IPC_BUFFER_READER_2
+    },
 };
 
 error_t ecu_ipc_buffer_reader_init(ecu_ipc_buffer_reader_t instance, ipc_buffer_reader_ctx_t *ctx)

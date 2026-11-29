@@ -73,7 +73,7 @@ typedef struct ecu_comm_can_ctx_tag {
 
 #ifdef CORE_CM7
 static const can_config_t ecu_comm_can_default_config[ECU_COMM_CAN_MAX] = {
-  {
+  [ECU_COMM_CAN_1] = {
     .fdcan_supported = true,
     .baudrate = CAN_BAUDRATE_500KBPS,
     .baudrate_brs = CAN_BAUDRATE_1MBPS,
@@ -96,16 +96,16 @@ static const can_config_t ecu_comm_can_default_config[ECU_COMM_CAN_MAX] = {
         .rx_buffer_index = 0,
       },
     },
-  }, //ECU_CAN_IF_1
+  },
 };
 
 static const bool ecu_comm_can_enabled_default[ECU_COMM_CAN_MAX] = {
-    true,
+    [ECU_COMM_CAN_1] = true,
 };
 #endif /* CORE_CM7 */
 
 static RAM_SECTION ecu_comm_can_ctx_t ecu_comm_can_ctx[ECU_COMM_CAN_MAX] = {
-    {
+    [ECU_COMM_CAN_1] = {
 #ifdef CORE_CM4
       .init = {
           .handle = &hfdcan1,

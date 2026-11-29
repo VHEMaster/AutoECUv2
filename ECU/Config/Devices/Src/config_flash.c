@@ -21,7 +21,7 @@ typedef struct {
 static BUFFER_DMA qspi_dma_ctx_t ecu_devices_flash_dma_ctx[ECU_DEVICE_FLASH_MAX];
 
 static const qspi_init_t ecu_devices_flash_init_ctx[ECU_DEVICE_FLASH_MAX] = {
-    {
+    [ECU_DEVICE_FLASH_1] = {
       .hqspi = &hqspi,
       .dma_ctx = &ecu_devices_flash_dma_ctx[0],
       .memory_base_address = QSPI_BASE,
@@ -211,7 +211,7 @@ static const qspi_init_t ecu_devices_flash_init_ctx[ECU_DEVICE_FLASH_MAX] = {
 };
 
 static RAM_SECTION ecu_devices_flash_ctx_t ecu_devices_flash_ctx[ECU_DEVICE_FLASH_MAX] = {
-    {
+    [ECU_DEVICE_FLASH_1] = {
         .init = &ecu_devices_flash_init_ctx[ECU_DEVICE_FLASH_1],
     }
 };

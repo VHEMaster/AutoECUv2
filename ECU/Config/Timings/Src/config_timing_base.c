@@ -47,23 +47,23 @@ static const timing_base_config_t ecu_timings_base_config_default = {
         .offset = 0.0f,
     },
     .camshafts = {
-        {
+        [ECU_SENSOR_CMP_1] = {
           .enabled = true,
           .use_for_phased_sync = true,
           .pos_rel_min = -3.0f,
           .pos_rel_max = 3.0f,
-        }, //ECU_SENSOR_CMP_1
+        },
     },
     .phased_syncmode = TIMING_BASE_CONFIG_PHASEDSYNCMODE_CAMSHAFT,
     .phased_only = true,
 };
 
 static const bool ecu_timings_base_enabled_default[ECU_TIMING_BASE_MAX] = {
-    true
+    [ECU_TIMING_BASE_1] = true
 };
 
 static RAM_SECTION ecu_timings_base_ctx_t ecu_timings_base_ctx[ECU_TIMING_BASE_MAX] = {
-    {
+    [ECU_TIMING_BASE_1] = {
       .init = {
           .ckp_instance = ECU_SENSOR_CKP_1,
           .signal_update_cb = ecu_timings_base_signal_update_cb,

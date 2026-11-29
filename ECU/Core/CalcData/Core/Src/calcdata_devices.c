@@ -21,26 +21,26 @@ static void calcdata_device_invalidate_stepper(ecu_core_ctx_t *ctx, ecu_device_i
 
 static const ecu_core_calcdata_devices_ctx_t ecu_core_calcdata_devices_ctx = {
     .devices = {
-        {}, //ECU_DEVICE_TYPE_PULSEDADC
-        {}, //ECU_DEVICE_TYPE_TCS
-        {}, //ECU_DEVICE_TYPE_FLEXIO
-        {
+        [ECU_DEVICE_TYPE_PULSEDADC] = {},
+        [ECU_DEVICE_TYPE_TCS] = {},
+        [ECU_DEVICE_TYPE_FLEXIO] = {},
+        [ECU_DEVICE_TYPE_WBO2] = {
             .max = ECU_DEVICE_WBO2_MAX,
             .func_read = calcdata_device_read_wbo2,
             .func_write = calcdata_device_write_wbo2,
             .func_invalidate = calcdata_device_invalidate_wbo2,
             .userdata = NULL,
-        }, //ECU_DEVICE_TYPE_WBO2
-        {
+        },
+        [ECU_DEVICE_TYPE_STEPPER] = {
             .max = ECU_DEVICE_STEPPER_MAX,
             .func_read = calcdata_device_read_stepper,
             .func_write = calcdata_device_write_stepper,
             .func_invalidate = calcdata_device_invalidate_stepper,
             .userdata = NULL,
-        }, //ECU_DEVICE_TYPE_STEPPER
-        {}, //ECU_DEVICE_TYPE_OUTPUT
-        {}, //ECU_DEVICE_TYPE_MOTOR
-        {}, //ECU_DEVICE_TYPE_FLASH
+        },
+        [ECU_DEVICE_TYPE_OUTPUT] = {},
+        [ECU_DEVICE_TYPE_MOTOR] = {},
+        [ECU_DEVICE_TYPE_FLASH] = {},
     },
 };
 

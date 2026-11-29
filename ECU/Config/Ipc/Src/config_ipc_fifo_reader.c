@@ -38,7 +38,7 @@ typedef struct {
 }ecu_ipc_fifo_reader_ctx_t;
 
 static RAM_SECTION ecu_ipc_fifo_reader_ctx_t ecu_ipc_fifo_reader_ctx[ECU_IPC_FIFO_READER_MAX] = {
-    {
+    [ECU_IPC_FIFO_READER_1] = {
       .init = {
           .instance = ECU_IPC_FIFO_READER_1,
           .itemsize = sizeof(ecu_config_fifo_reader_buffers[0][0]),
@@ -46,8 +46,8 @@ static RAM_SECTION ecu_ipc_fifo_reader_ctx_t ecu_ipc_fifo_reader_ctx[ECU_IPC_FIF
           .header = &ecu_config_fifo_reader_headers[ECU_IPC_FIFO_READER_1],
           .buffer = ecu_config_fifo_reader_buffers[ECU_IPC_FIFO_READER_1],
       },
-    }, //ECU_IPC_FIFO_READER_1
-    {
+    },
+    [ECU_IPC_FIFO_READER_2] = {
       .init = {
           .instance = ECU_IPC_FIFO_READER_2,
           .itemsize = sizeof(ecu_config_fifo_reader_buffers[0][0]),
@@ -55,7 +55,7 @@ static RAM_SECTION ecu_ipc_fifo_reader_ctx_t ecu_ipc_fifo_reader_ctx[ECU_IPC_FIF
           .header = &ecu_config_fifo_reader_headers[ECU_IPC_FIFO_READER_2],
           .buffer = ecu_config_fifo_reader_buffers[ECU_IPC_FIFO_READER_2],
       },
-    }, //ECU_IPC_FIFO_READER_2
+    },
 };
 
 error_t ecu_ipc_fifo_reader_init(ecu_ipc_fifo_reader_t instance, ipc_fifo_reader_ctx_t *ctx)

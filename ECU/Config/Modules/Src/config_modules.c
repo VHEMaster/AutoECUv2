@@ -64,62 +64,62 @@ static wgcv_ctx_t ecu_config_wgcv_ctx[ECU_MODULE_WGCV_MAX];
 
 static const ecu_config_modules_config_t ecu_config_modules = {
     .interfaces = {
-        {
+        [ECU_MODULE_TYPE_ETC] = {
             .loop_main = (ecu_module_loop_func_t)NULL,
             .loop_slow = (ecu_module_loop_func_t)etc_loop_slow,
             .loop_fast = (ecu_module_loop_func_t)etc_loop_fast,
             .instance_max = ECU_MODULE_ETC_MAX,
             .params_read_count = ECU_MODULE_ETC_READ_PARAM_MAX,
             .params_write_count = ECU_MODULE_ETC_WRITE_PARAM_MAX,
-        }, //ECU_MODULE_TYPE_ETC
-        {
+        },
+        [ECU_MODULE_TYPE_VVT] = {
             .loop_main = (ecu_module_loop_func_t)NULL,
             .loop_slow = (ecu_module_loop_func_t)vvt_loop_slow,
             .loop_fast = (ecu_module_loop_func_t)NULL,
             .instance_max = ECU_MODULE_VVT_MAX,
             .params_read_count = ECU_MODULE_VVT_READ_PARAM_MAX,
             .params_write_count = ECU_MODULE_VVT_WRITE_PARAM_MAX,
-        }, //ECU_MODULE_TYPE_VVT
-        {
+        },
+        [ECU_MODULE_TYPE_FUELPUMP] = {
             .loop_main = (ecu_module_loop_func_t)NULL,
             .loop_slow = (ecu_module_loop_func_t)fuelpump_loop_slow,
             .loop_fast = (ecu_module_loop_func_t)NULL,
             .instance_max = ECU_MODULE_FUELPUMP_MAX,
             .params_read_count = ECU_MODULE_FUELPUMP_READ_PARAM_MAX,
             .params_write_count = ECU_MODULE_FUELPUMP_WRITE_PARAM_MAX,
-        }, //ECU_MODULE_TYPE_FUELPUMP
-        {
+        },
+        [ECU_MODULE_TYPE_COOLINGFAN] = {
             .loop_main = (ecu_module_loop_func_t)NULL,
             .loop_slow = (ecu_module_loop_func_t)coolingfan_loop_slow,
             .loop_fast = (ecu_module_loop_func_t)NULL,
             .instance_max = ECU_MODULE_COOLINGFAN_MAX,
             .params_read_count = ECU_MODULE_COOLINGFAN_READ_PARAM_MAX,
             .params_write_count = ECU_MODULE_COOLINGFAN_WRITE_PARAM_MAX,
-        }, //ECU_MODULE_TYPE_COOLINGFAN
-        {
+        },
+        [ECU_MODULE_TYPE_IGNPOWER] = {
             .loop_main = (ecu_module_loop_func_t)NULL,
             .loop_slow = (ecu_module_loop_func_t)ignpower_loop_slow,
             .loop_fast = (ecu_module_loop_func_t)NULL,
             .instance_max = ECU_MODULE_IGNPOWER_MAX,
             .params_read_count = ECU_MODULE_IGNPOWER_READ_PARAM_MAX,
             .params_write_count = ECU_MODULE_IGNPOWER_WRITE_PARAM_MAX,
-        }, //ECU_MODULE_TYPE_IGNPOWER
-        {
+        },
+        [ECU_MODULE_TYPE_INDICATION] = {
             .loop_main = (ecu_module_loop_func_t)NULL,
             .loop_slow = (ecu_module_loop_func_t)indication_loop_slow,
             .loop_fast = (ecu_module_loop_func_t)NULL,
             .instance_max = ECU_MODULE_INDICATION_MAX,
             .params_read_count = ECU_MODULE_INDICATION_READ_PARAM_MAX,
             .params_write_count = ECU_MODULE_INDICATION_WRITE_PARAM_MAX,
-        }, //ECU_MODULE_TYPE_INDICATION
-        {
+        },
+        [ECU_MODULE_TYPE_WGCV] = {
             .loop_main = (ecu_module_loop_func_t)NULL,
             .loop_slow = (ecu_module_loop_func_t)wgcv_loop_slow,
             .loop_fast = (ecu_module_loop_func_t)NULL,
             .instance_max = ECU_MODULE_WGCV_MAX,
             .params_read_count = ECU_MODULE_WGCV_READ_PARAM_MAX,
             .params_write_count = ECU_MODULE_WGCV_WRITE_PARAM_MAX,
-        }, //ECU_MODULE_TYPE_WGCV
+        },
     },
     .modules = {
         {

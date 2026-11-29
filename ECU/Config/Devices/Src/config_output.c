@@ -17,13 +17,13 @@ typedef struct {
 }ecu_devices_output_ctx_t;
 
 static RAM_SECTION ecu_devices_output_ctx_t ecu_devices_output_ctx[ECU_DEVICE_OUTPUT_MAX] = {
-    {
+    [ECU_DEVICE_OUTPUT_1] = {
       .slave_index = ECU_SPI_SLAVE_OUTS1,
       .init = {
           .reset_pin = { .port = OUTS_RESET_GPIO_Port, .pin = OUTS_RESET_Pin },
       },
     },
-    {
+    [ECU_DEVICE_OUTPUT_2] = {
       .slave_index = ECU_SPI_SLAVE_OUTS2,
       .init = {
           .reset_pin = { .port = OUTS_RESET_GPIO_Port, .pin = OUTS_RESET_Pin },

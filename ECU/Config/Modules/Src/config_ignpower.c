@@ -39,7 +39,7 @@ static const ignpower_config_t ecu_modules_ignpower_config_default = {
 };
 
 static RAM_SECTION ecu_modules_ignpower_ctx_t ecu_modules_ignpower_ctx[ECU_MODULE_IGNPOWER_MAX] = {
-    {
+    [ECU_MODULE_IGNPOWER_1] = {
       .init = {
           .signal_update_cb = ecu_modules_ignpower_signal_update_cb,
           .signal_update_usrdata = &ecu_modules_ignpower_ctx[0],
@@ -49,15 +49,15 @@ static RAM_SECTION ecu_modules_ignpower_ctx_t ecu_modules_ignpower_ctx[ECU_MODUL
 };
 
 static const bool ecu_modules_ignpower_enabled_default[ECU_MODULE_IGNPOWER_MAX] = {
-    true,
+    [ECU_MODULE_IGNPOWER_1] = true,
 };
 
 static const ecu_gpio_input_pin_t ecu_modules_ignpower_input_signal_pin_default[ECU_MODULE_IGNPOWER_MAX] = {
-    ECU_IN_PORT2_PIN15,
+    [ECU_MODULE_IGNPOWER_1] = ECU_IN_PORT2_PIN15,
 };
 
 static const ecu_gpio_output_pin_t ecu_modules_ignpower_output_relay_pin_default[ECU_MODULE_IGNPOWER_MAX] = {
-    ECU_OUT_PORT1_PIN16,
+    [ECU_MODULE_IGNPOWER_1] = ECU_OUT_PORT1_PIN16,
 };
 
 error_t ecu_modules_ignpower_init(ecu_module_ignpower_t instance, ignpower_ctx_t *ctx)

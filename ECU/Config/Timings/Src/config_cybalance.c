@@ -24,11 +24,11 @@ static const cybalance_config_t ecu_timings_cybalance_config_default = {
 };
 
 static const bool ecu_timings_cybalance_enabled_default[ECU_TIMING_CYBALANCE_MAX] = {
-    true
+    [ECU_TIMING_CYBALANCE_1] = true
 };
 
 static RAM_SECTION ecu_timings_cybalance_ctx_t ecu_timings_cybalance_ctx[ECU_TIMING_CYBALANCE_MAX] = {
-    {
+    [ECU_TIMING_CYBALANCE_1] = {
       .init = {
 
       },

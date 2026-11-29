@@ -32,55 +32,55 @@ static void calcdata_module_invalidate_wgcv(ecu_core_ctx_t *ctx, ecu_module_inst
 
 static const ecu_core_calcdata_modules_ctx_t ecu_core_calcdata_modules_ctx = {
     .modules = {
-        {
+        [ECU_MODULE_TYPE_ETC] = {
             .max = ECU_MODULE_ETC_MAX,
             .func_read = calcdata_module_read_etc,
             .func_write = calcdata_module_write_etc,
             .func_invalidate = calcdata_module_invalidate_etc,
             .userdata = NULL,
-        }, //ECU_MODULE_TYPE_ETC
-        {
+        },
+        [ECU_MODULE_TYPE_VVT] = {
             .max = ECU_MODULE_VVT_MAX,
             .func_read = calcdata_module_read_vvt,
             .func_write = calcdata_module_write_vvt,
             .func_invalidate = calcdata_module_invalidate_vvt,
             .userdata = NULL,
-        }, //ECU_MODULE_TYPE_VVT
-        {
+        },
+        [ECU_MODULE_TYPE_FUELPUMP] = {
             .max = ECU_MODULE_FUELPUMP_MAX,
             .func_read = NULL,
             .func_write = NULL,
             .func_invalidate = NULL,
             .userdata = NULL,
-        }, //ECU_MODULE_TYPE_FUELPUMP
-        {
+        },
+        [ECU_MODULE_TYPE_COOLINGFAN] = {
             .max = ECU_MODULE_COOLINGFAN_MAX,
             .func_read = NULL,
             .func_write = calcdata_module_write_coolingfan,
             .func_invalidate = calcdata_module_invalidate_coolingfan,
             .userdata = NULL,
-        }, //ECU_MODULE_TYPE_COOLINGFAN
-        {
+        },
+        [ECU_MODULE_TYPE_IGNPOWER] = {
             .max = ECU_MODULE_IGNPOWER_MAX,
             .func_read = calcdata_module_read_ignpower,
             .func_write = calcdata_module_write_ignpower,
             .func_invalidate = calcdata_module_invalidate_ignpower,
             .userdata = NULL,
-        }, //ECU_MODULE_TYPE_IGNPOWER
-        {
+        },
+        [ECU_MODULE_TYPE_INDICATION] = {
             .max = ECU_MODULE_INDICATION_MAX,
             .func_read = NULL,
             .func_write = calcdata_module_write_indication,
             .func_invalidate = calcdata_module_invalidate_indication,
             .userdata = NULL,
-        }, //ECU_MODULE_TYPE_INDICATION
-        {
+        },
+        [ECU_MODULE_TYPE_WGCV] = {
             .max = ECU_MODULE_WGCV_MAX,
             .func_read = NULL,
             .func_write = calcdata_module_write_wgcv,
             .func_invalidate = calcdata_module_invalidate_wgcv,
             .userdata = NULL,
-        }, //ECU_MODULE_TYPE_WGCV
+        },
     },
 };
 

@@ -23,12 +23,12 @@ static const injection_config_t ecu_timings_injection_config_default = {
     .uspd_source = INJECTION_CONFIG_USPD_SOURCE_PER_SENSOR_PULSE,
     .power_voltage_pin = ECU_IN_PORT2_VIGN,
     .groups = {
-        {
+        [INJECTION_CONFIG_GROUP_PRIMARY] = {
             .enabled = true,
             .process_update_trigger = INJECTION_CONFIG_GROUP_PROCESS_UPDATE_TRIGGER_ALWAYS,
             .mode = INJECTION_CONFIG_GROUP_MODE_SEQUENTIAL_AND_SEMISEQUENTIAL,
             .cylinders = {
-                {
+                [ECU_CYLINDER_1] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_PORT1_PIN9,
 
@@ -39,8 +39,8 @@ static const injection_config_t ecu_timings_injection_config_default = {
                     .performance_dynamic_add = 0.0f,
 
                     .phase_add = 0.0f,
-                }, //ECU_CYLINDER_1
-                {
+                },
+                [ECU_CYLINDER_2] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_PORT1_PIN10,
 
@@ -51,8 +51,8 @@ static const injection_config_t ecu_timings_injection_config_default = {
                     .performance_dynamic_add = 0.0f,
 
                     .phase_add = 0.0f,
-                }, //ECU_CYLINDER_2
-                {
+                },
+                [ECU_CYLINDER_3] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_PORT1_PIN11,
 
@@ -63,8 +63,8 @@ static const injection_config_t ecu_timings_injection_config_default = {
                     .performance_dynamic_add = 0.0f,
 
                     .phase_add = 0.0f,
-                }, //ECU_CYLINDER_3
-                {
+                },
+                [ECU_CYLINDER_4] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_PORT1_PIN12,
 
@@ -75,7 +75,7 @@ static const injection_config_t ecu_timings_injection_config_default = {
                     .performance_dynamic_add = 0.0f,
 
                     .phase_add = 0.0f,
-                }, //ECU_CYLINDER_4
+                },
             },
             /* Turbo 0280158235
             .voltage_to_performance_dynamic = {
@@ -198,16 +198,16 @@ static const injection_config_t ecu_timings_injection_config_default = {
             .dutycycle_limit = 0.9f,
             .dutycycle_limit_mode = INJECTION_CONFIG_GROUP_DUTYCYCLE_LIMIT_MODE_CUTOFF,
 
-        }, //INJECTION_CONFIG_GROUP_PRIMARY
+        },
     },
 };
 
 static const bool ecu_timings_injection_enabled_default[ECU_TIMING_INJECTION_MAX] = {
-    true
+    [ECU_TIMING_INJECTION_1] = true
 };
 
 static RAM_SECTION ecu_timings_injection_ctx_t ecu_timings_injection_ctx[ECU_TIMING_INJECTION_MAX] = {
-    {
+    [ECU_TIMING_INJECTION_1] = {
       .init = {
 
       },

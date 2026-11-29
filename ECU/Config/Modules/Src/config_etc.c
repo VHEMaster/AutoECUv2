@@ -63,13 +63,13 @@ static const etc_config_t ecu_modules_etc_config_default = {
 };
 
 static RAM_SECTION ecu_modules_etc_ctx_t ecu_modules_etc_ctx[ECU_MODULE_ETC_MAX] = {
-    {
+    [ECU_MODULE_ETC_1] = {
       .init = {
 
       },
       .config_default = ecu_modules_etc_config_default,
     },
-    {
+    [ECU_MODULE_ETC_2] = {
       .init = {
 
       },
@@ -78,18 +78,18 @@ static RAM_SECTION ecu_modules_etc_ctx_t ecu_modules_etc_ctx[ECU_MODULE_ETC_MAX]
 };
 
 static const bool ecu_sensors_etc_enabled_default[ECU_MODULE_ETC_MAX] = {
-    true,
-    false
+    [ECU_MODULE_ETC_1] = true,
+    [ECU_MODULE_ETC_2] = false
 };
 
 static const ecu_sensor_tps_t ecu_sensors_etc_tps_default[ECU_MODULE_ETC_MAX] = {
-    ECU_SENSOR_TPS_1,
-    ECU_SENSOR_TPS_2
+    [ECU_MODULE_ETC_1] = ECU_SENSOR_TPS_1,
+    [ECU_MODULE_ETC_2] = ECU_SENSOR_TPS_2
 };
 
 static const ecu_device_motor_t ecu_sensors_etc_motor_default[ECU_MODULE_ETC_MAX] = {
-    ECU_DEVICE_MOTOR_1,
-    ECU_DEVICE_MOTOR_2
+    [ECU_MODULE_ETC_1] = ECU_DEVICE_MOTOR_1,
+    [ECU_MODULE_ETC_2] = ECU_DEVICE_MOTOR_2
 };
 
 error_t ecu_modules_etc_init(ecu_module_etc_t instance, etc_ctx_t *ctx)

@@ -48,14 +48,14 @@ static const uds_config_t ecu_comm_uds_config_default = {
 };
 
 static const bool ecu_comm_uds_enabled_default[ECU_COMM_UDS_MAX] = {
-    true,
-    true,
-    true
+    [ECU_COMM_UDS_1] = true,
+    [ECU_COMM_UDS_2] = true,
+    [ECU_COMM_UDS_3] = true
 };
 #endif /* CORE_CM7 */
 
 static RAM_SECTION ecu_comm_uds_ctx_t ecu_comm_uds_ctx[ECU_COMM_UDS_MAX] = {
-    {
+    [ECU_COMM_UDS_1] = {
 #ifdef CORE_CM4
       .init = {
           .error_callback = ecu_comm_uds_error_callback,
@@ -66,7 +66,7 @@ static RAM_SECTION ecu_comm_uds_ctx_t ecu_comm_uds_ctx[ECU_COMM_UDS_MAX] = {
       .config_default = &ecu_comm_uds_config_default,
 #endif /* CORE_CM7 */
     },
-    {
+    [ECU_COMM_UDS_2] = {
 #ifdef CORE_CM4
       .init = {
           .error_callback = ecu_comm_uds_error_callback,
@@ -77,7 +77,7 @@ static RAM_SECTION ecu_comm_uds_ctx_t ecu_comm_uds_ctx[ECU_COMM_UDS_MAX] = {
       .config_default = &ecu_comm_uds_config_default,
 #endif /* CORE_CM7 */
     },
-    {
+    [ECU_COMM_UDS_3] = {
 #ifdef CORE_CM4
       .init = {
           .error_callback = ecu_comm_uds_error_callback,

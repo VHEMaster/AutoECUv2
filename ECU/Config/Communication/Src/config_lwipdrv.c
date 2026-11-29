@@ -42,7 +42,7 @@ typedef struct ecu_comm_lwipdrv_ctx_tag {
 
 #ifdef CORE_CM7
 static const lwipdrv_config_t ecu_comm_lwipdrv_default_config[ECU_COMM_LWIPDRV_MAX] = {
-  {
+  [ECU_COMM_LWIPDRV_1] = {
       .ip_addr_our = { 10, 77, 0, 2 },
       .ip_addr_his = { 10, 77, 0, 1 },
       .lcp_echo_enabled = true,
@@ -51,16 +51,16 @@ static const lwipdrv_config_t ecu_comm_lwipdrv_default_config[ECU_COMM_LWIPDRV_M
       .rs422_enabled = true,
       .winusb_enabled = true,
       .vcp_enabled = false,
-  }, //ECU_LWIPDRV_IF_1
+  },
 };
 
 static const bool ecu_comm_lwipdrv_enabled_default[ECU_COMM_LWIPDRV_MAX] = {
-    true
+    [ECU_COMM_LWIPDRV_1] = true
 };
 #endif /* CORE_CM7 */
 
 static RAM_SECTION ecu_comm_lwipdrv_ctx_t ecu_comm_lwipdrv_ctx[ECU_COMM_LWIPDRV_MAX] = {
-    {
+    [ECU_COMM_LWIPDRV_1] = {
 #ifdef CORE_CM4
       .init = {
           .rs422_instance = ECU_COMM_RS422_1,

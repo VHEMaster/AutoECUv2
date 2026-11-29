@@ -42,18 +42,18 @@ typedef struct ecu_comm_kwp_ctx_tag {
 
 #ifdef CORE_CM7
 static const kwp_config_t ecu_comm_kwp_default_config[ECU_COMM_KWP_MAX] = {
-  {
+  [ECU_COMM_KWP_1] = {
 
-  }, //ECU_KWP_IF_1
+  },
 };
 
 static const bool ecu_comm_kwp_enabled_default[ECU_COMM_KWP_MAX] = {
-    true
+    [ECU_COMM_KWP_1] = true
 };
 #endif /* CORE_CM7 */
 
 static RAM_SECTION ecu_comm_kwp_ctx_t ecu_comm_kwp_ctx[ECU_COMM_KWP_MAX] = {
-    {
+    [ECU_COMM_KWP_1] = {
 #ifdef CORE_CM4
       .init = {
 

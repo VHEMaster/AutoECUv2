@@ -11,11 +11,11 @@
 
 static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data = {
     .items = {
-        {
+        [CALCDATA_OUTPUT_IAT_ALPHA_BLENDING] = {
             .data_failsafe = { .value = 1.0f },
             .variations = 2,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_2D,
                     .data_2d = {
                         .interpolation_limit = true,
@@ -29,8 +29,8 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -40,14 +40,14 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IAT_ALPHA_BLENDING
-        {
+        },
+        [CALCDATA_OUTPUT_IAT_DIRECT_INFLUENCE] = {
             .data_failsafe = { .value = 1.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -57,17 +57,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IAT_DIRECT_INFLUENCE
-        {
+        },
+        [CALCDATA_OUTPUT_VOLUMETRIC_EFFICIENCY] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 2,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_2D,
                     .data_2d = {
                         .interpolation_limit = true,
@@ -81,8 +81,8 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V2,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_2D,
                     .data_2d = {
                         .interpolation_limit = true,
@@ -96,14 +96,14 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V2,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_VOLUMETRIC_EFFICIENCY
-        {
+        },
+        [CALCDATA_OUTPUT_IGNITION_ADVANCE] = {
             .data_failsafe = { .value = 10.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_2D,
                     .data_2d = {
                         .interpolation_limit = true,
@@ -117,17 +117,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V2,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IGNITION_ADVANCE
-        {
+        },
+        [CALCDATA_OUTPUT_AIR_TO_FUEL_RATIO] = {
             .data_failsafe = { .value = 12.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_2D,
                     .data_2d = {
                         .interpolation_limit = true,
@@ -141,17 +141,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_AIR_TO_FUEL_RATIO
-        {
+        },
+        [CALCDATA_OUTPUT_INJECTION_PHASE] = {
             .data_failsafe = { .value = 360.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_2D,
                     .data_2d = {
                         .interpolation_limit = true,
@@ -165,17 +165,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_INJECTION_PHASE
-        {
+        },
+        [CALCDATA_OUTPUT_STARTUP_IGNITION_ADVANCE] = {
             .data_failsafe = { .value = 10.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -185,17 +185,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_STARTUP_IGNITION_ADVANCE
-        {
+        },
+        [CALCDATA_OUTPUT_STARTUP_INJECTION_PHASE] = {
             .data_failsafe = { .value = 100.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -205,17 +205,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_STARTUP_INJECTION_PHASE
-        {
+        },
+        [CALCDATA_OUTPUT_STARTUP_POS_INJ_INFLUENCE] = {
             .data_failsafe = { .value = 1.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -225,17 +225,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_STARTUP_POS_INJ_INFLUENCE
-        {
+        },
+        [CALCDATA_OUTPUT_STARTUP_LARGE_INJ_CHARGE] = {
             .data_failsafe = { .value = 130.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -245,17 +245,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_STARTUP_LARGE_INJ_CHARGE
-        {
+        },
+        [CALCDATA_OUTPUT_STARTUP_SMALL_INJ_CHARGE] = {
             .data_failsafe = { .value = 20.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -265,17 +265,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_STARTUP_SMALL_INJ_CHARGE
-        {
+        },
+        [CALCDATA_OUTPUT_STARTUP_RUNUP_INJ_DURATION] = {
             .data_failsafe = { .value = 0.5f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -285,17 +285,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_STARTUP_RUNUP_INJ_DURATION
-        {
+        },
+        [CALCDATA_OUTPUT_STARTUP_RUNUP_IGN_DURATION] = {
             .data_failsafe = { .value = 0.5f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -305,17 +305,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_STARTUP_RUNUP_IGN_DURATION
-        {
+        },
+        [CALCDATA_OUTPUT_STARTUP_RUNUP_IGN_ADVANCE] = {
             .data_failsafe = { .value = 0.5f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -325,17 +325,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_STARTUP_RUNUP_IGN_ADVANCE
-        {
+        },
+        [CALCDATA_OUTPUT_STARTUP_COLD_INJ_CORR] = {
             .data_failsafe = { .value = 1.20f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -345,17 +345,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_WARMUP_COLD_INJ_CORR
-        {
+        },
+        [CALCDATA_OUTPUT_STARTUP_COLD_INJ_TIME] = {
             .data_failsafe = { .value = 1.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -365,17 +365,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_STARTUP_COLD_INJ_TIME
-        {
+        },
+        [CALCDATA_OUTPUT_STARTUP_ECON_BYPASS_TIME] = {
             .data_failsafe = { .value = 5.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -385,17 +385,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_STARTUP_ECON_BYPASS_TIME
-        {
+        },
+        [CALCDATA_OUTPUT_WARMUP_IDLE_INJ_CORR] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -405,17 +405,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_WARMUP_IDLE_INJ_CORR
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_RPM_THR_FLAG_L] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -425,17 +425,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_RPM_THR_FLAG_L
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_RPM_THR_FLAG_H] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -445,17 +445,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_RPM_THR_FLAG_H
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_TARGET_RPM] = {
             .data_failsafe = { .value = 1000.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -465,17 +465,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_TARGET_RPM
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_TARGET_IGNITION_ADVANCE] = {
             .data_failsafe = { .value = 10.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -485,17 +485,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_TARGET_IGNITION_ADVANCE
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_TARGET_MASS_AIR_FLOW] = {
             .data_failsafe = { .value = 20.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -505,17 +505,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_TARGET_MASS_AIR_FLOW
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_INITIAL_IGNITION_ADVANCE] = {
             .data_failsafe = { .value = 10.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = false,
@@ -525,17 +525,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V3,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_INITIAL_IGNITION_ADVANCE
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_TPS_IGNITION_CTRL] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -545,17 +545,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_TPS_IGNITION_CTRL
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_RPM_P] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -565,17 +565,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_RPM_P
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_RPM_I] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -585,17 +585,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_RPM_I
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_RPM_D] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -605,17 +605,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_RPM_D
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_MAF_P] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -625,17 +625,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_MAF_P
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_MAF_I] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -645,17 +645,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_MAF_I
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_MAF_D] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -665,17 +665,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_MAF_D
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_REG_ETC_PID_RPM_P] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -685,17 +685,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_REG_ETC_PID_RPM_P
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_REG_ETC_PID_RPM_I] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -705,17 +705,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_REG_ETC_PID_RPM_I
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_REG_ETC_PID_RPM_D] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -725,17 +725,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_REG_ETC_PID_RPM_D
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_REG_ETC_PID_MAF_P] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -745,17 +745,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_REG_ETC_PID_MAF_P
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_REG_ETC_PID_MAF_I] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -765,17 +765,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_REG_ETC_PID_MAF_I
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_REG_ETC_PID_MAF_D] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -785,17 +785,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_REG_ETC_PID_MAF_D
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_IGN_ADV_PID_RPM_P] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -805,17 +805,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_IGN_ADV_PID_RPM_P
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_IGN_ADV_PID_RPM_I] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -825,17 +825,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_IGN_ADV_PID_RPM_I
-        {
+        },
+        [CALCDATA_OUTPUT_IDLE_IGN_ADV_PID_RPM_D] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -845,17 +845,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_IDLE_IGN_ADV_PID_RPM_D
-        {
+        },
+        [CALCDATA_OUTPUT_ETC_STOPPED_POS] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -865,17 +865,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_ETC_STOPPED_POS
-        {
+        },
+        [CALCDATA_OUTPUT_ETC_STARTUP_POS] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -885,17 +885,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_ETC_STARTUP_POS
-        {
+        },
+        [CALCDATA_OUTPUT_ETC_IDLE_TARGET_POS] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -905,17 +905,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_ETC_IDLE_TARGET_POS
-        {
+        },
+        [CALCDATA_OUTPUT_ETC_RUNNING_POS] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 2,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -925,8 +925,8 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_2D,
                     .data_2d = {
                         .table_index = ECU_CONFIG_TABLE_2D_16X16_3,
@@ -939,14 +939,14 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_ETC_RUNNING_POS
-        {
+        },
+        [CALCDATA_OUTPUT_ETC_RUNUP_MOVE_TIME] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -956,17 +956,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_ETC_RUNUP_MOVE_TIME
-        {
+        },
+        [CALCDATA_OUTPUT_ETC_APS_IGNITION_CTRL] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -976,17 +976,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_ETC_APS_IGNITION_CTRL
-        {
+        },
+        [CALCDATA_OUTPUT_STEPPER_IDLEVALVE_STARTUP_POS] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -996,17 +996,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_STEPPER_IDLEVALVE_STARTUP_POS
-        {
+        },
+        [CALCDATA_OUTPUT_STEPPER_IDLEVALVE_IDLE_TARGET_POS] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -1016,17 +1016,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_STEPPER_IDLEVALVE_IDLE_TARGET_POS
-        {
+        },
+        [CALCDATA_OUTPUT_STEPPER_IDLEVALVE_RUNUP_MOVE_TIME] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -1036,17 +1036,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
-        }, //CALCDATA_OUTPUT_STEPPER_IDLEVALVE_RUNUP_MOVE_TIME
+        },
         {
             .data_failsafe = { .value = -10.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -1056,17 +1056,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
         }, //CALCDATA_OUTPUT_KNOCK_WINDOW_START
         {
             .data_failsafe = { .value = -50.0f },
             .variations = 1,
             .variants = {
-                {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
                     .type = CALCDATA_OUTPUT_TYPE_1D,
                     .data_1d = {
                         .interpolation_limit = true,
@@ -1076,10 +1076,10 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V1
-                {
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_NONE,
-                }, //CALCDATA_OUTPUT_VARIANTED_ITEM_V2
+                },
             },
         }, //CALCDATA_OUTPUT_KNOCK_WINDOW_END
     }

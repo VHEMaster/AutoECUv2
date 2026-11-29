@@ -18,17 +18,17 @@ static error_t signals_raw_to_phy_uint(can_signal_value_t *value, uint32_t valma
 static error_t signals_raw_to_phy_sint(can_signal_value_t *value, uint32_t valmask, float gain, float offset);
 
 static signals_conversion_func_t signals_phy_to_raw_funcs[CAN_SIGNAL_TYPE_MAX] = {
-    signals_phy_to_raw_uint, //CAN_SIGNAL_TYPE_UINT
-    signals_phy_to_raw_sint, //CAN_SIGNAL_TYPE_SINT
-    signals_phy_to_raw_uint, //CAN_SIGNAL_TYPE_UFLT
-    signals_phy_to_raw_sint  //CAN_SIGNAL_TYPE_SFLT
+    [CAN_SIGNAL_TYPE_UINT] = signals_phy_to_raw_uint,
+    [CAN_SIGNAL_TYPE_SINT] = signals_phy_to_raw_sint,
+    [CAN_SIGNAL_TYPE_UFLT] = signals_phy_to_raw_uint,
+    [CAN_SIGNAL_TYPE_SFLT] = signals_phy_to_raw_sint
 };
 
 static signals_conversion_func_t signals_raw_to_phy_funcs[CAN_SIGNAL_TYPE_MAX] = {
-    signals_raw_to_phy_uint, //CAN_SIGNAL_TYPE_UINT
-    signals_raw_to_phy_sint, //CAN_SIGNAL_TYPE_SINT
-    signals_raw_to_phy_uint, //CAN_SIGNAL_TYPE_UFLT
-    signals_raw_to_phy_sint  //CAN_SIGNAL_TYPE_SFLT
+    [CAN_SIGNAL_TYPE_UINT] = signals_raw_to_phy_uint,
+    [CAN_SIGNAL_TYPE_SINT] = signals_raw_to_phy_sint,
+    [CAN_SIGNAL_TYPE_UFLT] = signals_raw_to_phy_uint,
+    [CAN_SIGNAL_TYPE_SFLT] = signals_raw_to_phy_sint
 };
 
 static error_t signals_validate_message_layout(const signals_config_message_description_t *message, const signals_config_signal_description_t *signals, uint32_t signals_count);

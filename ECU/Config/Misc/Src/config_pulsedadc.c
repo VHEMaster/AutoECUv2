@@ -27,7 +27,7 @@ typedef struct {
 }ecu_devices_pulsedadc_ctx_t;
 
 static RAM_SECTION ecu_devices_pulsedadc_ctx_t ecu_devices_pulsedadc_ctx[ECU_DEVICE_PULSEDADC_MAX] = {
-    {
+    [ECU_DEVICE_PULSEDADC_1] = {
         .init = {
             .samples_buffer_size = ECU_PULSEDADC_SAMPLING_BUFFER_SIZE,
             .samples_buffer = ecu_devices_pulsedadc_sambling_buffer[ECU_DEVICE_PULSEDADC_1],
@@ -49,7 +49,7 @@ static RAM_SECTION ecu_devices_pulsedadc_ctx_t ecu_devices_pulsedadc_ctx[ECU_DEV
             .cache_handling = true,
         },
     },
-    {
+    [ECU_DEVICE_PULSEDADC_2] = {
         .init = {
             .samples_buffer_size = ECU_PULSEDADC_SAMPLING_BUFFER_SIZE,
             .samples_buffer = ecu_devices_pulsedadc_sambling_buffer[ECU_DEVICE_PULSEDADC_2],

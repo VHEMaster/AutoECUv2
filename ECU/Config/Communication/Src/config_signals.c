@@ -51,7 +51,7 @@ static RAM_SECTION signals_runtime_messages_fifo_item_t ecu_comm_signals_message
 
 #ifdef CORE_CM7
 static const signals_config_t ecu_comm_signals_default_config[ECU_COMM_SIGNALS_MAX] = {
-  {
+  [ECU_COMM_SIGNALS_1] = {
       .messages_lists = {
           .upstream_list = {
               {
@@ -135,16 +135,16 @@ static const signals_config_t ecu_comm_signals_default_config[ECU_COMM_SIGNALS_M
               },
           },
       },
-  }, //ECU_COMM_SIGNALS_1
+  },
 };
 
 static const bool ecu_comm_signals_enabled_default[ECU_COMM_SIGNALS_MAX] = {
-    true,
+    [ECU_COMM_SIGNALS_1] = true,
 };
 #endif /* CORE_CM7 */
 
 static RAM_SECTION ecu_comm_signals_ctx_t ecu_comm_signals_ctx[ECU_COMM_SIGNALS_MAX] = {
-    {
+    [ECU_COMM_SIGNALS_1] = {
 #ifdef CORE_CM4
       .init = {
           .messages_upstream_buffer = ecu_comm_signals_messages_upstream_buffer[ECU_COMM_SIGNALS_1],

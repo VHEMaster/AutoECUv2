@@ -26,59 +26,59 @@ static const knockwindow_config_t ecu_timings_knockwindow_config_default = {
     .window_start_advance = 5.0f,
     .window_overflow_threshold = 10.0f,
     .setups = {
-        {
+        [KNOCKWINDOW_CONFIG_SETUP_1] = {
             .enabled = true,
             .pulsedadc_instance = ECU_DEVICE_PULSEDADC_1,
             .cylinders_supported = {
-                {
+                [ECU_CYLINDER_1] = {
                     .enabled = true,
                     .cy = ECU_CYLINDER_1,
                 },
-                {
+                [ECU_CYLINDER_2] = {
                     .enabled = true,
                     .cy = ECU_CYLINDER_2,
                 },
-                {
+                [ECU_CYLINDER_3] = {
                     .enabled = true,
                     .cy = ECU_CYLINDER_3,
                 },
-                {
+                [ECU_CYLINDER_4] = {
                     .enabled = true,
                     .cy = ECU_CYLINDER_4,
                 },
             },
-        }, //KNOCKWINDOW_CONFIG_SETUP_1
-        {
+        },
+        [KNOCKWINDOW_CONFIG_SETUP_2] = {
             .enabled = true,
             .pulsedadc_instance = ECU_DEVICE_PULSEDADC_2,
             .cylinders_supported = {
-                {
+                [ECU_CYLINDER_1] = {
                     .enabled = true,
                     .cy = ECU_CYLINDER_1,
                 },
-                {
+                [ECU_CYLINDER_2] = {
                     .enabled = true,
                     .cy = ECU_CYLINDER_2,
                 },
-                {
+                [ECU_CYLINDER_3] = {
                     .enabled = true,
                     .cy = ECU_CYLINDER_3,
                 },
-                {
+                [ECU_CYLINDER_4] = {
                     .enabled = true,
                     .cy = ECU_CYLINDER_4,
                 },
             },
-        }, //KNOCKWINDOW_CONFIG_SETUP_2
+        },
     },
 };
 
 static const bool ecu_timings_knockwindow_enabled_default[ECU_TIMING_KNOCKWINDOW_MAX] = {
-    true
+    [ECU_TIMING_KNOCKWINDOW_1] = true
 };
 
 static RAM_SECTION ecu_timings_knockwindow_ctx_t ecu_timings_knockwindow_ctx[ECU_TIMING_KNOCKWINDOW_MAX] = {
-    {
+    [ECU_TIMING_KNOCKWINDOW_1] = {
       .init = {
           .callback = ecu_timings_knockwindow_sampling_cplt_cb,
           .callback_usrdata = &ecu_timings_knockwindow_ctx[ECU_TIMING_KNOCKWINDOW_1],

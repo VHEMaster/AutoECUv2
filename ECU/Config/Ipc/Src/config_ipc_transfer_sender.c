@@ -29,18 +29,18 @@ typedef struct {
 }ecu_ipc_transfer_sender_ctx_t;
 
 static RAM_SECTION ecu_ipc_transfer_sender_ctx_t ecu_ipc_transfer_sender_ctx[ECU_IPC_TRANSFER_SENDER_MAX] = {
-    {
+    [ECU_IPC_TRANSFER_SENDER_1] = {
       .init = {
           .instance = ECU_IPC_TRANSFER_SENDER_1,
           .header = &ecu_config_transfer_sender_headers[ECU_IPC_TRANSFER_SENDER_1],
       },
-    }, //ECU_IPC_TRANSFER_SENDER_1
-    {
+    },
+    [ECU_IPC_TRANSFER_SENDER_2] = {
       .init = {
           .instance = ECU_IPC_TRANSFER_SENDER_2,
           .header = &ecu_config_transfer_sender_headers[ECU_IPC_TRANSFER_SENDER_2],
       },
-    }, //ECU_IPC_TRANSFER_SENDER_2
+    },
 };
 
 error_t ecu_ipc_transfer_sender_init(ecu_ipc_transfer_sender_t instance, ipc_transfer_sender_ctx_t *ctx)

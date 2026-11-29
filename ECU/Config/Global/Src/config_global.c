@@ -37,7 +37,7 @@ static const ecu_config_device_config_t ecu_config_global_flash_config = {
 };
 
 static const ecu_config_device_config_t ecu_config_global_device_config[ECU_CONFIG_DEV_TYPE_ALL] = {
-      {
+      [ECU_CONFIG_DEV_TYPE_FLEXIO] = {
           .device_type = ECU_DEVICE_TYPE_FLEXIO,
           .instances_count = ECU_DEVICE_FLEXIO_MAX,
           .configure_func = (ecu_config_configure_func_t)ecu_devices_flexio_configure,
@@ -49,15 +49,15 @@ static const ecu_config_device_config_t ecu_config_global_device_config[ECU_CONF
               .data_size = sizeof(ecu_config_global_engine.devs.flexio[0]),
               .versions_count = FLEXIO_CONFIG_VERSION_MAX,
               .versions = {
-                  {
+                  [FLEXIO_CONFIG_VERSION_V1] = {
                       .version = FLEXIO_CONFIG_VERSION_V1,
                       .size = sizeof(l9966_config_v1_t),
                       .translate_func = NULL,
                   }
               },
           },
-      }, //ECU_CONFIG_COMP_TYPE_FLEXIO
-      {
+      },
+      [ECU_CONFIG_DEV_TYPE_MOTOR] = {
           .device_type = ECU_DEVICE_TYPE_MOTOR,
           .instances_count = ECU_DEVICE_MOTOR_MAX,
           .configure_func = (ecu_config_configure_func_t)ecu_devices_motor_configure,
@@ -69,15 +69,15 @@ static const ecu_config_device_config_t ecu_config_global_device_config[ECU_CONF
               .data_size = sizeof(ecu_config_global_engine.devs.motor[0]),
               .versions_count = MOTOR_CONFIG_VERSION_MAX,
               .versions = {
-                  {
+                  [MOTOR_CONFIG_VERSION_V1] = {
                       .version = MOTOR_CONFIG_VERSION_V1,
                       .size = sizeof(l9960_config_v1_t),
                       .translate_func = NULL,
                   }
               },
           },
-      }, //ECU_CONFIG_COMP_TYPE_MOTOR
-      {
+      },
+      [ECU_CONFIG_DEV_TYPE_STEPPER] = {
           .device_type = ECU_DEVICE_TYPE_STEPPER,
           .instances_count = ECU_DEVICE_STEPPER_MAX,
           .configure_func = (ecu_config_configure_func_t)ecu_devices_stepper_configure,
@@ -89,15 +89,15 @@ static const ecu_config_device_config_t ecu_config_global_device_config[ECU_CONF
               .data_size = sizeof(ecu_config_global_engine.devs.stepper[0]),
               .versions_count = STEPPER_CONFIG_VERSION_MAX,
               .versions = {
-                  {
+                  [STEPPER_CONFIG_VERSION_V1] = {
                       .version = STEPPER_CONFIG_VERSION_V1,
                       .size = sizeof(tle4729_config_v1_t),
                       .translate_func = NULL,
                   }
               },
           },
-      }, //ECU_CONFIG_COMP_TYPE_STEPPER
-      {
+      },
+      [ECU_CONFIG_DEV_TYPE_WBO2] = {
           .device_type = ECU_DEVICE_TYPE_WBO2,
           .instances_count = ECU_DEVICE_WBO2_MAX,
           .configure_func = (ecu_config_configure_func_t)ecu_devices_wbo2_configure,
@@ -109,15 +109,15 @@ static const ecu_config_device_config_t ecu_config_global_device_config[ECU_CONF
               .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_devices_wbo2_get_default_config,
               .versions_count = WBO2_CONFIG_VERSION_MAX,
               .versions = {
-                  {
+                  [WBO2_CONFIG_VERSION_V1] = {
                       .version = WBO2_CONFIG_VERSION_V1,
                       .size = sizeof(cj125_config_v1_t),
                       .translate_func = NULL,
                   }
               },
           },
-      }, //ECU_CONFIG_COMP_TYPE_WBO2
-      {
+      },
+      [ECU_CONFIG_DEV_TYPE_TCS] = {
           .device_type = ECU_DEVICE_TYPE_TCS,
           .instances_count = ECU_DEVICE_TCS_MAX,
           .configure_func = (ecu_config_configure_func_t)ecu_devices_tcs_configure,
@@ -129,14 +129,14 @@ static const ecu_config_device_config_t ecu_config_global_device_config[ECU_CONF
               .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_devices_tcs_get_default_config,
               .versions_count = TCS_CONFIG_VERSION_MAX,
               .versions = {
-                  {
+                  [TCS_CONFIG_VERSION_V1] = {
                       .version = TCS_CONFIG_VERSION_V1,
                       .size = sizeof(max31855_config_v1_t),
                       .translate_func = NULL,
                   }
               },
           },
-      }, //ECU_CONFIG_COMP_TYPE_TCS
+      },
 };
 
 static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONFIG_SENSOR_TYPE_ALL] = {
@@ -152,7 +152,7 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.sens.ckp[0]),
             .versions_count = CKP_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [CKP_CONFIG_VERSION_V1] = {
                     .version = CKP_CONFIG_VERSION_V1,
                     .size = sizeof(ckp_config_v1_t),
                     .translate_func = NULL,
@@ -172,7 +172,7 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.sens.cmp[0]),
             .versions_count = CMP_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [CMP_CONFIG_VERSION_V1] = {
                     .version = CMP_CONFIG_VERSION_V1,
                     .size = sizeof(cmp_config_v1_t),
                     .translate_func = NULL,
@@ -192,7 +192,7 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.sens.egt[0]),
             .versions_count = EGT_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [EGT_CONFIG_VERSION_V1] = {
                     .version = EGT_CONFIG_VERSION_V1,
                     .size = sizeof(egt_config_v1_t),
                     .translate_func = NULL,
@@ -212,7 +212,7 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.sens.maf[0]),
             .versions_count = MAF_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [MAF_CONFIG_VERSION_V1] = {
                     .version = MAF_CONFIG_VERSION_V1,
                     .size = sizeof(maf_config_v1_t),
                     .translate_func = NULL,
@@ -232,7 +232,7 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.sens.tps[0]),
             .versions_count = TPS_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [TPS_CONFIG_VERSION_V1] = {
                     .version = TPS_CONFIG_VERSION_V1,
                     .size = sizeof(tps_config_v1_t),
                     .translate_func = NULL,
@@ -252,7 +252,7 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.sens.vss[0]),
             .versions_count = VSS_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [VSS_CONFIG_VERSION_V1] = {
                     .version = VSS_CONFIG_VERSION_V1,
                     .size = sizeof(vss_config_v1_t),
                     .translate_func = NULL,
@@ -272,7 +272,7 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.sens.aps[0]),
             .versions_count = APS_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [APS_CONFIG_VERSION_V1] = {
                     .version = APS_CONFIG_VERSION_V1,
                     .size = sizeof(aps_config_v1_t),
                     .translate_func = NULL,
@@ -292,7 +292,7 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.sens.pressure[0]),
             .versions_count = PRESSURE_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [PRESSURE_CONFIG_VERSION_V1] = {
                     .version = PRESSURE_CONFIG_VERSION_V1,
                     .size = sizeof(pressure_config_v1_t),
                     .translate_func = NULL,
@@ -312,7 +312,7 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.sens.temperature[0]),
             .versions_count = TEMPERATURE_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [TEMPERATURE_CONFIG_VERSION_V1] = {
                     .version = TEMPERATURE_CONFIG_VERSION_V1,
                     .size = sizeof(temperature_config_v1_t),
                     .translate_func = NULL,
@@ -323,7 +323,7 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
 };
 
 static const ecu_config_device_config_t ecu_config_global_module_config[ECU_CONFIG_MODULE_TYPE_ALL] = {
-    {
+    [ECU_CONFIG_MODULE_TYPE_ETC] = {
         .device_type = ECU_MODULE_TYPE_ETC,
         .instances_count = ECU_MODULE_ETC_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_modules_etc_configure,
@@ -335,15 +335,15 @@ static const ecu_config_device_config_t ecu_config_global_module_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.modules.etc[0]),
             .versions_count = ETC_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [ETC_CONFIG_VERSION_V1] = {
                     .version = ETC_CONFIG_VERSION_V1,
                     .size = sizeof(etc_config_v1_t),
                     .translate_func = NULL,
                 }
             },
         },
-    }, //ECU_CONFIG_MODULE_TYPE_ETC
-    {
+    },
+    [ECU_CONFIG_MODULE_TYPE_VVT] = {
         .device_type = ECU_MODULE_TYPE_VVT,
         .instances_count = ECU_MODULE_VVT_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_modules_vvt_configure,
@@ -355,15 +355,15 @@ static const ecu_config_device_config_t ecu_config_global_module_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.modules.vvt[0]),
             .versions_count = VVT_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [VVT_CONFIG_VERSION_V1] = {
                     .version = VVT_CONFIG_VERSION_V1,
                     .size = sizeof(vvt_config_v1_t),
                     .translate_func = NULL,
                 }
             },
         },
-    }, //ECU_CONFIG_MODULE_TYPE_VVT
-    {
+    },
+    [ECU_CONFIG_MODULE_TYPE_FUELPUMP] = {
         .device_type = ECU_MODULE_TYPE_FUELPUMP,
         .instances_count = ECU_MODULE_FUELPUMP_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_modules_fuelpump_configure,
@@ -375,15 +375,15 @@ static const ecu_config_device_config_t ecu_config_global_module_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.modules.fuelpump[0]),
             .versions_count = FUELPUMP_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [FUELPUMP_CONFIG_VERSION_V1] = {
                     .version = FUELPUMP_CONFIG_VERSION_V1,
                     .size = sizeof(fuelpump_config_v1_t),
                     .translate_func = NULL,
                 }
             },
         },
-    }, //ECU_CONFIG_MODULE_TYPE_FUELPUMP
-    {
+    },
+    [ECU_CONFIG_MODULE_TYPE_COOLINGFAN] = {
         .device_type = ECU_MODULE_TYPE_COOLINGFAN,
         .instances_count = ECU_MODULE_COOLINGFAN_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_modules_coolingfan_configure,
@@ -395,15 +395,15 @@ static const ecu_config_device_config_t ecu_config_global_module_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.modules.coolingfan[0]),
             .versions_count = COOLINGFAN_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [COOLINGFAN_CONFIG_VERSION_V1] = {
                     .version = COOLINGFAN_CONFIG_VERSION_V1,
                     .size = sizeof(coolingfan_config_v1_t),
                     .translate_func = NULL,
                 }
             },
         },
-    }, //ECU_CONFIG_MODULE_TYPE_COOLINGFAN
-    {
+    },
+    [ECU_CONFIG_MODULE_TYPE_IGNPOWER] = {
         .device_type = ECU_MODULE_TYPE_IGNPOWER,
         .instances_count = ECU_MODULE_IGNPOWER_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_modules_ignpower_configure,
@@ -415,15 +415,15 @@ static const ecu_config_device_config_t ecu_config_global_module_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.modules.ignpower[0]),
             .versions_count = IGNPOWER_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [IGNPOWER_CONFIG_VERSION_V1] = {
                     .version = IGNPOWER_CONFIG_VERSION_V1,
                     .size = sizeof(ignpower_config_v1_t),
                     .translate_func = NULL,
                 }
             },
         },
-    }, //ECU_CONFIG_MODULE_TYPE_IGNPOWER
-    {
+    },
+    [ECU_CONFIG_MODULE_TYPE_INDICATION] = {
         .device_type = ECU_MODULE_TYPE_INDICATION,
         .instances_count = ECU_MODULE_INDICATION_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_modules_indication_configure,
@@ -435,15 +435,15 @@ static const ecu_config_device_config_t ecu_config_global_module_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.modules.indication[0]),
             .versions_count = INDICATION_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [INDICATION_CONFIG_VERSION_V1] = {
                     .version = INDICATION_CONFIG_VERSION_V1,
                     .size = sizeof(indication_config_v1_t),
                     .translate_func = NULL,
                 }
             },
         },
-    }, //ECU_CONFIG_MODULE_TYPE_INDICATION
-    {
+    },
+    [ECU_CONFIG_MODULE_TYPE_WGCV] = {
         .device_type = ECU_MODULE_TYPE_WGCV,
         .instances_count = ECU_MODULE_WGCV_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_modules_wgcv_configure,
@@ -455,14 +455,14 @@ static const ecu_config_device_config_t ecu_config_global_module_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.modules.wgcv[0]),
             .versions_count = WGCV_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [WGCV_CONFIG_VERSION_V1] = {
                     .version = WGCV_CONFIG_VERSION_V1,
                     .size = sizeof(wgcv_config_v1_t),
                     .translate_func = NULL,
                 }
             },
         },
-    }, //ECU_CONFIG_MODULE_TYPE_WGCV
+    },
 };
 
 static const ecu_config_device_config_t ecu_config_global_timing_config[ECU_CONFIG_TIMING_TYPE_ALL] = {
@@ -478,7 +478,7 @@ static const ecu_config_device_config_t ecu_config_global_timing_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.timings.base[0]),
             .versions_count = TIMING_BASE_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [TIMING_BASE_CONFIG_VERSION_V1] = {
                     .version = TIMING_BASE_CONFIG_VERSION_V1,
                     .size = sizeof(timing_base_config_v1_t),
                     .translate_func = NULL,
@@ -486,7 +486,7 @@ static const ecu_config_device_config_t ecu_config_global_timing_config[ECU_CONF
             },
         },
     }, //ECU_CONFIG_TIMING_TYPE_BASE
-    {
+    [ECU_CONFIG_TIMING_TYPE_IGNITION] = {
         .device_type = ECU_TIMING_TYPE_IGNITION,
         .instances_count = ECU_TIMING_IGNITION_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_timings_ignition_configure,
@@ -498,15 +498,15 @@ static const ecu_config_device_config_t ecu_config_global_timing_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.timings.ignition[0]),
             .versions_count = IGNITION_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [IGNITION_CONFIG_VERSION_V1] = {
                     .version = IGNITION_CONFIG_VERSION_V1,
                     .size = sizeof(ignition_config_v1_t),
                     .translate_func = NULL,
                 }
             },
         },
-    }, //ECU_CONFIG_TIMING_TYPE_IGNITION
-    {
+    },
+    [ECU_CONFIG_TIMING_TYPE_INJECTION] = {
         .device_type = ECU_TIMING_TYPE_INJECTION,
         .instances_count = ECU_TIMING_INJECTION_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_timings_injection_configure,
@@ -518,15 +518,15 @@ static const ecu_config_device_config_t ecu_config_global_timing_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.timings.injection[0]),
             .versions_count = INJECTION_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [INJECTION_CONFIG_VERSION_V1] = {
                     .version = INJECTION_CONFIG_VERSION_V1,
                     .size = sizeof(injection_config_v1_t),
                     .translate_func = NULL,
                 }
             },
         },
-    }, //ECU_CONFIG_TIMING_TYPE_INJECTION
-    {
+    },
+    [ECU_CONFIG_TIMING_TYPE_CYBALANCE] = {
         .device_type = ECU_TIMING_TYPE_CYBALANCE,
         .instances_count = ECU_TIMING_CYBALANCE_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_timings_cybalance_configure,
@@ -538,15 +538,15 @@ static const ecu_config_device_config_t ecu_config_global_timing_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.timings.cybalance[0]),
             .versions_count = CYBALANCE_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [CYBALANCE_CONFIG_VERSION_V1] = {
                     .version = CYBALANCE_CONFIG_VERSION_V1,
                     .size = sizeof(cybalance_config_v1_t),
                     .translate_func = NULL,
                 }
             },
         },
-    }, //ECU_CONFIG_TIMING_TYPE_CYBALANCE
-    {
+    },
+    [ECU_CONFIG_TIMING_TYPE_KNOCKWINDOW] = {
         .device_type = ECU_TIMING_TYPE_KNOCKWINDOW,
         .instances_count = ECU_TIMING_KNOCKWINDOW_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_timings_knockwindow_configure,
@@ -558,105 +558,105 @@ static const ecu_config_device_config_t ecu_config_global_timing_config[ECU_CONF
             .data_size = sizeof(ecu_config_global_engine.timings.knockwindow[0]),
             .versions_count = KNOCKWINDOW_CONFIG_VERSION_MAX,
             .versions = {
-                {
+                [KNOCKWINDOW_CONFIG_VERSION_V1] = {
                     .version = KNOCKWINDOW_CONFIG_VERSION_V1,
                     .size = sizeof(knockwindow_config_v1_t),
                     .translate_func = NULL,
                 }
             },
         },
-    }, //ECU_CONFIG_TIMING_TYPE_KNOCKWINDOW
+    },
 };
 
 static const ecu_config_generic_config_t ecu_config_global_calibration_config[ECU_CONFIG_CALIB_TYPE_ALL] = {
-    {
+    [ECU_CONFIG_CALIB_TYPE_ID] = {
         .flash_section_type = FLASH_SECTION_TYPE_ID,
         .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_calibration_id_get_default_config,
         .data_ptr = &ecu_config_global_engine.calibration.id,
         .data_size = sizeof(ecu_config_global_engine.calibration.id),
         .versions_count = ECU_CONFIG_DATA_ID_VERSION_MAX,
         .versions = {
-            {
+            [ECU_CONFIG_DATA_ID_VERSION_V1] = {
                 .version = ECU_CONFIG_DATA_ID_VERSION_V1,
                 .size = sizeof(ecu_config_data_identification_v1_t),
                 .translate_func = NULL,
             }
         },
-    }, //ECU_CONFIG_CALIB_TYPE_ID
-    {
+    },
+    [ECU_CONFIG_CALIB_TYPE_IO] = {
         .flash_section_type = FLASH_SECTION_TYPE_CALIBRATION_IO,
         .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_calibration_io_get_default_config,
         .data_ptr = &ecu_config_global_engine.calibration.io,
         .data_size = sizeof(ecu_config_global_engine.calibration.io),
         .versions_count = ECU_CONFIG_IO_VERSION_MAX,
         .versions = {
-            {
+            [ECU_CONFIG_IO_VERSION_V1] = {
                 .version = ECU_CONFIG_IO_VERSION_V1,
                 .size = sizeof(ecu_config_io_v1_t),
                 .translate_func = NULL,
             }
         },
-    }, //ECU_CONFIG_CALIB_TYPE_IO
-    {
+    },
+    [ECU_CONFIG_CALIB_TYPE_POWERMODING] = {
         .flash_section_type = FLASH_SECTION_TYPE_CALIBRATION_POWERMODING,
         .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_calibration_powermoding_get_default_config,
         .data_ptr = &ecu_config_global_engine.calibration.powermoding,
         .data_size = sizeof(ecu_config_global_engine.calibration.powermoding),
         .versions_count = ECU_CONFIG_POWERMODING_VERSION_MAX,
         .versions = {
-            {
+            [ECU_CONFIG_POWERMODING_VERSION_V1] = {
                 .version = ECU_CONFIG_POWERMODING_VERSION_V1,
                 .size = sizeof(ecu_config_powermoding_v1_t),
                 .translate_func = NULL,
             }
         },
-    }, //ECU_CONFIG_CALIB_TYPE_POWERMODING
-    {
+    },
+    [ECU_CONFIG_CALIB_TYPE_CYLINDERS] = {
         .flash_section_type = FLASH_SECTION_TYPE_CALIBRATION_CYLINDERS,
         .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_calibration_cylinders_get_default_config,
         .data_ptr = &ecu_config_global_engine.calibration.cylinders,
         .data_size = sizeof(ecu_config_global_engine.calibration.cylinders),
         .versions_count = ECU_CONFIG_CYLINDERS_VERSION_MAX,
         .versions = {
-            {
+            [ECU_CONFIG_CYLINDERS_VERSION_V1] = {
                 .version = ECU_CONFIG_CYLINDERS_VERSION_V1,
                 .size = sizeof(ecu_config_cylinders_v1_t),
                 .translate_func = NULL,
             }
         },
-    }, //ECU_CONFIG_CALIB_TYPE_CYLINDERS
-    {
+    },
+    [ECU_CONFIG_CALIB_TYPE_CALCDATA] = {
         .flash_section_type = FLASH_SECTION_TYPE_CALIBRATION_CALCDATA,
         .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_calibration_calcdata_get_default_config,
         .data_ptr = &ecu_config_global_engine.calibration.calcdata,
         .data_size = sizeof(ecu_config_global_engine.calibration.calcdata),
         .versions_count = ECU_CONFIG_CALCDATA_VERSION_MAX,
         .versions = {
-            {
+            [ECU_CONFIG_CALCDATA_VERSION_V1] = {
                 .version = ECU_CONFIG_CALCDATA_VERSION_V1,
                 .size = sizeof(ecu_config_calcdata_v1_t),
                 .translate_func = NULL,
             }
         },
-    }, //ECU_CONFIG_CALIB_TYPE_CALCDATA
-    {
+    },
+    [ECU_CONFIG_CALIB_TYPE_TABLES] = {
         .flash_section_type = FLASH_SECTION_TYPE_CALIBRATION_TABLES,
         .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_calibration_tables_get_default_config,
         .data_ptr = &ecu_config_global_engine.calibration.tables,
         .data_size = sizeof(ecu_config_global_engine.calibration.tables),
         .versions_count = ECU_CONFIG_TABLES_VERSION_MAX,
         .versions = {
-            {
+            [ECU_CONFIG_TABLES_VERSION_V1] = {
                 .version = ECU_CONFIG_TABLES_VERSION_V1,
                 .size = sizeof(ecu_config_tables_v1_t),
                 .translate_func = NULL,
             }
         },
-    }, //ECU_CONFIG_CALIB_TYPE_TABLES
+    },
 };
 
 static const ecu_config_generic_config_t ecu_config_global_runtimes_config[ECU_CONFIG_RUNTIME_TYPE_ALL] = {
-    {
+    [ECU_CONFIG_RUNTIME_TYPE_CORRECTIONS] = {
         .flash_section_type = FLASH_SECTION_TYPE_RUNTIME_CORRECTIONS,
         .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)NULL,
         .data_ptr = &ecu_config_global_engine.runtime.corrections,
@@ -664,17 +664,17 @@ static const ecu_config_generic_config_t ecu_config_global_runtimes_config[ECU_C
         .data_size = sizeof(ecu_config_global_engine.runtime.corrections),
         .versions_count = CORRECTIONS_CONFIG_VERSION_MAX,
         .versions = {
-            {
+            [CORRECTIONS_CONFIG_VERSION_V1] = {
                 .version = CORRECTIONS_CONFIG_VERSION_V1,
                 .size = sizeof(ecu_config_corrections_v1_t),
                 .translate_func = NULL,
             }
         },
-    }, //ECU_CONFIG_RUNTIME_TYPE_CORRECTIONS
+    },
 };
 
 static const ecu_config_device_config_t ecu_config_global_comms_config[ECU_CONFIG_COMM_TYPE_ALL] = {
-    {
+    [ECU_CONFIG_COMM_TYPE_CAN] = {
       .device_type = ECU_COMM_TYPE_CAN,
       .instances_count = ECU_COMM_CAN_MAX,
       .configure_func = (ecu_config_configure_func_t)ecu_comm_can_configure,
@@ -686,15 +686,15 @@ static const ecu_config_device_config_t ecu_config_global_comms_config[ECU_CONFI
           .data_size = sizeof(ecu_config_global_engine.comm.can[0]),
           .versions_count = CAN_CONFIG_VERSION_MAX,
           .versions = {
-              {
+              [ISOTP_CONFIG_VERSION_V1] = {
                   .version = ISOTP_CONFIG_VERSION_V1,
                   .size = sizeof(can_config_v1_t),
                   .translate_func = NULL,
               }
           },
       },
-    }, //ECU_CONFIG_COMM_TYPE_CAN
-    {
+    },
+    [ECU_CONFIG_COMM_TYPE_KWP] = {
       .device_type = ECU_COMM_TYPE_KWP,
       .instances_count = ECU_COMM_KWP_MAX,
       .configure_func = (ecu_config_configure_func_t)ecu_comm_kwp_configure,
@@ -706,15 +706,15 @@ static const ecu_config_device_config_t ecu_config_global_comms_config[ECU_CONFI
           .data_size = sizeof(ecu_config_global_engine.comm.kwp[0]),
           .versions_count = KWP_CONFIG_VERSION_MAX,
           .versions = {
-              {
+              [KWP_CONFIG_VERSION_V1] = {
                   .version = KWP_CONFIG_VERSION_V1,
                   .size = sizeof(kwp_config_v1_t),
                   .translate_func = NULL,
               }
           },
       }
-    }, //ECU_CONFIG_COMM_TYPE_KWP
-    {
+    },
+    [ECU_CONFIG_COMM_TYPE_ISOTP] = {
       .device_type = ECU_COMM_TYPE_ISOTP,
       .instances_count = ECU_COMM_ISOTP_MAX,
       .configure_func = (ecu_config_configure_func_t)ecu_comm_isotp_configure,
@@ -726,15 +726,15 @@ static const ecu_config_device_config_t ecu_config_global_comms_config[ECU_CONFI
           .data_size = sizeof(ecu_config_global_engine.comm.isotp[0]),
           .versions_count = ISOTP_CONFIG_VERSION_MAX,
           .versions = {
-              {
+              [ISOTP_CONFIG_VERSION_V1] = {
                   .version = ISOTP_CONFIG_VERSION_V1,
                   .size = sizeof(isotp_config_v1_t),
                   .translate_func = NULL,
               }
           },
       }
-    }, //ECU_CONFIG_COMM_TYPE_ISOTP
-    {
+    },
+    [ECU_CONFIG_COMM_TYPE_UDS] = {
       .device_type = ECU_COMM_TYPE_UDS,
       .instances_count = ECU_COMM_UDS_MAX,
       .configure_func = (ecu_config_configure_func_t)ecu_comm_uds_configure,
@@ -746,15 +746,15 @@ static const ecu_config_device_config_t ecu_config_global_comms_config[ECU_CONFI
           .data_size = sizeof(ecu_config_global_engine.comm.uds[0]),
           .versions_count = UDS_CONFIG_VERSION_MAX,
           .versions = {
-              {
+              [UDS_CONFIG_VERSION_V1] = {
                   .version = UDS_CONFIG_VERSION_V1,
                   .size = sizeof(uds_config_v1_t),
                   .translate_func = NULL,
               }
           },
       }
-    }, //ECU_CONFIG_COMM_TYPE_UDS
-    {
+    },
+    [ECU_CONFIG_COMM_TYPE_OBD2] = {
       .device_type = ECU_COMM_TYPE_OBD2,
       .instances_count = ECU_COMM_OBD2_MAX,
       .configure_func = (ecu_config_configure_func_t)ecu_comm_obd2_configure,
@@ -766,15 +766,15 @@ static const ecu_config_device_config_t ecu_config_global_comms_config[ECU_CONFI
           .data_size = sizeof(ecu_config_global_engine.comm.obd2[0]),
           .versions_count = OBD2_CONFIG_VERSION_MAX,
           .versions = {
-              {
+              [OBD2_CONFIG_VERSION_V1] = {
                   .version = OBD2_CONFIG_VERSION_V1,
                   .size = sizeof(obd2_config_v1_t),
                   .translate_func = NULL,
               }
           },
       }
-    }, //ECU_CONFIG_COMM_TYPE_OBD2
-    {
+    },
+    [ECU_CONFIG_COMM_TYPE_ROUTER] = {
       .device_type = ECU_COMM_TYPE_ROUTER,
       .instances_count = ECU_COMM_ROUTER_MAX,
       .configure_func = (ecu_config_configure_func_t)ecu_comm_router_configure,
@@ -786,15 +786,15 @@ static const ecu_config_device_config_t ecu_config_global_comms_config[ECU_CONFI
           .data_size = sizeof(ecu_config_global_engine.comm.router[0]),
           .versions_count = ROUTER_CONFIG_VERSION_MAX,
           .versions = {
-              {
+              [ROUTER_CONFIG_VERSION_V1] = {
                   .version = ROUTER_CONFIG_VERSION_V1,
                   .size = sizeof(router_config_v1_t),
                   .translate_func = NULL,
               }
           },
       }
-    }, //ECU_CONFIG_COMM_TYPE_ROUTER
-    {
+    },
+    [ECU_CONFIG_COMM_TYPE_SIGNALS] = {
       .device_type = ECU_COMM_TYPE_SIGNALS,
       .instances_count = ECU_COMM_SIGNALS_MAX,
       .configure_func = (ecu_config_configure_func_t)ecu_comm_signals_configure,
@@ -806,15 +806,15 @@ static const ecu_config_device_config_t ecu_config_global_comms_config[ECU_CONFI
           .data_size = sizeof(ecu_config_global_engine.comm.signals[0]),
           .versions_count = SIGNALS_CONFIG_VERSION_MAX,
           .versions = {
-              {
+              [SIGNALS_CONFIG_VERSION_V1] = {
                   .version = SIGNALS_CONFIG_VERSION_V1,
                   .size = sizeof(signals_config_v1_t),
                   .translate_func = NULL,
               }
           },
       }
-    }, //ECU_CONFIG_COMM_TYPE_SIGNALS
-    {
+    },
+    [ECU_CONFIG_COMM_TYPE_RS422] = {
       .device_type = ECU_COMM_TYPE_RS422,
       .instances_count = ECU_COMM_RS422_MAX,
       .configure_func = (ecu_config_configure_func_t)ecu_comm_rs422_configure,
@@ -826,15 +826,15 @@ static const ecu_config_device_config_t ecu_config_global_comms_config[ECU_CONFI
           .data_size = sizeof(ecu_config_global_engine.comm.rs422[0]),
           .versions_count = RS422_CONFIG_VERSION_MAX,
           .versions = {
-              {
+              [RS422_CONFIG_VERSION_V1] = {
                   .version = RS422_CONFIG_VERSION_V1,
                   .size = sizeof(rs422_config_v1_t),
                   .translate_func = NULL,
               }
           },
       }
-    }, //ECU_CONFIG_COMM_TYPE_RS422
-    {
+    },
+    [ECU_CONFIG_COMM_TYPE_LWIPDRV] = {
       .device_type = ECU_COMM_TYPE_LWIPDRV,
       .instances_count = ECU_COMM_LWIPDRV_MAX,
       .configure_func = (ecu_config_configure_func_t)ecu_comm_lwipdrv_configure,
@@ -846,15 +846,15 @@ static const ecu_config_device_config_t ecu_config_global_comms_config[ECU_CONFI
           .data_size = sizeof(ecu_config_global_engine.comm.lwipdrv[0]),
           .versions_count = LWIPDRV_CONFIG_VERSION_MAX,
           .versions = {
-              {
+              [LWIPDRV_CONFIG_VERSION_V1] = {
                   .version = LWIPDRV_CONFIG_VERSION_V1,
                   .size = sizeof(lwipdrv_config_v1_t),
                   .translate_func = NULL,
               }
           },
       }
-    }, //ECU_CONFIG_COMM_TYPE_LWIPDRV
-    {
+    },
+    [ECU_CONFIG_COMM_TYPE_DOIP] = {
       .device_type = ECU_COMM_TYPE_DOIP,
       .instances_count = ECU_COMM_DOIP_MAX,
       .configure_func = (ecu_config_configure_func_t)ecu_comm_doip_configure,
@@ -866,14 +866,14 @@ static const ecu_config_device_config_t ecu_config_global_comms_config[ECU_CONFI
           .data_size = sizeof(ecu_config_global_engine.comm.doip[0]),
           .versions_count = DOIP_CONFIG_VERSION_MAX,
           .versions = {
-              {
+              [DOIP_CONFIG_VERSION_V1] = {
                   .version = DOIP_CONFIG_VERSION_V1,
                   .size = sizeof(doip_config_v1_t),
                   .translate_func = NULL,
               }
           },
       }
-    }, //ECU_CONFIG_COMM_TYPE_DOIP
+    },
     {
       .device_type = ECU_COMM_TYPE_USB,
       .instances_count = ECU_COMM_USB_MAX,
@@ -894,7 +894,7 @@ static const ecu_config_device_config_t ecu_config_global_comms_config[ECU_CONFI
           },
       }
     }, //ECU_CONFIG_COMM_TYPE_USB
-    {
+    [ECU_CONFIG_COMM_TYPE_TUNERSTUDIO] = {
       .device_type = ECU_COMM_TYPE_TUNERSTUDIO,
       .instances_count = ECU_COMM_TUNERSTUDIO_MAX,
       .configure_func = (ecu_config_configure_func_t)ecu_comm_tunerstudio_configure,
@@ -906,14 +906,14 @@ static const ecu_config_device_config_t ecu_config_global_comms_config[ECU_CONFI
           .data_size = sizeof(ecu_config_global_engine.comm.tunerstudio[0]),
           .versions_count = TUNERSTUDIO_CONFIG_VERSION_MAX,
           .versions = {
-              {
+              [TUNERSTUDIO_CONFIG_VERSION_V1] = {
                   .version = TUNERSTUDIO_CONFIG_VERSION_V1,
                   .size = sizeof(tunerstudio_config_v1_t),
                   .translate_func = NULL,
               }
           },
       }
-    }, //ECU_CONFIG_COMM_TYPE_TUNERSTUDIO
+    },
 };
 
 static ecu_config_executive_ctx_t ecu_config_global_flash_ctx;

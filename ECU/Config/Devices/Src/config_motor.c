@@ -53,12 +53,12 @@ static const l9960_config_t ecu_devices_motor_config_default = {
 };
 
 static const bool ecu_devices_motor_enabled_default[ECU_DEVICE_MOTOR_MAX] = {
-    true,
-    true
+    [ECU_DEVICE_MOTOR_1] = true,
+    [ECU_DEVICE_MOTOR_2] = true
 };
 
 static RAM_SECTION ecu_devices_motor_ctx_t ecu_devices_motor_ctx[ECU_DEVICE_MOTOR_MAX] = {
-    {
+    [ECU_DEVICE_MOTOR_1] = {
       .slave_index = ECU_SPI_SLAVE_OUTSM1,
       .init = {
           .dis_pin = { .port = MOTOR1_DIS_GPIO_Port, .pin = MOTOR1_DIS_Pin },
@@ -68,7 +68,7 @@ static RAM_SECTION ecu_devices_motor_ctx_t ecu_devices_motor_ctx[ECU_DEVICE_MOTO
       .channel_pwm = TIM_CHANNEL_4,
       .config_default = ecu_devices_motor_config_default,
     },
-    {
+    [ECU_DEVICE_MOTOR_2] = {
       .slave_index = ECU_SPI_SLAVE_OUTSM2,
       .init = {
           .dis_pin = { .port = MOTOR2_DIS_GPIO_Port, .pin = MOTOR2_DIS_Pin },

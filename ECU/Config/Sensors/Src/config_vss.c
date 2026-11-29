@@ -23,15 +23,15 @@ static const vss_config_t ecu_sensors_vss_config_default = {
 };
 
 static const bool ecu_sensors_vss_enabled_default[ECU_SENSOR_VSS_MAX] = {
-    true,
+    [ECU_SENSOR_VSS_1] = true,
 };
 
 static const ecu_gpio_input_pin_t ecu_sensors_vss_input_pin_default[ECU_SENSOR_VSS_MAX] = {
-    ECU_IN_PORT2_SENT1,
+    [ECU_SENSOR_VSS_1] = ECU_IN_PORT2_SENT1,
 };
 
 static RAM_SECTION ecu_sensors_vss_ctx_t ecu_sensors_vss_ctx[ECU_SENSOR_VSS_MAX] = {
-    {
+    [ECU_SENSOR_VSS_1] = {
       .init = {
 
       },

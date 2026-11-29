@@ -35,13 +35,13 @@ static const coolingfan_config_t ecu_modules_coolingfan_config_default = {
 };
 
 static RAM_SECTION ecu_modules_coolingfan_ctx_t ecu_modules_coolingfan_ctx[ECU_MODULE_COOLINGFAN_MAX] = {
-    {
+    [ECU_MODULE_COOLINGFAN_1] = {
       .init = {
           .sensor_ckp = ECU_SENSOR_CKP_1,
       },
       .config_default = ecu_modules_coolingfan_config_default,
     },
-    {
+    [ECU_MODULE_COOLINGFAN_2] = {
       .init = {
           .sensor_ckp = ECU_SENSOR_CKP_1,
       },
@@ -50,23 +50,23 @@ static RAM_SECTION ecu_modules_coolingfan_ctx_t ecu_modules_coolingfan_ctx[ECU_M
 };
 
 static const bool ecu_sensors_coolingfan_enabled_default[ECU_MODULE_COOLINGFAN_MAX] = {
-    true,
-    true,
+    [ECU_MODULE_COOLINGFAN_1] = true,
+    [ECU_MODULE_COOLINGFAN_2] = true,
 };
 
 static const ecu_gpio_output_pin_t ecu_sensors_coolingfan_output_drive_pin_default[ECU_MODULE_COOLINGFAN_MAX][COOLINGFAN_CONFIG_DRIVE_PIN_TYPE_MAX] = {
-    { ECU_OUT_PORT1_PIN13, ECU_OUT_NONE, },
-    { ECU_OUT_PORT1_PIN14, ECU_OUT_NONE, },
+    [ECU_MODULE_COOLINGFAN_1] = { [COOLINGFAN_CONFIG_DRIVE_PIN_TYPE_PRIMARY] = ECU_OUT_PORT1_PIN13, [COOLINGFAN_CONFIG_DRIVE_PIN_TYPE_SECONDARY] = ECU_OUT_NONE, },
+    [ECU_MODULE_COOLINGFAN_2] = { [COOLINGFAN_CONFIG_DRIVE_PIN_TYPE_PRIMARY] = ECU_OUT_PORT1_PIN14, [COOLINGFAN_CONFIG_DRIVE_PIN_TYPE_SECONDARY] = ECU_OUT_NONE, },
 };
 
 static const ecu_gpio_input_pin_t ecu_sensors_coolingfan_input_control_pin_default[ECU_MODULE_COOLINGFAN_MAX] = {
-    ECU_IN_NONE,
-    ECU_IN_NONE,
+    [ECU_MODULE_COOLINGFAN_1] = ECU_IN_NONE,
+    [ECU_MODULE_COOLINGFAN_2] = ECU_IN_NONE,
 };
 
 static const ecu_gpio_input_pin_t ecu_sensors_coolingfan_input_force_pin_default[ECU_MODULE_COOLINGFAN_MAX] = {
-    ECU_IN_NONE,
-    ECU_IN_PORT2_PIN13,
+    [ECU_MODULE_COOLINGFAN_1] = ECU_IN_NONE,
+    [ECU_MODULE_COOLINGFAN_2] = ECU_IN_PORT2_PIN13,
 };
 
 error_t ecu_modules_coolingfan_init(ecu_module_coolingfan_t instance, coolingfan_ctx_t *ctx)

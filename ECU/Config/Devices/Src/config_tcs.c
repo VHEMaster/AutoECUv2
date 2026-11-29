@@ -22,16 +22,16 @@ static const max31855_config_t ecu_devices_tcs_config_default = {
 };
 
 static const bool ecu_devices_tcs_enabled_default[ECU_DEVICE_TCS_MAX] = {
-    true,
-    true,
+    [ECU_DEVICE_TCS_1] = true,
+    [ECU_DEVICE_TCS_2] = true,
 };
 
 static RAM_SECTION ecu_devices_tcs_ctx_t ecu_devices_tcs_ctx[ECU_DEVICE_TCS_MAX] = {
-    {
+    [ECU_DEVICE_TCS_1] = {
       .slave_index = ECU_SPI_SLAVE_TCS1,
       .config_default = ecu_devices_tcs_config_default,
     },
-    {
+    [ECU_DEVICE_TCS_2] = {
       .slave_index = ECU_SPI_SLAVE_TCS2,
       .config_default = ecu_devices_tcs_config_default,
     },

@@ -87,76 +87,78 @@ static RAM_SECTION tunerstudio_ctx_t ecu_config_tunerstudio_ctx[ECU_COMM_TUNERST
 
 static const ecu_config_comm_config_t ecu_config_comm = {
     .interfaces = {
-        {
+        [ECU_COMM_TYPE_CAN] = {
             .loop_slow = (ecu_comm_loop_func_t)can_loop_slow,
             .loop_main = (ecu_comm_loop_func_t)can_loop_main,
             .loop_comm = (ecu_comm_loop_func_t)can_loop_comm,
             .instance_max = ECU_COMM_CAN_MAX,
-        }, //ECU_COMM_TYPE_CAN
-        {
+        },
+        [ECU_COMM_TYPE_KWP] = {
             .loop_slow = (ecu_comm_loop_func_t)kwp_loop_slow,
             .loop_main = (ecu_comm_loop_func_t)kwp_loop_main,
             .loop_comm = (ecu_comm_loop_func_t)kwp_loop_comm,
             .instance_max = ECU_COMM_KWP_MAX,
-        }, //ECU_COMM_TYPE_KWP
-        {
+        },
+        [ECU_COMM_TYPE_ISOTP] = {
             .loop_slow = (ecu_comm_loop_func_t)NULL,
             .loop_main = (ecu_comm_loop_func_t)isotp_loop,
             .loop_comm = (ecu_comm_loop_func_t)NULL,
             .instance_max = ECU_COMM_ISOTP_MAX,
-        }, //ECU_COMM_TYPE_ISOTP
-        {
+        },
+        [ECU_COMM_TYPE_UDS] = {
             .loop_slow = (ecu_comm_loop_func_t)NULL,
             .loop_main = (ecu_comm_loop_func_t)uds_loop,
             .loop_comm = (ecu_comm_loop_func_t)NULL,
             .instance_max = ECU_COMM_UDS_MAX,
-        }, //ECU_COMM_TYPE_UDS
-        {
+        },
+        [ECU_COMM_TYPE_OBD2] = {
             .loop_slow = (ecu_comm_loop_func_t)NULL,
             .loop_main = (ecu_comm_loop_func_t)obd2_loop,
             .loop_comm = (ecu_comm_loop_func_t)NULL,
             .instance_max = ECU_COMM_OBD2_MAX,
-        }, //ECU_COMM_TYPE_OBD2
-        {
+        },
+        [ECU_COMM_TYPE_ROUTER] = {
             .loop_slow = (ecu_comm_loop_func_t)router_loop_slow,
             .loop_main = (ecu_comm_loop_func_t)router_loop_main,
             .loop_comm = (ecu_comm_loop_func_t)router_loop_comm,
             .instance_max = ECU_COMM_ROUTER_MAX,
-        }, //ECU_COMM_TYPE_ROUTER
-        {
+        },
+        [ECU_COMM_TYPE_SIGNALS] = {
             .loop_slow = (ecu_comm_loop_func_t)signals_loop_slow,
             .loop_main = (ecu_comm_loop_func_t)signals_loop_main,
             .loop_comm = (ecu_comm_loop_func_t)signals_loop_comm,
             .instance_max = ECU_COMM_SIGNALS_MAX,
-        }, //ECU_COMM_TYPE_SIGNALS
-        {
+        },
+        [ECU_COMM_TYPE_RS422] = {
             .loop_slow = (ecu_comm_loop_func_t)rs422_loop_slow,
             .loop_main = (ecu_comm_loop_func_t)rs422_loop_main,
             .loop_comm = (ecu_comm_loop_func_t)rs422_loop_comm,
             .instance_max = ECU_COMM_RS422_MAX,
-        }, //ECU_COMM_TYPE_RS422
-        {
+        },
+        [ECU_COMM_TYPE_LWIPDRV] = {
             .loop_slow = (ecu_comm_loop_func_t)lwipdrv_loop_slow,
             .loop_main = (ecu_comm_loop_func_t)lwipdrv_loop_main,
             .loop_comm = (ecu_comm_loop_func_t)lwipdrv_loop_comm,
             .instance_max = ECU_COMM_LWIPDRV_MAX,
-        }, //ECU_COMM_TYPE_LWIPDRV
-        {
+        },
+        [ECU_COMM_TYPE_DOIP] = {
             .loop_slow = (ecu_comm_loop_func_t)NULL,
             .loop_main = (ecu_comm_loop_func_t)doip_loop_main,
             .loop_comm = (ecu_comm_loop_func_t)NULL,
             .instance_max = ECU_COMM_DOIP_MAX,
-        }, //ECU_COMM_TYPE_DOIP
-        {
+        },
+        [ECU_COMM_TYPE_USB] = {
+            .loop_slow = (ecu_comm_loop_func_t)NULL,
             .loop_main = (ecu_comm_loop_func_t)usb_loop_main,
+            .loop_comm = (ecu_comm_loop_func_t)NULL,
             .instance_max = ECU_COMM_USB_MAX,
-        }, //ECU_COMM_TYPE_USB
-        {
+        },
+        [ECU_COMM_TYPE_TUNERSTUDIO] = {
             .loop_slow = (ecu_comm_loop_func_t)NULL,
             .loop_main = (ecu_comm_loop_func_t)tunerstudio_loop_main,
             .loop_comm = (ecu_comm_loop_func_t)NULL,
             .instance_max = ECU_COMM_TUNERSTUDIO_MAX,
-        }, //ECU_COMM_TYPE_TUNERSTUDIO
+        },
     },
     .comm = {
         {

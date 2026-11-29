@@ -37,14 +37,14 @@ typedef struct {
 }ecu_ipc_rpc_caller_ctx_t;
 
 static RAM_SECTION ecu_ipc_rpc_caller_ctx_t ecu_ipc_rpc_caller_ctx[ECU_IPC_RPC_CALLER_MAX] = {
-    {
+    [ECU_IPC_RPC_CALLER_1] = {
       .init = {
           .instance = ECU_IPC_RPC_CALLER_1,
           .buffersize = sizeof(ecu_config_rpc_caller_buffers[0]),
           .header = &ecu_config_rpc_caller_headers[ECU_IPC_RPC_CALLER_1],
           .buffer = ecu_config_rpc_caller_buffers[ECU_IPC_RPC_CALLER_1],
       },
-    }, //ECU_IPC_RPC_CALLER_1
+    },
 };
 
 error_t ecu_ipc_rpc_caller_init(ecu_ipc_rpc_caller_t instance, ipc_rpc_caller_ctx_t *ctx)

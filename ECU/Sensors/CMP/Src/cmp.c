@@ -12,14 +12,14 @@
 #include <string.h>
 
 static const cmp_signal_ref_cfg_t cmp_signal_ref_cfg[CMP_CONFIG_SIGNAL_REF_TYPE_MAX] = {
-    {
+    [CMP_CONFIG_SIGNAL_REF_TYPE_SINGLEPULSE] = {
         .func_init_cb = cmp_signal_singlepulse_init,
         .func_signal_cb = cmp_signal_singlepulse_signal,
         .func_main_cb = cmp_signal_singlepulse_loop_main,
         .func_slow_cb = cmp_signal_singlepulse_loop_slow,
         .func_fast_cb = cmp_signal_singlepulse_loop_fast,
         .func_ckp_update_cb = cmp_signal_singlepulse_ckp_update,
-    }, //CMP_CONFIG_SIGNAL_REF_TYPE_REGULAR_60_2
+    },
 };
 
 error_t cmp_init(cmp_ctx_t *ctx, const cmp_init_ctx_t *init_ctx)

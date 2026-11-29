@@ -90,518 +90,518 @@ static error_t ecu_config_gpio_flexio_ch_get(input_if_id_t interface_id, input_c
 
 static RAM_SECTION ecu_config_gpio_t ecu_gpio_setup = {
     .outputs_if = {
-        {
+        [ECU_OUT_IF_OUTS1_PWM1] = {
             .htim = &htim1,
             .cfg = { .ch_set = ecu_config_gpio_ch_set, },
-        }, //ECU_OUT_IF_OUTS1_PWM1
-        {
+        },
+        [ECU_OUT_IF_OUTS1_DIRECT1] = {
             .cfg = { .ch_set = ecu_config_gpio_ch_set, },
-        }, //ECU_OUT_IF_OUTS1_DIRECT1
-        {
+        },
+        [ECU_OUT_IF_OUTS1_SPI] = {
             .cfg = { .ch_set = ecu_config_gpio_spi_ch_set, },
             .usrdata = NULL,
-        }, //ECU_OUT_IF_OUTS1_SPI
-        {
+        },
+        [ECU_OUT_IF_OUTS2_PWM1] = {
             .htim = &htim3,
             .cfg = { .ch_set = ecu_config_gpio_ch_set, },
-        }, //ECU_OUT_IF_OUTS2_PWM1
-        {
+        },
+        [ECU_OUT_IF_OUTS2_PWM2] = {
             .htim = &htim4,
             .cfg = { .ch_set = ecu_config_gpio_ch_set, },
-        }, //ECU_OUT_IF_OUTS2_PWM2
-        {
+        },
+        [ECU_OUT_IF_OUTS2_SPI] = {
             .cfg = { .ch_set = ecu_config_gpio_spi_ch_set, },
             .usrdata = NULL,
-        }, //ECU_OUT_IF_OUTS2_SPI
-        {
+        },
+        [ECU_OUT_IF_IGN] = {
             .cfg = { .ch_set = ecu_config_gpio_ch_set, },
-        }, //ECU_OUT_IF_IGN
+        },
     },
     .inputs_if = {
-        {
+        [ECU_IN_IF_FLEXIO1] = {
             .cfg = { .ch_get = ecu_config_gpio_flexio_ch_get, },
             .usrdata = NULL,
-        }, //ECU_IN_IF_FLEXIO1
-        {
+        },
+        [ECU_IN_IF_FLEXIO2] = {
             .cfg = { .ch_get = ecu_config_gpio_flexio_ch_get, },
             .usrdata = NULL,
-        }, //ECU_IN_IF_FLEXIO2
-        {
+        },
+        [ECU_IN_IF_TIM] = {
             .usrdata = NULL,
-        }, //ECU_IN_IF_TIM
-        {
+        },
+        [ECU_IN_IF_EXTI] = {
             .usrdata = NULL,
-        }, //ECU_IN_IF_EXTI
+        },
     },
     .outputs = {
-        {
+        [ECU_OUT_PORT1_PIN1] = {
             .if_id = ECU_OUT_IF_OUTS1_PWM1,
             .output_ch_id = 0,
             .pin = { .port = OUTS1_CH1_GPIO_Port, .pin = OUTS1_CH1_Pin },
             .tim_alternate = GPIO_AF1_TIM1,
             .tim_channel = TIM_CHANNEL_1,
             .gpio_invert = true,
-        }, //ECU_OUT_PORT1_PIN1
-        {
+        },
+        [ECU_OUT_PORT1_PIN2] = {
             .if_id = ECU_OUT_IF_OUTS1_PWM1,
             .output_ch_id = 1,
             .pin = { .port = OUTS1_CH2_GPIO_Port, .pin = OUTS1_CH2_Pin },
             .tim_alternate = GPIO_AF1_TIM1,
             .tim_channel = TIM_CHANNEL_2,
             .gpio_invert = true,
-        }, //ECU_OUT_PORT1_PIN2
-        {
+        },
+        [ECU_OUT_PORT1_PIN3] = {
             .if_id = ECU_OUT_IF_OUTS1_PWM1,
             .output_ch_id = 2,
             .pin = { .port = OUTS1_CH3_GPIO_Port, .pin = OUTS1_CH3_Pin },
             .tim_alternate = GPIO_AF1_TIM1,
             .tim_channel = TIM_CHANNEL_3,
             .gpio_invert = true,
-        }, //ECU_OUT_PORT1_PIN3
-        {
+        },
+        [ECU_OUT_PORT1_PIN4] = {
             .if_id = ECU_OUT_IF_OUTS1_PWM1,
             .output_ch_id = 3,
             .pin = { .port = OUTS1_CH4_GPIO_Port, .pin = OUTS1_CH4_Pin },
             .tim_alternate = GPIO_AF1_TIM1,
             .tim_channel = TIM_CHANNEL_4,
             .gpio_invert = true,
-        }, //ECU_OUT_PORT1_PIN4
-        {
+        },
+        [ECU_OUT_PORT1_PIN5] = {
             .if_id = ECU_OUT_IF_OUTS1_SPI,
             .output_ch_id = 4,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT1_PIN5
-        {
+        },
+        [ECU_OUT_PORT1_PIN6] = {
             .if_id = ECU_OUT_IF_OUTS1_SPI,
             .output_ch_id = 5,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT1_PIN6
-        {
+        },
+        [ECU_OUT_PORT1_PIN7] = {
             .if_id = ECU_OUT_IF_OUTS1_SPI,
             .output_ch_id = 6,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT1_PIN7
-        {
+        },
+        [ECU_OUT_PORT1_PIN8] = {
             .if_id = ECU_OUT_IF_OUTS1_SPI,
             .output_ch_id = 7,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT1_PIN8
-        {
+        },
+        [ECU_OUT_PORT1_PIN9] = {
             .if_id = ECU_OUT_IF_OUTS1_DIRECT1,
             .output_ch_id = 8,
             .pin = { .port = OUTS1_IN9_GPIO_Port, .pin = OUTS1_IN9_Pin },
             .gpio_invert = true,
-        }, //ECU_OUT_PORT1_PIN9
-        {
+        },
+        [ECU_OUT_PORT1_PIN10] = {
             .if_id = ECU_OUT_IF_OUTS1_DIRECT1,
             .output_ch_id = 9,
             .pin = { .port = OUTS1_IN10_GPIO_Port, .pin = OUTS1_IN10_Pin },
             .gpio_invert = true,
-        }, //ECU_OUT_PORT1_PIN10
-        {
+        },
+        [ECU_OUT_PORT1_PIN11] = {
             .if_id = ECU_OUT_IF_OUTS1_DIRECT1,
             .output_ch_id = 10,
             .pin = { .port = OUTS1_IN11_GPIO_Port, .pin = OUTS1_IN11_Pin },
             .gpio_invert = true,
-        }, //ECU_OUT_PORT1_PIN11
-        {
+        },
+        [ECU_OUT_PORT1_PIN12] = {
             .if_id = ECU_OUT_IF_OUTS1_DIRECT1,
             .output_ch_id = 11,
             .pin = { .port = OUTS1_IN12_GPIO_Port, .pin = OUTS1_IN12_Pin },
             .gpio_invert = true,
-        }, //ECU_OUT_PORT1_PIN12
-        {
+        },
+        [ECU_OUT_PORT1_PIN13] = {
             .if_id = ECU_OUT_IF_OUTS1_SPI,
             .output_ch_id = 12,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT1_PIN13
-        {
+        },
+        [ECU_OUT_PORT1_PIN14] = {
             .if_id = ECU_OUT_IF_OUTS1_SPI,
             .output_ch_id = 13,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT1_PIN14
-        {
+        },
+        [ECU_OUT_PORT1_PIN15] = {
             .if_id = ECU_OUT_IF_OUTS1_SPI,
             .output_ch_id = 14,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT1_PIN15
-        {
+        },
+        [ECU_OUT_PORT1_PIN16] = {
             .if_id = ECU_OUT_IF_OUTS1_SPI,
             .output_ch_id = 15,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT1_PIN16
-        {
+        },
+        [ECU_OUT_PORT2_PIN1] = {
             .if_id = ECU_OUT_IF_OUTS2_PWM2,
             .output_ch_id = 0,
             .pin = { .port = OUTS2_CH1_GPIO_Port, .pin = OUTS2_CH1_Pin },
             .tim_alternate = GPIO_AF2_TIM3,
             .tim_channel = TIM_CHANNEL_1,
             .gpio_invert = true,
-        }, //ECU_OUT_PORT2_PIN1
-        {
+        },
+        [ECU_OUT_PORT2_PIN2] = {
             .if_id = ECU_OUT_IF_OUTS2_PWM1,
             .output_ch_id = 1,
             .pin = { .port = OUTS2_CH2_GPIO_Port, .pin = OUTS2_CH2_Pin },
             .tim_alternate = GPIO_AF2_TIM3,
             .tim_channel = TIM_CHANNEL_2,
             .gpio_invert = true,
-        }, //ECU_OUT_PORT2_PIN2
-        {
+        },
+        [ECU_OUT_PORT2_PIN3] = {
             .if_id = ECU_OUT_IF_OUTS2_PWM1,
             .output_ch_id = 2,
             .pin = { .port = OUTS2_CH3_GPIO_Port, .pin = OUTS2_CH3_Pin },
             .tim_alternate = GPIO_AF2_TIM3,
             .tim_channel = TIM_CHANNEL_3,
             .gpio_invert = true,
-        }, //ECU_OUT_PORT2_PIN3
-        {
+        },
+        [ECU_OUT_PORT2_PIN4] = {
             .if_id = ECU_OUT_IF_OUTS2_PWM1,
             .output_ch_id = 3,
             .pin = { .port = OUTS2_CH4_GPIO_Port, .pin = OUTS2_CH4_Pin },
             .tim_alternate = GPIO_AF2_TIM3,
             .tim_channel = TIM_CHANNEL_4,
             .gpio_invert = true,
-        }, //ECU_OUT_PORT2_PIN4
-        {
+        },
+        [ECU_OUT_PORT2_PIN5] = {
             .if_id = ECU_OUT_IF_OUTS2_SPI,
             .output_ch_id = 4,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT2_PIN5
-        {
+        },
+        [ECU_OUT_PORT2_PIN6] = {
             .if_id = ECU_OUT_IF_OUTS2_SPI,
             .output_ch_id = 5,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT2_PIN6
-        {
+        },
+        [ECU_OUT_PORT2_PIN7] = {
             .if_id = ECU_OUT_IF_OUTS2_SPI,
             .output_ch_id = 6,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT2_PIN7
-        {
+        },
+        [ECU_OUT_PORT2_PIN8] = {
             .if_id = ECU_OUT_IF_OUTS2_SPI,
             .output_ch_id = 7,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT2_PIN8
-        {
+        },
+        [ECU_OUT_PORT2_PIN9] = {
             .if_id = ECU_OUT_IF_OUTS2_PWM2,
             .output_ch_id = 8,
             .pin = { .port = OUTS2_CH9_GPIO_Port, .pin = OUTS2_CH9_Pin },
             .tim_alternate = GPIO_AF2_TIM4,
             .tim_channel = TIM_CHANNEL_1,
             .gpio_invert = true,
-        }, //ECU_OUT_PORT2_PIN9
-        {
+        },
+        [ECU_OUT_PORT2_PIN10] = {
             .if_id = ECU_OUT_IF_OUTS2_PWM2,
             .output_ch_id = 9,
             .pin = { .port = OUTS2_CH10_GPIO_Port, .pin = OUTS2_CH10_Pin },
             .tim_alternate = GPIO_AF2_TIM4,
             .tim_channel = TIM_CHANNEL_2,
             .gpio_invert = true,
-        }, //ECU_OUT_PORT2_PIN10
-        {
+        },
+        [ECU_OUT_PORT2_PIN11] = {
             .if_id = ECU_OUT_IF_OUTS2_PWM2,
             .output_ch_id = 10,
             .pin = { .port = OUTS2_CH11_GPIO_Port, .pin = OUTS2_CH11_Pin },
             .tim_alternate = GPIO_AF2_TIM4,
             .tim_channel = TIM_CHANNEL_3,
             .gpio_invert = true,
-        }, //ECU_OUT_PORT2_PIN11
-        {
+        },
+        [ECU_OUT_PORT2_PIN12] = {
             .if_id = ECU_OUT_IF_OUTS2_PWM2,
             .output_ch_id = 11,
             .pin = { .port = OUTS2_CH12_GPIO_Port, .pin = OUTS2_CH12_Pin },
             .tim_alternate = GPIO_AF2_TIM4,
             .tim_channel = TIM_CHANNEL_4,
             .gpio_invert = true,
-        }, //ECU_OUT_PORT2_PIN12
-        {
+        },
+        [ECU_OUT_PORT2_PIN13] = {
             .if_id = ECU_OUT_IF_OUTS2_SPI,
             .output_ch_id = 12,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT2_PIN13
-        {
+        },
+        [ECU_OUT_PORT2_PIN14] = {
             .if_id = ECU_OUT_IF_OUTS2_SPI,
             .output_ch_id = 13,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT2_PIN14
-        {
+        },
+        [ECU_OUT_PORT2_PIN15] = {
             .if_id = ECU_OUT_IF_OUTS2_SPI,
             .output_ch_id = 14,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT2_PIN15
-        {
+        },
+        [ECU_OUT_PORT2_PIN16] = {
             .if_id = ECU_OUT_IF_OUTS2_SPI,
             .output_ch_id = 15,
             .pin = { .port = NULL, .pin = 0 },
-        }, //ECU_OUT_PORT2_PIN16
-        {
+        },
+        [ECU_OUT_IGN1] = {
             .if_id = ECU_OUT_IF_IGN,
             .output_ch_id = 0,
             .pin = { .port = IGN_CH1_GPIO_Port, .pin = IGN_CH1_Pin },
             .gpio_invert = false,
-        }, //ECU_OUT_IGN1
-        {
+        },
+        [ECU_OUT_IGN2] = {
             .if_id = ECU_OUT_IF_IGN,
             .output_ch_id = 1,
             .pin = { .port = IGN_CH2_GPIO_Port, .pin = IGN_CH2_Pin },
             .gpio_invert = false,
-        }, //ECU_OUT_IGN2
-        {
+        },
+        [ECU_OUT_IGN3] = {
             .if_id = ECU_OUT_IF_IGN,
             .output_ch_id = 2,
             .pin = { .port = IGN_CH3_GPIO_Port, .pin = IGN_CH3_Pin },
             .gpio_invert = false,
-        }, //ECU_OUT_IGN3
-        {
+        },
+        [ECU_OUT_IGN4] = {
             .if_id = ECU_OUT_IF_IGN,
             .output_ch_id = 3,
             .pin = { .port = IGN_CH4_GPIO_Port, .pin = IGN_CH4_Pin },
             .gpio_invert = false,
-        }, //ECU_OUT_IGN4
-        {
+        },
+        [ECU_OUT_IGN5] = {
             .if_id = ECU_OUT_IF_IGN,
             .output_ch_id = 4,
             .pin = { .port = IGN_CH5_GPIO_Port, .pin = IGN_CH5_Pin },
             .gpio_invert = false,
-        }, //ECU_OUT_IGN5
-        {
+        },
+        [ECU_OUT_IGN6] = {
             .if_id = ECU_OUT_IF_IGN,
             .output_ch_id = 5,
             .pin = { .port = IGN_CH6_GPIO_Port, .pin = IGN_CH6_Pin },
             .gpio_invert = false,
-        }, //ECU_OUT_IGN6
-        {
+        },
+        [ECU_OUT_IGN7] = {
             .if_id = ECU_OUT_IF_IGN,
             .output_ch_id = 6,
             .pin = { .port = IGN_CH7_GPIO_Port, .pin = IGN_CH7_Pin },
             .gpio_invert = false,
-        }, //ECU_OUT_IGN7
-        {
+        },
+        [ECU_OUT_IGN8] = {
             .if_id = ECU_OUT_IF_IGN,
             .output_ch_id = 7,
             .pin = { .port = IGN_CH8_GPIO_Port, .pin = IGN_CH8_Pin },
             .gpio_invert = false,
-        }, //ECU_OUT_IGN8
+        },
     },
     .inputs = {
-        {
+        [ECU_IN_PORT1_PIN1] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 0,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT1_PIN1
-        {
+        },
+        [ECU_IN_PORT1_PIN2] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 1,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT1_PIN2
-        {
+        },
+        [ECU_IN_PORT1_PIN3] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 2,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT1_PIN3
-        {
+        },
+        [ECU_IN_PORT1_PIN4] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 3,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT1_PIN4
-        {
+        },
+        [ECU_IN_PORT1_PIN5] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 4,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT1_PIN5
-        {
+        },
+        [ECU_IN_PORT1_PIN6] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 5,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT1_PIN6
-        {
+        },
+        [ECU_IN_PORT1_PIN7] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 6,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT1_PIN7
-        {
+        },
+        [ECU_IN_PORT1_PIN8] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 7,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT1_PIN8
-        {
+        },
+        [ECU_IN_PORT1_PIN9] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 8,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT1_PIN9
-        {
+        },
+        [ECU_IN_PORT1_PIN10] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 9,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT1_PIN10
-        {
+        },
+        [ECU_IN_PORT1_PIN11] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 10,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT1_PIN11
-        {
+        },
+        [ECU_IN_PORT1_PIN12] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 11,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT1_PIN12
-        {
+        },
+        [ECU_IN_PORT1_PIN13] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 12,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT1_PIN13
-        {
+        },
+        [ECU_IN_PORT1_PIN14] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 13,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT1_PIN14
-        {
+        },
+        [ECU_IN_PORT1_PIN15] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 14,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT1_PIN15
-        {
+        },
+        [ECU_IN_PORT1_V12V] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 15,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG,
-        }, //ECU_IN_PORT1_V12V
-        {
+        },
+        [ECU_IN_PORT1_VREF] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 16,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG,
-        }, //ECU_IN_PORT1_VREF
-        {
+        },
+        [ECU_IN_PORT1_VIGN] = {
             .if_id = ECU_IN_IF_FLEXIO1,
             .input_ch_id = 17,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG,
-        }, //ECU_IN_PORT1_VIGN
-        {
+        },
+        [ECU_IN_PORT2_PIN1] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 0,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_PIN1
-        {
+        },
+        [ECU_IN_PORT2_PIN2] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 1,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_PIN2
-        {
+        },
+        [ECU_IN_PORT2_PIN3] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 2,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_PIN3
-        {
+        },
+        [ECU_IN_PORT2_PIN4] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 3,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_PIN4
-        {
+        },
+        [ECU_IN_PORT2_PIN5] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 4,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_PIN5
-        {
+        },
+        [ECU_IN_PORT2_PIN6] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 5,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_PIN6
-        {
+        },
+        [ECU_IN_PORT2_PIN7] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 6,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_PIN7
-        {
+        },
+        [ECU_IN_PORT2_PIN8] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 7,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_PIN8
-        {
+        },
+        [ECU_IN_PORT2_PIN9] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 8,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_PIN9
-        {
+        },
+        [ECU_IN_PORT2_PIN10] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 9,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
 
-        }, //ECU_IN_PORT2_PIN10
-        {
+        },
+        [ECU_IN_PORT2_PIN11] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 10,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_PIN11
-        {
+        },
+        [ECU_IN_PORT2_PIN12] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 11,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG | ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_PIN12
-        {
+        },
+        [ECU_IN_PORT2_PIN13] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 12,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_PIN13
-        {
+        },
+        [ECU_IN_PORT2_PIN14] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 13,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_PIN14
-        {
+        },
+        [ECU_IN_PORT2_PIN15] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 14,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_PIN15
-        {
+        },
+        [ECU_IN_PORT2_V12V] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 15,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG,
-        }, //ECU_IN_PORT2_V12V
-        {
+        },
+        [ECU_IN_PORT2_V5V] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 16,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG,
-        }, //ECU_IN_PORT2_VREF
-        {
+        },
+        [ECU_IN_PORT2_VIGN] = {
             .if_id = ECU_IN_IF_FLEXIO2,
             .input_ch_id = 17,
             .pin = { .port = NULL, .pin = 0 },
             .supported_modes = ECU_GPIO_INPUT_TYPE_ANALOG,
-        }, //ECU_IN_PORT2_VIGN
-        {
+        },
+        [ECU_IN_PORT1_VRS] = {
             .if_id = ECU_IN_IF_TIM,
             .input_ch_id = 0,
             .pin = { .port = FLEXIO1_VRSO_GPIO_Port, .pin = FLEXIO1_VRSO_Pin },
@@ -612,8 +612,8 @@ static RAM_SECTION ecu_config_gpio_t ecu_gpio_setup = {
             .tim_ic_filter = 15,
             .current_capture_edge = ECU_IN_CAPTURE_EDGE_BOTH,
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL | ECU_GPIO_INPUT_TYPE_CAPTURE,
-        }, //ECU_IN_PORT1_VRS
-        {
+        },
+        [ECU_IN_PORT2_VRS] = {
             .if_id = ECU_IN_IF_TIM,
             .input_ch_id = 1,
             .pin = { .port = FLEXIO2_VRSO_GPIO_Port, .pin = FLEXIO2_VRSO_Pin },
@@ -624,8 +624,8 @@ static RAM_SECTION ecu_config_gpio_t ecu_gpio_setup = {
             .tim_ic_filter = 15,
             .current_capture_edge = ECU_IN_CAPTURE_EDGE_BOTH,
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL | ECU_GPIO_INPUT_TYPE_CAPTURE,
-        }, //ECU_IN_PORT2_VRS
-        {
+        },
+        [ECU_IN_PORT1_SENT1] = {
             .if_id = ECU_IN_IF_TIM,
             .input_ch_id = 2,
             .pin = { .port = FLEXIO1_SENT1_GPIO_Port, .pin = FLEXIO1_SENT1_Pin },
@@ -638,8 +638,8 @@ static RAM_SECTION ecu_config_gpio_t ecu_gpio_setup = {
             .tim_ic_filter = 15,
             .current_capture_edge = ECU_IN_CAPTURE_EDGE_BOTH,
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL | ECU_GPIO_INPUT_TYPE_CAPTURE,
-        }, //ECU_IN_PORT1_SENT1
-        {
+        },
+        [ECU_IN_PORT1_SENT2] = {
             .if_id = ECU_IN_IF_TIM,
             .input_ch_id = 3,
             .pin = { .port = FLEXIO1_SENT2_GPIO_Port, .pin = FLEXIO1_SENT2_Pin },
@@ -652,8 +652,8 @@ static RAM_SECTION ecu_config_gpio_t ecu_gpio_setup = {
             .tim_ic_filter = 15,
             .current_capture_edge = ECU_IN_CAPTURE_EDGE_BOTH,
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL | ECU_GPIO_INPUT_TYPE_CAPTURE,
-        }, //ECU_IN_PORT1_SENT2
-        {
+        },
+        [ECU_IN_PORT1_SENT3] = {
             .if_id = ECU_IN_IF_TIM,
             .input_ch_id = 4,
             .pin = { .port = FLEXIO1_SENT3_GPIO_Port, .pin = FLEXIO1_SENT3_Pin },
@@ -666,8 +666,8 @@ static RAM_SECTION ecu_config_gpio_t ecu_gpio_setup = {
             .tim_ic_filter = 15,
             .current_capture_edge = ECU_IN_CAPTURE_EDGE_BOTH,
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL | ECU_GPIO_INPUT_TYPE_CAPTURE,
-        }, //ECU_IN_PORT1_SENT3
-        {
+        },
+        [ECU_IN_PORT1_SENT4] = {
             .if_id = ECU_IN_IF_TIM,
             .input_ch_id = 5,
             .pin = { .port = FLEXIO1_SENT4_GPIO_Port, .pin = FLEXIO1_SENT4_Pin },
@@ -680,39 +680,39 @@ static RAM_SECTION ecu_config_gpio_t ecu_gpio_setup = {
             .tim_ic_filter = 15,
             .current_capture_edge = ECU_IN_CAPTURE_EDGE_BOTH,
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL | ECU_GPIO_INPUT_TYPE_CAPTURE,
-        }, //ECU_IN_PORT1_SENT4
-        {
+        },
+        [ECU_IN_PORT2_SENT1] = {
             .if_id = ECU_IN_IF_EXTI,
             .input_ch_id = 0,
             .pin = { .port = FLEXIO2_SENT1_GPIO_Port, .pin = FLEXIO2_SENT1_Pin },
             .exti_support = true,
             .current_capture_edge = ECU_IN_CAPTURE_EDGE_BOTH,
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_SENT1
-        {
+        },
+        [ECU_IN_PORT2_SENT2] = {
             .if_id = ECU_IN_IF_EXTI,
             .input_ch_id = 1,
             .pin = { .port = FLEXIO2_SENT2_GPIO_Port, .pin = FLEXIO2_SENT2_Pin },
             .exti_support = true,
             .current_capture_edge = ECU_IN_CAPTURE_EDGE_BOTH,
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_SENT2
-        {
+        },
+        [ECU_IN_PORT2_SENT3] = {
             .if_id = ECU_IN_IF_EXTI,
             .input_ch_id = 2,
             .pin = { .port = FLEXIO2_SENT3_GPIO_Port, .pin = FLEXIO2_SENT3_Pin },
             .exti_support = true,
             .current_capture_edge = ECU_IN_CAPTURE_EDGE_BOTH,
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_SENT3
-        {
+        },
+        [ECU_IN_PORT2_SENT4] = {
             .if_id = ECU_IN_IF_EXTI,
             .input_ch_id = 3,
             .pin = { .port = FLEXIO2_SENT4_GPIO_Port, .pin = FLEXIO2_SENT4_Pin },
             .exti_support = true,
             .current_capture_edge = ECU_IN_CAPTURE_EDGE_BOTH,
             .supported_modes = ECU_GPIO_INPUT_TYPE_DIGITAL,
-        }, //ECU_IN_PORT2_SENT4
+        },
     },
 };
 

@@ -23,23 +23,23 @@ static const egt_config_t ecu_sensors_egt_config_default = {
 };
 
 static const bool ecu_sensors_egt_enabled_default[ECU_SENSOR_EGT_MAX] = {
-    true,
-    true,
+    [ECU_SENSOR_EGT_1] = true,
+    [ECU_SENSOR_EGT_2] = true,
 };
 
 static const ecu_device_tcs_t ecu_sensors_egt_tcs_default[ECU_SENSOR_EGT_MAX] = {
-    ECU_DEVICE_TCS_1,
-    ECU_DEVICE_TCS_2,
+    [ECU_SENSOR_EGT_1] = ECU_DEVICE_TCS_1,
+    [ECU_SENSOR_EGT_2] = ECU_DEVICE_TCS_2,
 };
 
 static RAM_SECTION ecu_sensors_egt_ctx_t ecu_sensors_egt_ctx[ECU_SENSOR_EGT_MAX] = {
-    {
+    [ECU_SENSOR_EGT_1] = {
       .init = {
 
       },
       .config_default = ecu_sensors_egt_config_default,
     },
-    {
+    [ECU_SENSOR_EGT_2] = {
       .init = {
 
       },

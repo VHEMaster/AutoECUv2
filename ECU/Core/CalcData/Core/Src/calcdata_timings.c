@@ -23,26 +23,26 @@ static void calcdata_timing_write_knockwindow(ecu_core_ctx_t *ctx, void *userdat
 
 static const ecu_core_calcdata_timings_ctx_t ecu_core_calcdata_timings_ctx = {
     .timings = {
-        {
+        [ECU_TIMING_TYPE_BASE] = {
             .func_read = calcdata_timing_read_ignition,
             .func_write = calcdata_timing_write_ignition,
             .userdata = NULL,
-        }, //ECU_TIMING_TYPE_IGNITION
-        {
+        },
+        [ECU_TIMING_TYPE_IGNITION] = {
             .func_read = calcdata_timing_read_injection,
             .func_write = calcdata_timing_write_injection,
             .userdata = NULL,
-        }, //ECU_TIMING_TYPE_INJECTION
-        {
+        },
+        [ECU_TIMING_TYPE_INJECTION] = {
             .func_read = calcdata_timing_read_cybalance,
             .func_write = calcdata_timing_write_cybalance,
             .userdata = NULL,
-        }, //ECU_TIMING_TYPE_CYBALANCE
-        {
+        },
+        [ECU_TIMING_TYPE_CYBALANCE] = {
             .func_read = calcdata_timing_read_knockwindow,
             .func_write = calcdata_timing_write_knockwindow,
             .userdata = NULL,
-        }, //ECU_TIMING_TYPE_KNOCKWINDOW
+        },
     },
 };
 

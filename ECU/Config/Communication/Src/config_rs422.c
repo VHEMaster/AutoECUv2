@@ -54,18 +54,18 @@ typedef struct ecu_comm_rs422_ctx_tag {
 
 #ifdef CORE_CM7
 static const rs422_config_t ecu_comm_rs422_default_config[ECU_COMM_RS422_MAX] = {
-  {
+  [ECU_COMM_RS422_1] = {
     .baudrate = 3000000,
-  }, //ECU_RS422_IF_1
+  },
 };
 
 static const bool ecu_comm_rs422_enabled_default[ECU_COMM_RS422_MAX] = {
-    true,
+    [ECU_COMM_RS422_1] = true,
 };
 #endif /* CORE_CM7 */
 
 static RAM_SECTION ecu_comm_rs422_ctx_t ecu_comm_rs422_ctx[ECU_COMM_RS422_MAX] = {
-    {
+    [ECU_COMM_RS422_1] = {
 #ifdef CORE_CM4
       .init = {
           .handle = &huart1,

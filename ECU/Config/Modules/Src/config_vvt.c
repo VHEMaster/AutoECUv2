@@ -40,25 +40,25 @@ static const vvt_config_t ecu_modules_vvt_config_default = {
 };
 
 static RAM_SECTION ecu_modules_vvt_ctx_t ecu_modules_vvt_ctx[ECU_MODULE_VVT_MAX] = {
-    {
+    [ECU_MODULE_VVT_1] = {
       .init = {
 
       },
       .config_default = ecu_modules_vvt_config_default,
     },
-    {
+    [ECU_MODULE_VVT_2] = {
       .init = {
 
       },
       .config_default = ecu_modules_vvt_config_default,
     },
-    {
+    [ECU_MODULE_VVT_3] = {
       .init = {
 
       },
       .config_default = ecu_modules_vvt_config_default,
     },
-    {
+    [ECU_MODULE_VVT_4] = {
       .init = {
 
       },
@@ -67,24 +67,24 @@ static RAM_SECTION ecu_modules_vvt_ctx_t ecu_modules_vvt_ctx[ECU_MODULE_VVT_MAX]
 };
 
 static const bool ecu_sensors_vvt_enabled_default[ECU_MODULE_VVT_MAX] = {
-    false,
-    false,
-    false,
-    false
+    [ECU_MODULE_VVT_1] = false,
+    [ECU_MODULE_VVT_2] = false,
+    [ECU_MODULE_VVT_3] = false,
+    [ECU_MODULE_VVT_4] = false
 };
 
 static const ecu_gpio_output_pin_t ecu_sensors_vvt_output_pwm_pin_default[ECU_MODULE_VVT_MAX] = {
-    ECU_OUT_PORT1_PIN1,
-    ECU_OUT_PORT1_PIN2,
-    ECU_OUT_PORT1_PIN3,
-    ECU_OUT_PORT1_PIN4
+    [ECU_MODULE_VVT_1] = ECU_OUT_PORT1_PIN1,
+    [ECU_MODULE_VVT_2] = ECU_OUT_PORT1_PIN2,
+    [ECU_MODULE_VVT_3] = ECU_OUT_PORT1_PIN3,
+    [ECU_MODULE_VVT_4] = ECU_OUT_PORT1_PIN4
 };
 
 static const ecu_sensor_cmp_t ecu_sensors_vvt_sensor_cmp_default[ECU_MODULE_VVT_MAX] = {
-    ECU_SENSOR_CMP_1,
-    ECU_SENSOR_CMP_2,
-    ECU_SENSOR_CMP_3,
-    ECU_SENSOR_CMP_4
+    [ECU_MODULE_VVT_1] = ECU_SENSOR_CMP_1,
+    [ECU_MODULE_VVT_2] = ECU_SENSOR_CMP_2,
+    [ECU_MODULE_VVT_3] = ECU_SENSOR_CMP_3,
+    [ECU_MODULE_VVT_4] = ECU_SENSOR_CMP_4
 };
 
 error_t ecu_modules_vvt_init(ecu_module_vvt_t instance, vvt_ctx_t *ctx)

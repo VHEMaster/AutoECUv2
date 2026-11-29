@@ -20,7 +20,7 @@ typedef struct {
 }ecu_devices_flexio_ctx_t;
 
 static const l9966_config_t ecu_devices_flexio_config_default[ECU_DEVICE_FLEXIO_MAX] = {
-    {
+    [ECU_DEVICE_FLEXIO_1] = {
       .config_data = {
         .curr_src_ctrl = {
             {
@@ -363,7 +363,7 @@ static const l9966_config_t ecu_devices_flexio_config_default[ECU_DEVICE_FLEXIO_
       .digital_poll_period = L9966_DEFAULT_DIGITAL_POLL_PERIOD,
       .eu_used = { true, true },
     },
-    {
+    [ECU_DEVICE_FLEXIO_2] = {
       .config_data = {
         .curr_src_ctrl = {
             {
@@ -709,7 +709,7 @@ static const l9966_config_t ecu_devices_flexio_config_default[ECU_DEVICE_FLEXIO_
 };
 
 static ecu_devices_flexio_ctx_t ecu_devices_flexio_ctx[ECU_DEVICE_FLEXIO_MAX] = {
-    {
+    [ECU_DEVICE_FLEXIO_1] = {
       .slave_index = ECU_SPI_SLAVE_FLEXIO1,
       .init = {
           .nrst_pin = { .port = FLEXIO_NRST_GPIO_Port, .pin = FLEXIO_NRST_Pin },
@@ -721,7 +721,7 @@ static ecu_devices_flexio_ctx_t ecu_devices_flexio_ctx[ECU_DEVICE_FLEXIO_MAX] = 
       .config_default = &ecu_devices_flexio_config_default[ECU_DEVICE_FLEXIO_1],
       .int_exti_pin = FLEXIO1_INT_Pin,
     },
-    {
+    [ECU_DEVICE_FLEXIO_2] = {
       .slave_index = ECU_SPI_SLAVE_FLEXIO2,
       .init = {
           .nrst_pin = { .port = FLEXIO_NRST_GPIO_Port, .pin = FLEXIO_NRST_Pin },

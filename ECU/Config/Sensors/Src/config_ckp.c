@@ -39,16 +39,16 @@ static const ckp_config_t ecu_sensors_ckp_config_default = {
 };
 
 static const bool ecu_sensors_ckp_enabled_default[ECU_SENSOR_CKP_MAX] = {
-    true,
+    [ECU_SENSOR_CKP_1] = true,
 };
 
 static const ecu_gpio_input_pin_t ecu_sensors_ckp_input_pin_default[ECU_SENSOR_CKP_MAX] = {
-    ECU_IN_PORT1_VRS,
+    [ECU_SENSOR_CKP_1] = ECU_IN_PORT1_VRS,
 };
 
 
 static RAM_SECTION ecu_sensors_ckp_ctx_t ecu_sensors_ckp_ctx[ECU_SENSOR_CKP_MAX] = {
-    {
+    [ECU_SENSOR_CKP_1] = {
       .init = {
           .instance_index = CKP_INSTANCE_1,
           .signal_update_cb = ecu_sensors_ckp_signal_update_cb,

@@ -64,13 +64,13 @@ static RAM_SECTION const wgcv_config_t ecu_modules_wgcv_config_default = {
 };
 
 static RAM_SECTION ecu_modules_wgcv_ctx_t ecu_modules_wgcv_ctx[ECU_MODULE_WGCV_MAX] = {
-    {
+    [ECU_MODULE_WGCV_1] = {
       .init = {
 
       },
       .config_default = ecu_modules_wgcv_config_default,
     },
-    {
+    [ECU_MODULE_WGCV_2] = {
       .init = {
 
       },
@@ -79,18 +79,18 @@ static RAM_SECTION ecu_modules_wgcv_ctx_t ecu_modules_wgcv_ctx[ECU_MODULE_WGCV_M
 };
 
 static const bool ecu_sensors_wgcv_enabled_default[ECU_MODULE_WGCV_MAX] = {
-    true,
-    false,
+    [ECU_MODULE_WGCV_1] = true,
+    [ECU_MODULE_WGCV_2] = false,
 };
 
 static const ecu_gpio_output_pin_t ecu_sensors_wgcv_output_pwm_pin_default[ECU_MODULE_WGCV_MAX] = {
-    ECU_OUT_PORT1_PIN1,
-    ECU_OUT_PORT1_PIN2,
+    [ECU_MODULE_WGCV_1] = ECU_OUT_PORT1_PIN1,
+    [ECU_MODULE_WGCV_2] = ECU_OUT_PORT1_PIN2,
 };
 
 static const ecu_sensor_pressure_t ecu_sensors_wgcv_sensor_map_default[ECU_MODULE_WGCV_MAX] = {
-    ECU_SENSOR_PRESSURE_1,
-    ECU_SENSOR_PRESSURE_2,
+    [ECU_MODULE_WGCV_1] = ECU_SENSOR_PRESSURE_1,
+    [ECU_MODULE_WGCV_2] = ECU_SENSOR_PRESSURE_2,
 };
 
 error_t ecu_modules_wgcv_init(ecu_module_wgcv_t instance, wgcv_ctx_t *ctx)

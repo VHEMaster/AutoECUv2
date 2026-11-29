@@ -16,51 +16,51 @@ static const ecu_config_calcdata_setup_t cfg_setup = {
     },
     .iat_model = {
         .sensors = {
-            {
+            [ECU_CONFIG_IO_IAT_MANIFOLD] = {
                 .alpha_blending = {
                     .calc_variant = CALCDATA_OUTPUT_VARIANTED_ITEM_V1,
                     .filters = {
-                        {
+                        [CALCDATA_IAT_ALPHA_BLENDING_FILTER_1] = {
                             .volume = 1.0f,
                             .low_pass = 0.10f,
-                        }, //CALCDATA_IAT_ALPHA_BLENDING_FILTER_1
-                        {
+                        },
+                        [CALCDATA_IAT_ALPHA_BLENDING_FILTER_2] = {
                             .volume = 0.0f,
                             .low_pass = 1.00f,
-                        }, //CALCDATA_IAT_ALPHA_BLENDING_FILTER_2
+                        },
                     },
                 },
-            }, //ECU_CONFIG_IO_IAT_MANIFOLD
-            {
+            },
+            [ECU_CONFIG_IO_IAT_THROTTLE] = {
                 .alpha_blending = {
                     .calc_variant = CALCDATA_OUTPUT_VARIANTED_ITEM_V1,
                     .filters = {
-                        {
+                        [CALCDATA_IAT_ALPHA_BLENDING_FILTER_1] = {
                             .volume = 0.7f,
                             .low_pass = 0.10f,
-                        }, //CALCDATA_IAT_ALPHA_BLENDING_FILTER_1
-                        {
+                        },
+                        [CALCDATA_IAT_ALPHA_BLENDING_FILTER_2] = {
                             .volume = 0.3f,
                             .low_pass = 0.05f,
-                        }, //CALCDATA_IAT_ALPHA_BLENDING_FILTER_2
+                        },
                     },
                 },
-            }, //ECU_CONFIG_IO_IAT_THROTTLE
-            {
+            },
+            [ECU_CONFIG_IO_IAT_INLET] = {
                 .alpha_blending = {
                     .calc_variant = CALCDATA_OUTPUT_VARIANTED_ITEM_V1,
                     .filters = {
-                        {
+                        [CALCDATA_IAT_ALPHA_BLENDING_FILTER_1] = {
                             .volume = 0.3f,
                             .low_pass = 0.10f,
-                        }, //CALCDATA_IAT_ALPHA_BLENDING_FILTER_1
-                        {
+                        },
+                        [CALCDATA_IAT_ALPHA_BLENDING_FILTER_2] = {
                             .volume = 0.7f,
                             .low_pass = 0.02f,
-                        }, //CALCDATA_IAT_ALPHA_BLENDING_FILTER_2
+                        },
                     },
                 },
-            }, //ECU_CONFIG_IO_IAT_INLET
+            },
         },
     },
     .air_calc_model = {
@@ -69,28 +69,28 @@ static const ecu_config_calcdata_setup_t cfg_setup = {
             .absolute_pressure = 1.01325f,
         },
         .sources = {
-            {
+            [CALCDATA_AIR_CALC_MODEL_INDEX_1] = {
                 .model = CALCDATA_AIR_CALC_MODEL_SOURCE_MAP,
                 .ve_out_variant = CALCDATA_OUTPUT_VARIANTED_ITEM_V1,
                 .iat_influence = {
                     .direct_type = CALCDATA_IAT_DIRECT_INFLUENCE_TYPE_TABLE,
                     .direct_table_variant = CALCDATA_OUTPUT_VARIANTED_ITEM_V1,
                 },
-            }, //CALCDATA_AIR_CALC_MODEL_INDEX_1
-            {
+            },
+            [CALCDATA_AIR_CALC_MODEL_INDEX_2] = {
                 .model = CALCDATA_AIR_CALC_MODEL_SOURCE_TPS,
                 .ve_out_variant = CALCDATA_OUTPUT_VARIANTED_ITEM_V2,
                 .iat_influence = {
                     .direct_type = CALCDATA_IAT_DIRECT_INFLUENCE_TYPE_TABLE,
                     .direct_table_variant = CALCDATA_OUTPUT_VARIANTED_ITEM_V1,
                 },
-            }, //CALCDATA_AIR_CALC_MODEL_INDEX_2
-            {
+            },
+            [CALCDATA_AIR_CALC_MODEL_INDEX_3] = {
                 .model = CALCDATA_AIR_CALC_MODEL_SOURCE_NONE,
-            }, //CALCDATA_AIR_CALC_MODEL_INDEX_3
-            {
+            },
+            [CALCDATA_AIR_CALC_MODEL_INDEX_4] = {
                 .model = CALCDATA_AIR_CALC_MODEL_SOURCE_NONE,
-            }, //CALCDATA_AIR_CALC_MODEL_INDEX_4
+            },
         },
     },
     .idle = {

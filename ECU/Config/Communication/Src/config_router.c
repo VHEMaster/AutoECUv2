@@ -42,7 +42,7 @@ typedef struct ecu_comm_router_ctx_tag {
 
 #ifdef CORE_CM7
 static const router_config_t ecu_comm_router_default_config[ECU_COMM_ROUTER_MAX] = {
-  {
+  [ECU_COMM_ROUTER_1] = {
       .can = {
           .signals = {
               .upstream_list = {
@@ -62,7 +62,7 @@ static const router_config_t ecu_comm_router_default_config[ECU_COMM_ROUTER_MAX]
       },
       .diagnostics = {
           .can_isotp = {
-              {
+              [ECU_COMM_ISOTP_1] = {
                   .enabled = true,
                   .format = CAN_FRAME_FORMAT_CLASSIC,
                   .can_instance = ECU_COMM_CAN_1,
@@ -71,36 +71,36 @@ static const router_config_t ecu_comm_router_default_config[ECU_COMM_ROUTER_MAX]
                   .upstream_phy_msg_id = 0x7E0,
                   .upstream_func_msg_id = 0x7DF,
                   .downstream_msg_id = 0x7E8,
-              }, //ECU_COMM_ISOTP_1
-              {
+              },
+              [ECU_COMM_ISOTP_2] = {
 
-              }, //ECU_COMM_ISOTP_2
+              },
           },
           .doip = {
-              {
+              [ECU_COMM_DOIP_1] = {
                   .enabled = true,
                   .uds_instance = ECU_COMM_UDS_3,
                   .obd2_instance = ECU_COMM_OBD2_3,
-              }, //ECU_COMM_DOIP_1
+              },
           },
           .kwp = {
-              {
+              [ECU_COMM_KWP_1] = {
                   .enabled = true,
                   .uds_instance = ECU_COMM_UDS_2,
                   .obd2_instance = ECU_COMM_OBD2_2,
-              }, //ECU_COMM_KWP_1
+              },
           },
       },
-  }, //ECU_COMM_ROUTER_1
+  },
 };
 
 static const bool ecu_comm_router_enabled_default[ECU_COMM_ROUTER_MAX] = {
-    true,
+    [ECU_COMM_ROUTER_1] = true,
 };
 #endif /* CORE_CM7 */
 
 static RAM_SECTION ecu_comm_router_ctx_t ecu_comm_router_ctx[ECU_COMM_ROUTER_MAX] = {
-    {
+    [ECU_COMM_ROUTER_1] = {
 #ifdef CORE_CM4
       .init = {
           .signal_rx_callback = NULL,

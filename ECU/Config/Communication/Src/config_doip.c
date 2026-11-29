@@ -42,7 +42,7 @@ typedef struct ecu_comm_doip_ctx_tag {
 
 #ifdef CORE_CM7
 static const doip_config_t ecu_comm_doip_default_config[ECU_COMM_DOIP_MAX] = {
-  {
+  [ECU_COMM_DOIP_1] = {
       .protocol_version = 0x02,
       .port = 13400,
       .logical_address = 0x1000,
@@ -58,16 +58,16 @@ static const doip_config_t ecu_comm_doip_default_config[ECU_COMM_DOIP_MAX] = {
       .inactivity_timeout = 15 * TIME_US_IN_S,
       .alive_timeout = 500 * TIME_US_IN_MS,
       .receive_timeout = 5 * TIME_US_IN_S,
-  }, //ECU_DOIP_IF_1
+  },
 };
 
 static const bool ecu_comm_doip_enabled_default[ECU_COMM_DOIP_MAX] = {
-    true
+    [ECU_COMM_DOIP_1] = true
 };
 #endif /* CORE_CM7 */
 
 static RAM_SECTION ecu_comm_doip_ctx_t ecu_comm_doip_ctx[ECU_COMM_DOIP_MAX] = {
-    {
+    [ECU_COMM_DOIP_1] = {
 #ifdef CORE_CM4
       .init = {
           .error_callback = NULL,

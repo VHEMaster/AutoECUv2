@@ -25,20 +25,20 @@ typedef struct {
 }ecu_ipc_sharedmemory_ctx_t;
 
 static RAM_SECTION ecu_ipc_sharedmemory_ctx_t ecu_ipc_sharedmemory_ctx[ECU_IPC_SHAREDMEMORY_MAX] = {
-    {
+    [ECU_IPC_SHAREDMEMORY_1] = {
       .init = {
           .instance = ECU_IPC_SHAREDMEMORY_1,
           .size = sizeof(ecu_config_sharedmemory_buffers[0]),
           .buffer = ecu_config_sharedmemory_buffers[ECU_IPC_SHAREDMEMORY_1],
       },
-    }, //ECU_IPC_SHAREDMEMORY_1
-    {
+    },
+    [ECU_IPC_SHAREDMEMORY_2] = {
       .init = {
           .instance = ECU_IPC_SHAREDMEMORY_2,
           .size = sizeof(ecu_config_sharedmemory_buffers[0]),
           .buffer = ecu_config_sharedmemory_buffers[ECU_IPC_SHAREDMEMORY_2],
       },
-    }, //ECU_IPC_SHAREDMEMORY_2
+    },
 };
 
 error_t ecu_ipc_sharedmemory_init(ecu_ipc_sharedmemory_t instance, ipc_sharedmemory_ctx_t *ctx)

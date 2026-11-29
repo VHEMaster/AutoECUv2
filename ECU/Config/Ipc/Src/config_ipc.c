@@ -62,33 +62,33 @@ static ipc_rpc_executor_ctx_t ecu_config_rpc_executor_ctx[ECU_IPC_RPC_EXECUTOR_M
 
 static const ecu_config_ipc_config_t ecu_config_ipc = {
     .interfaces = {
-        {
+        [ECU_IPC_TYPE_SHAREDMEMORY] = {
             .instance_max = ECU_IPC_SHAREDMEMORY_MAX,
-        }, //ECU_IPC_TYPE_SHAREDMEMORY
-        {
+        },
+        [ECU_IPC_TYPE_FIFO_WRITER] = {
             .instance_max = ECU_IPC_FIFO_WRITER_MAX,
-        }, //ECU_IPC_TYPE_FIFO_WRITER
-        {
+        },
+        [ECU_IPC_TYPE_FIFO_READER] = {
             .instance_max = ECU_IPC_FIFO_READER_MAX,
-        }, //ECU_IPC_TYPE_FIFO_READER
-        {
+        },
+        [ECU_IPC_TYPE_BUFFER_WRITER] = {
             .instance_max = ECU_IPC_BUFFER_WRITER_MAX,
-        }, //ECU_IPC_TYPE_BUFFER_WRITER
-        {
+        },
+        [ECU_IPC_TYPE_BUFFER_READER] = {
             .instance_max = ECU_IPC_BUFFER_READER_MAX,
-        }, //ECU_IPC_TYPE_BUFFER_READER
-        {
+        },
+        [ECU_IPC_TYPE_TRANSFER_SENDER] = {
             .instance_max = ECU_IPC_TRANSFER_SENDER_MAX,
-        }, //ECU_IPC_TYPE_TRANSFER_SENDER
-        {
+        },
+        [ECU_IPC_TYPE_TRANSFER_RECEIVER] = {
             .instance_max = ECU_IPC_TRANSFER_RECEIVER_MAX,
-        }, //ECU_IPC_TYPE_TRANSFER_RECEIVER
-        {
+        },
+        [ECU_IPC_TYPE_RPC_CALLER] = {
             .instance_max = ECU_IPC_RPC_CALLER_MAX,
-        }, //ECU_IPC_TYPE_RPC_CALLER
-        {
+        },
+        [ECU_IPC_TYPE_RPC_EXECUTOR] = {
             .instance_max = ECU_IPC_RPC_EXECUTOR_MAX,
-        }, //ECU_IPC_TYPE_RPC_EXECUTOR
+        },
     },
     .ipc = {
         {

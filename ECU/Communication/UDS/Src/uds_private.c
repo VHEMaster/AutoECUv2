@@ -8,29 +8,29 @@
 #include "uds_private.h"
 
 static const bool uds_did_type_item_isfloat[UDS_DID_TYPE_MAX] = {
-    false, // UDS_DID_TYPE_UNDEFINED
-    false, // UDS_DID_TYPE_STRING
-    true, // UDS_DID_TYPE_FLOAT
-    true, // UDS_DID_TYPE_DWORD
-    true, // UDS_DID_TYPE_WORD
-    true, // UDS_DID_TYPE_BYTE
-    false, // UDS_DID_TYPE_RAW_DWORD
-    false, // UDS_DID_TYPE_RAW_WORD
-    false, // UDS_DID_TYPE_RAW_BYTE
-    false, // UDS_DID_TYPE_RAW_BOOL
+    [UDS_DID_TYPE_UNDEFINED] = false,
+    [UDS_DID_TYPE_STRING] = false,
+    [UDS_DID_TYPE_FLOAT] = true,
+    [UDS_DID_TYPE_DWORD] = true,
+    [UDS_DID_TYPE_WORD] = true,
+    [UDS_DID_TYPE_BYTE] = true,
+    [UDS_DID_TYPE_RAW_DWORD] = false,
+    [UDS_DID_TYPE_RAW_WORD] = false,
+    [UDS_DID_TYPE_RAW_BYTE] = false,
+    [UDS_DID_TYPE_RAW_BOOL] = false,
 };
 
 static const uint8_t uds_did_type_item_length[UDS_DID_TYPE_MAX] = {
-    0, // UDS_DID_TYPE_UNDEFINED
-    0, // UDS_DID_TYPE_STRING
-    4, // UDS_DID_TYPE_FLOAT
-    4, // UDS_DID_TYPE_DWORD
-    2, // UDS_DID_TYPE_WORD
-    1, // UDS_DID_TYPE_BYTE
-    4, // UDS_DID_TYPE_RAW_DWORD
-    2, // UDS_DID_TYPE_RAW_WORD
-    1, // UDS_DID_TYPE_RAW_BYTE
-    1, // UDS_DID_TYPE_RAW_BOOL
+    [UDS_DID_TYPE_UNDEFINED] = 0,
+    [UDS_DID_TYPE_STRING] = 0,
+    [UDS_DID_TYPE_FLOAT] = 4,
+    [UDS_DID_TYPE_DWORD] = 4,
+    [UDS_DID_TYPE_WORD] = 2,
+    [UDS_DID_TYPE_BYTE] = 1,
+    [UDS_DID_TYPE_RAW_DWORD] = 4,
+    [UDS_DID_TYPE_RAW_WORD] = 2,
+    [UDS_DID_TYPE_RAW_BYTE] = 1,
+    [UDS_DID_TYPE_RAW_BOOL] = 1,
 };
 
 static void uds_sid_diagnostic_session_control(uds_ctx_t *ctx);

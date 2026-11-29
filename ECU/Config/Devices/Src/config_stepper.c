@@ -26,7 +26,7 @@ typedef struct {
 
 
 static RAM_SECTION ecu_devices_stepper_ctx_t ecu_devices_stepper_ctx[ECU_DEVICE_STEPPER_MAX] = {
-    {
+    [ECU_DEVICE_STEPPER_1] = {
       .input_pwr = ECU_IN_PORT2_VIGN,
       .init = {
           .i10 = { .port = STEP_I0_GPIO_Port, .pin = STEP_I0_Pin },
@@ -59,7 +59,7 @@ static RAM_SECTION ecu_devices_stepper_ctx_t ecu_devices_stepper_ctx[ECU_DEVICE_
 };
 
 static const bool ecu_devices_stepper_enabled_default[ECU_DEVICE_STEPPER_MAX] = {
-    true,
+    [ECU_DEVICE_STEPPER_1] = true,
 };
 
 static void ecu_devices_stepper_update_voltages_cb(ecu_devices_stepper_ctx_t *stepper_ctx)

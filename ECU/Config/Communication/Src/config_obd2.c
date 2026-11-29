@@ -624,14 +624,14 @@ static const obd2_config_t ecu_comm_obd2_config_default = {
 };
 
 static const bool ecu_comm_obd2_enabled_default[ECU_COMM_OBD2_MAX] = {
-    true,
-    true,
-    true
+    [ECU_COMM_OBD2_1] = true,
+    [ECU_COMM_OBD2_2] = true,
+    [ECU_COMM_OBD2_3] = true
 };
 #endif /* CORE_CM7 */
 
 static RAM_SECTION ecu_comm_obd2_ctx_t ecu_comm_obd2_ctx[ECU_COMM_OBD2_MAX] = {
-    {
+    [ECU_COMM_OBD2_1] = {
 #ifdef CORE_CM4
       .init = {
           .error_callback = ecu_comm_obd2_error_callback,
@@ -642,7 +642,7 @@ static RAM_SECTION ecu_comm_obd2_ctx_t ecu_comm_obd2_ctx[ECU_COMM_OBD2_MAX] = {
       .config_default = &ecu_comm_obd2_config_default,
 #endif /* CORE_CM7 */
     },
-    {
+    [ECU_COMM_OBD2_2] = {
 #ifdef CORE_CM4
       .init = {
           .error_callback = ecu_comm_obd2_error_callback,
@@ -653,7 +653,7 @@ static RAM_SECTION ecu_comm_obd2_ctx_t ecu_comm_obd2_ctx[ECU_COMM_OBD2_MAX] = {
       .config_default = &ecu_comm_obd2_config_default,
 #endif /* CORE_CM7 */
     },
-    {
+    [ECU_COMM_OBD2_3] = {
 #ifdef CORE_CM4
       .init = {
           .error_callback = ecu_comm_obd2_error_callback,

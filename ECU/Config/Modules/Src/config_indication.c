@@ -31,37 +31,37 @@ static const indication_config_t ecu_modules_indication_config_default = {
 };
 
 static RAM_SECTION ecu_modules_indication_ctx_t ecu_modules_indication_ctx[ECU_MODULE_INDICATION_MAX] = {
-    {
+    [ECU_MODULE_INDICATION_1] = {
       .init = {
           .sensor_ckp = ECU_SENSOR_CKP_1,
       },
       .config_default = ecu_modules_indication_config_default,
     },
-    {
+    [ECU_MODULE_INDICATION_2] = {
       .init = {
           .sensor_ckp = ECU_SENSOR_CKP_1,
       },
       .config_default = ecu_modules_indication_config_default,
     },
-    {
+    [ECU_MODULE_INDICATION_3] = {
       .init = {
           .sensor_ckp = ECU_SENSOR_CKP_1,
       },
       .config_default = ecu_modules_indication_config_default,
     },
-    {
+    [ECU_MODULE_INDICATION_4] = {
       .init = {
           .sensor_ckp = ECU_SENSOR_CKP_1,
       },
       .config_default = ecu_modules_indication_config_default,
     },
-    {
+    [ECU_MODULE_INDICATION_5] = {
       .init = {
           .sensor_ckp = ECU_SENSOR_CKP_1,
       },
       .config_default = ecu_modules_indication_config_default,
     },
-    {
+    [ECU_MODULE_INDICATION_6] = {
       .init = {
           .sensor_ckp = ECU_SENSOR_CKP_1,
       },
@@ -70,21 +70,21 @@ static RAM_SECTION ecu_modules_indication_ctx_t ecu_modules_indication_ctx[ECU_M
 };
 
 static const bool ecu_sensors_indication_enabled_default[ECU_MODULE_INDICATION_MAX] = {
-    true,
-    false,
-    false,
-    false,
-    false,
-    false,
+    [ECU_MODULE_INDICATION_1] = true,
+    [ECU_MODULE_INDICATION_2] = false,
+    [ECU_MODULE_INDICATION_3] = false,
+    [ECU_MODULE_INDICATION_4] = false,
+    [ECU_MODULE_INDICATION_5] = false,
+    [ECU_MODULE_INDICATION_6] = false,
 };
 
 static const ecu_gpio_output_pin_t ecu_sensors_indication_output_pin_default[ECU_MODULE_INDICATION_MAX] = {
-    ECU_OUT_PORT1_PIN7,
-    ECU_OUT_NONE,
-    ECU_OUT_NONE,
-    ECU_OUT_NONE,
-    ECU_OUT_NONE,
-    ECU_OUT_NONE,
+    [ECU_MODULE_INDICATION_1] = ECU_OUT_PORT1_PIN7,
+    [ECU_MODULE_INDICATION_2] = ECU_OUT_NONE,
+    [ECU_MODULE_INDICATION_3] = ECU_OUT_NONE,
+    [ECU_MODULE_INDICATION_4] = ECU_OUT_NONE,
+    [ECU_MODULE_INDICATION_5] = ECU_OUT_NONE,
+    [ECU_MODULE_INDICATION_6] = ECU_OUT_NONE,
 };
 
 error_t ecu_modules_indication_init(ecu_module_indication_t instance, indication_ctx_t *ctx)

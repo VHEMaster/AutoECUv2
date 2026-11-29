@@ -19,7 +19,7 @@ typedef struct {
 }ecu_config_spi_if_t;
 
 static const ecu_config_spi_if_t ecu_config_spi[ECU_SPI_IF_MAX] = {
-  {
+  [ECU_SPI_IF_FLEXIO1] = {
     .spi_cfg = {
       .datasize = 32,
       .hspi = &hspi2,
@@ -31,8 +31,8 @@ static const ecu_config_spi_if_t ecu_config_spi[ECU_SPI_IF_MAX] = {
     .slaves_cfg = {
         { .slave_enum = ECU_SPI_SLAVE_FLEXIO1, .nss_pin = { .port = SPI2_NSS_FLEXIO1_GPIO_Port, .pin = SPI2_NSS_FLEXIO1_Pin } },
     },
-  }, //ECU_SPI_IF_FLEXIO1
-  {
+  },
+  [ECU_SPI_IF_FLEXIO2] = {
     .spi_cfg = {
       .datasize = 32,
       .hspi = &hspi3,
@@ -44,8 +44,8 @@ static const ecu_config_spi_if_t ecu_config_spi[ECU_SPI_IF_MAX] = {
       .slaves_cfg = {
           { .slave_enum = ECU_SPI_SLAVE_FLEXIO2, .nss_pin = { .port = SPI3_NSS_FLEXIO2_GPIO_Port, .pin = SPI3_NSS_FLEXIO2_Pin } },
       },
-  }, //ECU_SPI_IF_FLEXIO2
-  {
+  },
+  [ECU_SPI_IF_OUTS] = {
     .spi_cfg = {
       .datasize = 8,
       .hspi = &hspi5,
@@ -60,8 +60,8 @@ static const ecu_config_spi_if_t ecu_config_spi[ECU_SPI_IF_MAX] = {
         { .slave_enum = ECU_SPI_SLAVE_OUTSM1, .nss_pin = { .port = SPI5_NSS_OUTSM1_GPIO_Port, .pin = SPI5_NSS_OUTSM1_Pin } },
         { .slave_enum = ECU_SPI_SLAVE_OUTSM2, .nss_pin = { .port = SPI5_NSS_OUTSM2_GPIO_Port, .pin = SPI5_NSS_OUTSM2_Pin } },
     },
-  }, //ECU_SPI_IF_OUTS
-  {
+  },
+  [ECU_SPI_IF_MISC] = {
     .spi_cfg = {
       .datasize = 8,
       .hspi = &hspi6,
@@ -77,7 +77,7 @@ static const ecu_config_spi_if_t ecu_config_spi[ECU_SPI_IF_MAX] = {
         { .slave_enum = ECU_SPI_SLAVE_WBO21, .nss_pin = { .port = SPI6_NSS_LAMBDA1_GPIO_Port, .pin = SPI6_NSS_LAMBDA1_Pin } },
         { .slave_enum = ECU_SPI_SLAVE_WBO22, .nss_pin = { .port = SPI6_NSS_LAMBDA2_GPIO_Port, .pin = SPI6_NSS_LAMBDA2_Pin } },
     },
-  }, //ECU_SPI_IF_MISC
+  },
 };
 
 #if (USE_HAL_SPI_REGISTER_CALLBACKS == 1UL)

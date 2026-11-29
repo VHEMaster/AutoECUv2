@@ -25,31 +25,31 @@ static const ignition_config_t ecu_timings_ignition_config_default = {
     .power_voltage_pin = ECU_IN_PORT2_VIGN,
     .use_ignition_acceptance = true,
     .groups = {
-        {
+        [IGNITION_CONFIG_GROUP_PRIMARY] = {
             .enabled = true,
             .process_update_trigger = IGNITION_CONFIG_GROUP_PROCESS_UPDATE_TRIGGER_ALWAYS,
             .mode = IGNITION_CONFIG_GROUP_MODE_SEQUENTIAL_AND_SEMISEQUENTIAL,
             .cylinders = {
-                {
+                [ECU_CYLINDER_1] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_IGN1,
                     .advance_add = 0.0f,
-                }, //ECU_CYLINDER_1
-                {
+                },
+                [ECU_CYLINDER_2] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_IGN2,
                     .advance_add = 0.0f,
-                }, //ECU_CYLINDER_2
-                {
+                },
+                [ECU_CYLINDER_3] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_IGN3,
                     .advance_add = 0.0f,
-                }, //ECU_CYLINDER_3
-                {
+                },
+                [ECU_CYLINDER_4] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_IGN4,
                     .advance_add = 0.0f,
-                }, //ECU_CYLINDER_4
+                },
             },
             .advance_add = 0.0f,
             .advance_slew_rate_mode = IGNITION_CONFIG_GROUP_ADVANCE_SLEW_RATE_MODE_BY_SECOND,
@@ -76,32 +76,32 @@ static const ignition_config_t ecu_timings_ignition_config_default = {
                 },
             },
             .distributor_dutycycle = 0.5f,
-        }, //IGNITION_CONFIG_GROUP_PRIMARY
-        {
+        },
+        [IGNITION_CONFIG_GROUP_SECONDARY] = {
             .enabled = true,
             .process_update_trigger = IGNITION_CONFIG_GROUP_PROCESS_UPDATE_TRIGGER_ALWAYS,
             .mode = IGNITION_CONFIG_GROUP_MODE_SEMISEQUENTIAL_ONLY,
             .cylinders = {
-                {
+                [ECU_CYLINDER_1] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_IGN5,
                     .advance_add = 0.0f,
-                }, //ECU_CYLINDER_1
-                {
+                },
+                [ECU_CYLINDER_2] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_IGN6,
                     .advance_add = 0.0f,
-                }, //ECU_CYLINDER_2
-                {
+                },
+                [ECU_CYLINDER_3] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_IGN6,
                     .advance_add = 0.0f,
-                }, //ECU_CYLINDER_3
-                {
+                },
+                [ECU_CYLINDER_4] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_IGN5,
                     .advance_add = 0.0f,
-                }, //ECU_CYLINDER_4
+                },
             },
             .advance_add = 0.0f,
             .advance_slew_rate_mode = IGNITION_CONFIG_GROUP_ADVANCE_SLEW_RATE_MODE_BY_SECOND,
@@ -128,32 +128,32 @@ static const ignition_config_t ecu_timings_ignition_config_default = {
                 },
             },
             .distributor_dutycycle = 0.5f,
-        }, //IGNITION_CONFIG_GROUP_SECONDARY
-        {
+        },
+        [IGNITION_CONFIG_GROUP_TERTINARY] = {
             .enabled = true,
             .process_update_trigger = IGNITION_CONFIG_GROUP_PROCESS_UPDATE_TRIGGER_ALWAYS,
             .mode = IGNITION_CONFIG_GROUP_MODE_SEMISEQUENTIAL_ONLY,
             .cylinders = {
-                {
+                [ECU_CYLINDER_1] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_IGN7,
                     .advance_add = 0.0f,
-                }, //ECU_CYLINDER_1
-                {
+                },
+                [ECU_CYLINDER_2] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_IGN8,
                     .advance_add = 0.0f,
-                }, //ECU_CYLINDER_2
-                {
+                },
+                [ECU_CYLINDER_3] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_IGN8,
                     .advance_add = 0.0f,
-                }, //ECU_CYLINDER_3
-                {
+                },
+                [ECU_CYLINDER_4] = {
                     .disabled = false,
                     .output_pin = ECU_OUT_IGN7,
                     .advance_add = 0.0f,
-                }, //ECU_CYLINDER_4
+                },
             },
             .advance_add = 0.0f,
             .advance_slew_rate_mode = IGNITION_CONFIG_GROUP_ADVANCE_SLEW_RATE_MODE_BY_SECOND,
@@ -180,16 +180,16 @@ static const ignition_config_t ecu_timings_ignition_config_default = {
                 },
             },
             .distributor_dutycycle = 0.5f,
-        }, //IGNITION_CONFIG_GROUP_TERTINARY
+        },
     },
 };
 
 static const bool ecu_timings_ignition_enabled_default[ECU_TIMING_IGNITION_MAX] = {
-    true
+    [ECU_TIMING_IGNITION_1] = true
 };
 
 static RAM_SECTION ecu_timings_ignition_ctx_t ecu_timings_ignition_ctx[ECU_TIMING_IGNITION_MAX] = {
-    {
+    [ECU_TIMING_IGNITION_1] = {
       .init = {
 
       },

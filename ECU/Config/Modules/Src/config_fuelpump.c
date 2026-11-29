@@ -35,13 +35,13 @@ static const fuelpump_config_t ecu_modules_fuelpump_config_default = {
 };
 
 static RAM_SECTION ecu_modules_fuelpump_ctx_t ecu_modules_fuelpump_ctx[ECU_MODULE_FUELPUMP_MAX] = {
-    {
+    [ECU_MODULE_FUELPUMP_1] = {
       .init = {
           .sensor_ckp = ECU_SENSOR_CKP_1,
       },
       .config_default = ecu_modules_fuelpump_config_default,
     },
-    {
+    [ECU_MODULE_FUELPUMP_2] = {
       .init = {
           .sensor_ckp = ECU_SENSOR_CKP_1,
       },
@@ -50,23 +50,23 @@ static RAM_SECTION ecu_modules_fuelpump_ctx_t ecu_modules_fuelpump_ctx[ECU_MODUL
 };
 
 static const bool ecu_sensors_fuelpump_enabled_default[ECU_MODULE_FUELPUMP_MAX] = {
-    true,
-    false,
+    [ECU_MODULE_FUELPUMP_1] = true,
+    [ECU_MODULE_FUELPUMP_2] = false,
 };
 
 static const ecu_gpio_output_pin_t ecu_sensors_fuelpump_output_drive_pin_default[ECU_MODULE_FUELPUMP_MAX] = {
-    ECU_OUT_PORT1_PIN8,
-    ECU_OUT_NONE,
+    [ECU_MODULE_FUELPUMP_1] = ECU_OUT_PORT1_PIN8,
+    [ECU_MODULE_FUELPUMP_2] = ECU_OUT_NONE,
 };
 
 static const ecu_gpio_input_pin_t ecu_sensors_fuelpump_input_control_pin_default[ECU_MODULE_FUELPUMP_MAX] = {
-    ECU_IN_NONE,
-    ECU_IN_NONE,
+    [ECU_MODULE_FUELPUMP_1] = ECU_IN_NONE,
+    [ECU_MODULE_FUELPUMP_2] = ECU_IN_NONE,
 };
 
 static const ecu_gpio_input_pin_t ecu_sensors_fuelpump_input_trigger_pin_default[ECU_MODULE_FUELPUMP_MAX] = {
-    ECU_IN_NONE,
-    ECU_IN_NONE,
+    [ECU_MODULE_FUELPUMP_1] = ECU_IN_NONE,
+    [ECU_MODULE_FUELPUMP_2] = ECU_IN_NONE,
 };
 
 error_t ecu_modules_fuelpump_init(ecu_module_fuelpump_t instance, fuelpump_ctx_t *ctx)

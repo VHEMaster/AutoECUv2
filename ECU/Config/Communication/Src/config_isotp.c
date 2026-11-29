@@ -81,13 +81,13 @@ static const isotp_config_t ecu_comm_isotp_config_default = {
 };
 
 static const bool ecu_comm_isotp_enabled_default[ECU_COMM_ISOTP_MAX] = {
-    true,
-    true
+    [ECU_COMM_ISOTP_1] = true,
+    [ECU_COMM_ISOTP_2] = true
 };
 #endif /* CORE_CM7 */
 
 static RAM_SECTION ecu_comm_isotp_ctx_t ecu_comm_isotp_ctx[ECU_COMM_ISOTP_MAX] = {
-    {
+    [ECU_COMM_ISOTP_1] = {
 #ifdef CORE_CM4
       .init = {
           .error_callback = ecu_comm_isotp_error_callback,
@@ -97,8 +97,8 @@ static RAM_SECTION ecu_comm_isotp_ctx_t ecu_comm_isotp_ctx[ECU_COMM_ISOTP_MAX] =
 #ifdef CORE_CM7
       .config_default = &ecu_comm_isotp_config_default,
 #endif /* CORE_CM7 */
-    }, // ECU_COMM_ISOTP_1
-    {
+    },
+    [ECU_COMM_ISOTP_2] = {
 #ifdef CORE_CM4
       .init = {
           .error_callback = ecu_comm_isotp_error_callback,
@@ -108,7 +108,7 @@ static RAM_SECTION ecu_comm_isotp_ctx_t ecu_comm_isotp_ctx[ECU_COMM_ISOTP_MAX] =
 #ifdef CORE_CM7
       .config_default = &ecu_comm_isotp_config_default,
 #endif /* CORE_CM7 */
-    }, //ECU_COMM_ISOTP_2
+    },
 };
 
 #ifdef CORE_CM4

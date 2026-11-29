@@ -65,70 +65,70 @@ static qspi_ctx_t ecu_config_qspi_ctx[ECU_DEVICE_FLASH_MAX];
 
 static const ecu_config_devices_config_t ecu_config_devices = {
     .interfaces = {
-        {
+        [ECU_DEVICE_TYPE_PULSEDADC] = {
             //.loop_main = (ecu_device_loop_func_t)pulsedadc_loop_main,
             //.loop_slow = (ecu_device_loop_func_t)pulsedadc_loop_slow,
             //.loop_fast = (ecu_device_loop_func_t)pulsedadc_loop_fast,
             .instance_max = ECU_DEVICE_PULSEDADC_MAX,
             //.params_read_count = ECU_DEVICE_PULSEDADC_READ_PARAM_MAX,
             //.params_write_count = ECU_DEVICE_PULSEDADC_WRITE_PARAM_MAX,
-        }, //ECU_DEVICE_TYPE_PULSEDADC
-        {
+        },
+        [ECU_DEVICE_TYPE_TCS] = {
             .loop_main = (ecu_device_loop_func_t)NULL,
             .loop_slow = (ecu_device_loop_func_t)max31855_loop_slow,
             .loop_fast = (ecu_device_loop_func_t)NULL,
             .instance_max = ECU_DEVICE_TCS_MAX,
             .params_read_count = ECU_DEVICE_TCS_READ_PARAM_MAX,
             .params_write_count = ECU_DEVICE_TCS_WRITE_PARAM_MAX,
-        }, //ECU_DEVICE_TYPE_TCS
-        {
+        },
+        [ECU_DEVICE_TYPE_FLEXIO] = {
             .loop_main = (ecu_device_loop_func_t)NULL,
             .loop_slow = (ecu_device_loop_func_t)NULL,
             .loop_fast = (ecu_device_loop_func_t)l9966_loop_fast,
             .instance_max = ECU_DEVICE_FLEXIO_MAX,
             .params_read_count = ECU_DEVICE_FLEXIO_READ_PARAM_MAX,
             .params_write_count = ECU_DEVICE_FLEXIO_WRITE_PARAM_MAX,
-        }, //ECU_DEVICE_TYPE_FLEXIO
-        {
+        },
+        [ECU_DEVICE_TYPE_WBO2] = {
             .loop_main = (ecu_device_loop_func_t)NULL,
             .loop_slow = (ecu_device_loop_func_t)cj125_loop_slow,
             .loop_fast = (ecu_device_loop_func_t)cj125_loop_fast,
             .instance_max = ECU_DEVICE_WBO2_MAX,
             .params_read_count = ECU_DEVICE_WBO2_READ_PARAM_MAX,
             .params_write_count = ECU_DEVICE_WBO2_WRITE_PARAM_MAX,
-        }, //ECU_DEVICE_TYPE_LAMBDA
-        {
+        },
+        [ECU_DEVICE_TYPE_STEPPER] = {
             .loop_main = (ecu_device_loop_func_t)NULL,
             .loop_slow = (ecu_device_loop_func_t)tle4729_loop_slow,
             .loop_fast = (ecu_device_loop_func_t)tle4729_loop_fast,
             .instance_max = ECU_DEVICE_STEPPER_MAX,
             .params_read_count = ECU_DEVICE_STEPPER_READ_PARAM_MAX,
             .params_write_count = ECU_DEVICE_STEPPER_WRITE_PARAM_MAX,
-        }, //ECU_DEVICE_TYPE_STEPPER
-        {
+        },
+        [ECU_DEVICE_TYPE_OUTPUT] = {
             .loop_main = (ecu_device_loop_func_t)NULL,
             .loop_slow = (ecu_device_loop_func_t)NULL,
             .loop_fast = (ecu_device_loop_func_t)tle6240_loop_fast,
             .instance_max = ECU_DEVICE_OUTPUT_MAX,
             .params_read_count = ECU_DEVICE_OUTPUT_READ_PARAM_MAX,
             .params_write_count = ECU_DEVICE_OUTPUT_WRITE_PARAM_MAX,
-        }, //ECU_DEVICE_TYPE_OUTPUT
-        {
+        },
+        [ECU_DEVICE_TYPE_MOTOR] = {
             .loop_main = (ecu_device_loop_func_t)NULL,
             .loop_slow = (ecu_device_loop_func_t)NULL,
             .loop_fast = (ecu_device_loop_func_t)l9960_loop_fast,
             .instance_max = ECU_DEVICE_MOTOR_MAX,
             .params_read_count = ECU_DEVICE_MOTOR_READ_PARAM_MAX,
             .params_write_count = ECU_DEVICE_MOTOR_WRITE_PARAM_MAX,
-        }, //ECU_DEVICE_TYPE_MOTOR
-        {
+        },
+        [ECU_DEVICE_TYPE_FLASH] = {
             .loop_main = (ecu_device_loop_func_t)NULL,
             .loop_slow = (ecu_device_loop_func_t)NULL,
             .loop_fast = (ecu_device_loop_func_t)qspi_loop_fast,
             .instance_max = ECU_DEVICE_FLASH_MAX,
             .params_read_count = ECU_DEVICE_FLASH_READ_PARAM_MAX,
             .params_write_count = ECU_DEVICE_FLASH_WRITE_PARAM_MAX,
-        }, //ECU_DEVICE_TYPE_FLASH
+        },
     },
     .devices = {
         {

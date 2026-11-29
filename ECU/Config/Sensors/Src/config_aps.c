@@ -50,15 +50,15 @@ static const aps_config_t ecu_sensors_aps_config_default = {
 };
 
 static const bool ecu_sensors_aps_enabled_default[ECU_SENSOR_APS_MAX] = {
-    true,
+    [ECU_SENSOR_APS_1] = true,
 };
 
 static const ecu_gpio_input_pin_t ecu_sensors_aps_input_pin_default[ECU_SENSOR_APS_MAX][APS_CONFIG_SIGNALS_MAX] = {
-    { ECU_IN_PORT1_PIN11, ECU_IN_PORT1_PIN12 },
+    [ECU_SENSOR_APS_1] = { ECU_IN_PORT1_PIN11, ECU_IN_PORT1_PIN12 },
 };
 
 static RAM_SECTION ecu_sensors_aps_ctx_t ecu_sensors_aps_ctx[ECU_SENSOR_APS_MAX] = {
-    {
+    [ECU_SENSOR_APS_1] = {
       .init = {
 
       },

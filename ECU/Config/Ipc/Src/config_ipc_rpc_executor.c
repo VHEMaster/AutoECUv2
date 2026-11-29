@@ -62,7 +62,7 @@ typedef struct {
 }ecu_ipc_rpc_executor_ctx_t;
 
 static RAM_SECTION ecu_ipc_rpc_executor_ctx_t ecu_ipc_rpc_executor_ctx[ECU_IPC_RPC_EXECUTOR_MAX] = {
-    {
+    [ECU_IPC_RPC_EXECUTOR_1] = {
       .init = {
           .instance = ECU_IPC_RPC_EXECUTOR_1,
           .buffersize = sizeof(ecu_config_rpc_executor_buffers[0]),
@@ -70,7 +70,7 @@ static RAM_SECTION ecu_ipc_rpc_executor_ctx_t ecu_ipc_rpc_executor_ctx[ECU_IPC_R
           .buffer = ecu_config_rpc_executor_buffers[ECU_IPC_RPC_EXECUTOR_1],
 
       },
-    }, //ECU_IPC_RPC_EXECUTOR_1
+    },
 };
 
 error_t ecu_ipc_rpc_executor_init(ecu_ipc_rpc_executor_t instance, ipc_rpc_executor_ctx_t *ctx)

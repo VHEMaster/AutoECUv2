@@ -42,21 +42,21 @@ typedef struct ecu_comm_tunerstudio_ctx_tag {
 
 #ifdef CORE_CM7
 static const tunerstudio_config_t ecu_comm_tunerstudio_default_config[ECU_COMM_TUNERSTUDIO_MAX] = {
-  {
+  [ECU_COMM_TUNERSTUDIO_1] = {
       .lwip_enabled = true,
       .rs422_enabled = false,
       .vcp_enabled = true,
       .port = 2000,
-  }, //ECU_COMM_TUNERSTUDIO_1
+  },
 };
 
 static const bool ecu_comm_tunerstudio_enabled_default[ECU_COMM_TUNERSTUDIO_MAX] = {
-    true
+    [ECU_COMM_TUNERSTUDIO_1] = true
 };
 #endif /* CORE_CM7 */
 
 static RAM_SECTION ecu_comm_tunerstudio_ctx_t ecu_comm_tunerstudio_ctx[ECU_COMM_TUNERSTUDIO_MAX] = {
-    {
+    [ECU_COMM_TUNERSTUDIO_1] = {
 #ifdef CORE_CM4
       .init = {
           .rs422_instance = ECU_COMM_RS422_1,
