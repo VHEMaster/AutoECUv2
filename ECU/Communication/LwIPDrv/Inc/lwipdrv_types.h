@@ -29,6 +29,7 @@ typedef struct lwipdrv_ctx_tag lwipdrv_ctx_t;
 
 typedef struct {
     ecu_comm_rs422_t rs422_instance;
+    ecu_comm_usb_t usb_instance;
     rs422_ctx_t *rs422_ctx;
     usb_ctx_t *usb_ctx;
     doip_ctx_t *doip_ctx;

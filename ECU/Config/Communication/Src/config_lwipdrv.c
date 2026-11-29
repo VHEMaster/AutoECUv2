@@ -63,6 +63,7 @@ static RAM_SECTION ecu_comm_lwipdrv_ctx_t ecu_comm_lwipdrv_ctx[ECU_COMM_LWIPDRV_
 #ifdef CORE_CM4
       .init = {
           .rs422_instance = ECU_COMM_RS422_1,
+          .usb_instance = ECU_COMM_USB_1,
       },
 #endif /* CORE_CM4 */
 #ifdef CORE_CM7
@@ -83,11 +84,17 @@ error_t ecu_comm_lwipdrv_init(ecu_comm_lwipdrv_t instance, lwipdrv_ctx_t *ctx)
     lwipdrv_ctx = &ecu_comm_lwipdrv_ctx[instance];
     lwipdrv_ctx->ctx = ctx;
 
-    err = ecu_comm_get_rs422_ctx(lwipdrv_ctx->init.rs422_instance, &lwipdrv_ctx->init.rs422_ctx);
-    BREAK_IF(err != E_OK);
+    lwipdrv_ctx->init.rs422_ctx = NULL;
+    if(lwipdrv_ctx->init.rs422_instance != ECU_COMM_NONE) {
+      err = ecu_comm_get_rs422_ctx(lwipdrv_ctx->init.rs422_instance, &lwipdrv_ctx->init.rs422_ctx);
+      BREAK_IF(err != E_OK);
+    }
 
-    err = ecu_comm_get_usb_ctx(ECU_COMM_USB_1, &lwipdrv_ctx->init.usb_ctx);
-    BREAK_IF(err != E_OK);
+    lwipdrv_ctx->init.usb_ctx = NULL;
+    if(lwipdrv_ctx->init.usb_instance != ECU_COMM_NONE) {
+      err = ecu_comm_get_usb_ctx(lwipdrv_ctx->init.usb_instance, &lwipdrv_ctx->init.usb_ctx);
+      BREAK_IF(err != E_OK);
+    }
 
     err = ecu_comm_get_doip_ctx(ECU_COMM_DOIP_1, &lwipdrv_ctx->init.doip_ctx);
     BREAK_IF(err != E_OK);

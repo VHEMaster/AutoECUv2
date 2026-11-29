@@ -20,13 +20,14 @@ static uint32_t lwipdrv_ppp_output_cb(ppp_pcb *pcb, const void *data, uint32_t l
 
   switch(lwipdrv_arbiter_tx(&ctx->lwip.arbiter)) {
     case LWIPDRV_TRANSPORT_RS422:
-      if(ctx->config.rs422_enabled == false || ctx->lwip.rs422_reserved || ctx->lwip.rs422_switch_pending) {
+      if(ctx->init.rs422_ctx == NULL || ctx->config.rs422_enabled == false ||
+          ctx->lwip.rs422_reserved || ctx->lwip.rs422_switch_pending) {
         return 0u;
       }
       err = rs422_tx(ctx->init.rs422_ctx, data, len);
       break;
     case LWIPDRV_TRANSPORT_USB:
-      if(ctx->config.usb_enabled == false) {
+      if(ctx->init.usb_ctx == NULL || ctx->config.usb_enabled == false) {
         return 0u;
       }
       err = usb_tx(ctx->init.usb_ctx, data, len);
@@ -88,13 +89,16 @@ error_t lwipdrv_init(lwipdrv_ctx_t *ctx, const lwipdrv_init_ctx_t *init)
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(init == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(init->rs422_ctx == NULL || init->usb_ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(init->rs422_ctx != NULL && init->rs422_instance >= ECU_COMM_RS422_MAX, err = E_PARAM);
+    BREAK_IF_ACTION(init->usb_ctx != NULL && init->usb_instance >= ECU_COMM_USB_MAX, err = E_PARAM);
 
     memset(ctx, 0u, sizeof(lwipdrv_ctx_t));
     memcpy(&ctx->init, init, sizeof(lwipdrv_init_ctx_t));
 
     lwipdrv_arbiter_reset(&ctx->lwip.arbiter);
-    ctx->lwip.usb_generation = usb_get_generation(ctx->init.usb_ctx);
+    if(ctx->init.usb_ctx != NULL) {
+      ctx->lwip.usb_generation = usb_get_generation(ctx->init.usb_ctx);
+    }
 
     lwip_init();
 
@@ -122,6 +126,8 @@ error_t lwipdrv_configure(lwipdrv_ctx_t *ctx, const lwipdrv_config_t *config)
     BREAK_IF_ACTION(config == NULL, err = E_PARAM);
 
     BREAK_IF_ACTION(config->lcp_echo_enabled && config->lcp_echo_interval == 0u, err = E_PARAM);
+    BREAK_IF_ACTION(config->rs422_enabled && ctx->init.rs422_ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(config->usb_enabled && ctx->init.usb_ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(!ATOMIC_TRY_LOCK(ctx->lock), err = E_AGAIN);
 
     memcpy(&ctx->config, config, sizeof(lwipdrv_config_t));
@@ -224,7 +230,7 @@ static void lwipdrv_rs422_select(lwipdrv_ctx_t *ctx)
   bool reserved;
   tunerstudio_ctx_t *tunerstudio_ctx = ctx->init.tunerstudio_ctx;
 
-  reserved = tunerstudio_rs422_select(tunerstudio_ctx) &&
+  reserved = tunerstudio_rs422_select(tunerstudio_ctx) && ctx->init.rs422_ctx != NULL &&
       tunerstudio_ctx->init.rs422_ctx == ctx->init.rs422_ctx;
 
   if(reserved != ctx->lwip.rs422_reserved) {
@@ -243,7 +249,7 @@ static void lwipdrv_rs422_switch(lwipdrv_ctx_t *ctx)
   rs422_ctx_t *rs422_ctx = ctx->init.rs422_ctx;
 
   do {
-    BREAK_IF(ctx->lwip.rs422_switch_pending == false);
+    BREAK_IF(rs422_ctx == NULL || ctx->lwip.rs422_switch_pending == false);
 
     /* A PPP session or negotiation using this port must close first. */
     BREAK_IF(ctx->lwip.rs422_reserved &&
@@ -272,20 +278,22 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
     BREAK_IF(ctx->initialized == false);
     BREAK_IF(!ATOMIC_TRY_LOCK(ctx->lock));
 
-    usb_generation = usb_get_generation(ctx->init.usb_ctx);
-    usb_changed = usb_generation != ctx->lwip.usb_generation;
-    ctx->lwip.usb_generation = usb_generation;
-    if(lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_USB &&
-        (usb_changed || usb_is_connected(ctx->init.usb_ctx) == false)) {
-      ctx->lwip.no_carrier = true;
-      if(ctx->lwip.restart_pending == false) {
+    if(ctx->init.usb_ctx != NULL) {
+      usb_generation = usb_get_generation(ctx->init.usb_ctx);
+      usb_changed = usb_generation != ctx->lwip.usb_generation;
+      ctx->lwip.usb_generation = usb_generation;
+      if(lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_USB &&
+          (usb_changed || usb_is_connected(ctx->init.usb_ctx) == false)) {
+        ctx->lwip.no_carrier = true;
+        if(ctx->lwip.restart_pending == false) {
+          ctx->reset_trigger = true;
+        }
+      }
+
+      if((USBD_VENDOR_TakeRequests() & 1u) && ctx->lwip.arbiter.owner == LWIPDRV_TRANSPORT_USB &&
+          ctx->lwip.link_up && !ctx->lwip.restart_pending) {
         ctx->reset_trigger = true;
       }
-    }
-
-    if((USBD_VENDOR_TakeRequests() & 1u) && ctx->lwip.arbiter.owner == LWIPDRV_TRANSPORT_USB &&
-        ctx->lwip.link_up && !ctx->lwip.restart_pending) {
-      ctx->reset_trigger = true;
     }
 
     lwipdrv_rs422_select(ctx);
@@ -300,7 +308,8 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
     sys_check_timeouts();
     lwipdrv_rs422_switch(ctx);
 
-    if(ctx->config.rs422_enabled && ctx->lwip.rs422_reserved == false && ctx->lwip.rs422_switch_pending == false) {
+    if(ctx->init.rs422_ctx != NULL && ctx->config.rs422_enabled &&
+        ctx->lwip.rs422_reserved == false && ctx->lwip.rs422_switch_pending == false) {
       bytes = 256u;
       err = rs422_rx_nocopy(ctx->init.rs422_ctx, &buffer, &bytes);
       if(err == E_OK && bytes > 0u) {
@@ -315,7 +324,7 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
     ctx->init.tunerstudio_ctx->rs422.available = ctx->init.tunerstudio_ctx->rs422.requested &&
         (ctx->init.tunerstudio_ctx->init.rs422_ctx != ctx->init.rs422_ctx || ctx->lwip.rs422_switch_pending == false);
 
-    if(ctx->config.usb_enabled) {
+    if(ctx->init.usb_ctx != NULL && ctx->config.usb_enabled) {
       bytes = 256u;
       err = usb_rx_nocopy(ctx->init.usb_ctx, &buffer, &bytes);
       if(err == E_OK && bytes > 0u) {
@@ -332,7 +341,8 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
     doip_lwip_loop(&ctx->doip, link_up);
     tunerstudio_lwip_loop(&ctx->tunerstudio, link_up);
     USBD_VENDOR_SetLinkStatus(ctx->lwip.arbiter.owner, link_up,
-        ctx->configured && ctx->config.usb_enabled && !ctx->lwip.restart_pending && usb_is_connected(ctx->init.usb_ctx));
+        ctx->init.usb_ctx != NULL && ctx->configured && ctx->config.usb_enabled &&
+        !ctx->lwip.restart_pending && usb_is_connected(ctx->init.usb_ctx));
     ATOMIC_RELEASE(ctx->lock);
 
   } while(0);
