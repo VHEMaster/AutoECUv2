@@ -28,6 +28,12 @@ error_t ecu_config_common_get_entity_type_instance_max(ecu_config_common_entity_
 error_t ecu_config_common_get_entity_type_params_count(ecu_config_common_entity_t entity, ecu_config_common_entity_type_t type, ecu_config_common_read_write_t read_write, ecu_runtime_param_index_t *params_max);
 error_t ecu_config_common_get_entity_type_instance_params(ecu_config_common_entity_t entity, ecu_config_common_entity_type_t type, ecu_config_common_entity_instance_t instance, ecu_config_common_read_write_t read_write, ecu_core_runtime_value_ctx_t **params, ecu_runtime_param_index_t *params_max);
 
+#ifdef CORE_CM7
+void ecu_config_common_external_read(void);
+#endif /* CORE_CM7 */
+error_t ecu_config_common_get_external_parameter_ptr_by_id(ecu_config_parameter_id_t id, ecu_core_runtime_value_ctx_t **parameter);
+void ecu_config_common_set_external_parameter(ecu_core_runtime_value_ctx_t *parameter, const ecu_core_runtime_value_ctx_t *value);
+
 error_t ecu_config_common_get_parameter_ptr_by_id(ecu_config_parameter_id_t id, ecu_core_runtime_value_ctx_t **parameter);
 error_t ecu_config_common_get_parameter_value_by_id(ecu_config_parameter_id_t id, ecu_core_runtime_value_ctx_t *parameter);
 

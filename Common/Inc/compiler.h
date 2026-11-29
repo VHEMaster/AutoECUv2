@@ -84,6 +84,9 @@
 #define ATOMIC_LOAD_RELAXED(var)            (__atomic_load_n(&(var), __ATOMIC_RELAXED))
 #define ATOMIC_FENCE()                      (__atomic_thread_fence(__ATOMIC_ACQUIRE))
 
+#define ATOMIC_STORE_ANY(var, val)          (__atomic_store(&(var), &(val), __ATOMIC_RELEASE))
+#define ATOMIC_LOAD_ANY(var, val)           (__atomic_load(&(var), &(val), __ATOMIC_ACQUIRE))
+
 #define ATOMIC_LOCK_TYPE            bool
 #define ATOMIC_TRY_LOCK(var)        (ATOMIC_EXCHANGE_ACQUIRE((var), true) == false)
 #define ATOMIC_TRY_RELEASE(var)     (ATOMIC_EXCHANGE_RELEASE((var), false) == true)

@@ -33,6 +33,7 @@ TIME_MSMT_TYPE time_calcdata = {0};
 
 void core_calcdata_loop_slow(ecu_core_ctx_t *ctx)
 {
+  ecu_config_common_external_read();
   core_calcdata_simulation(ctx);
 
   TIME_MSMT_START(&time_calcdata);

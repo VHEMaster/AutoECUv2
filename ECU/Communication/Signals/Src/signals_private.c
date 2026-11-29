@@ -270,8 +270,7 @@ error_t signals_config_build(signals_ctx_t *ctx)
           signal_runtime = &ctx->runtime.messages_upstream.signal_tree[ctx->runtime.messages_upstream.signals_used];
           signal_runtime->signal_config = signal_config;
 
-          // TODO: assign proper ID to be written by CAN
-          err = ecu_config_common_get_parameter_ptr_by_id(signal_config->parameter_id, &value);
+          err = ecu_config_common_get_external_parameter_ptr_by_id(signal_config->parameter_id, &value);
           BREAK_IF(err != E_OK);
           BREAK_IF_ACTION(value == NULL, err = E_BADRESP);
           signal_runtime->parameter_ptr = value;
@@ -570,7 +569,7 @@ static error_t signals_handle_upstream_message(signals_runtime_messages_fifo_ite
       value.valid = true;
       value.value = signal->value.phy_value;
       if(signal->parameter_ptr != NULL) {
-        *signal->parameter_ptr = value;
+        ecu_config_common_set_external_parameter(signal->parameter_ptr, &value);
       }
       signal = signal->next;
     }
@@ -898,7 +897,7 @@ static error_t signals_invalidate_upstream_message(signals_runtime_message_ctx_t
     signal = message->signals_tree;
     while(signal != NULL) {
       if(signal->parameter_ptr != NULL) {
-        signal->parameter_ptr->valid = false;
+        ecu_config_common_set_external_parameter(signal->parameter_ptr, NULL);
       }
       signal = signal->next;
     }

@@ -19,6 +19,14 @@ typedef struct {
     bool trusted;
 }calcdata_simulation_sensor_t;
 
+typedef struct {
+    ecu_calcdata_type_t type;
+    uint32_t instance;
+    ecu_runtime_param_index_t param;
+    float value;
+    bool enabled;
+}calcdata_simulation_parameter_t;
+
 static calcdata_simulation_sensor_t simulated_sensors[] = {
     {
         .type = ECU_SENSOR_TYPE_TEMPERATURE,
@@ -94,6 +102,44 @@ static calcdata_simulation_sensor_t simulated_sensors[] = {
     },
 };
 
+static volatile calcdata_simulation_parameter_t simulated_calcdata[] = {
+    {
+        .type = ECU_CALCDATA_TYPE_BANK,
+        .instance = ECU_BANK_1,
+        .param = ECU_CALCDATA_BANK_READ_PARAM_IAT_MANIFOLD,
+        .value = 45.0f,
+        .enabled = false,
+    },
+    {
+        .type = ECU_CALCDATA_TYPE_BANK,
+        .instance = ECU_BANK_1,
+        .param = ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE,
+        .value = 400.0f,
+        .enabled = false,
+    },
+    {
+        .type = ECU_CALCDATA_TYPE_BANK,
+        .instance = ECU_BANK_1,
+        .param = ECU_CALCDATA_BANK_READ_PARAM_MASS_AIR_FLOW,
+        .value = 150.0f,
+        .enabled = false,
+    },
+    {
+        .type = ECU_CALCDATA_TYPE_BANK,
+        .instance = ECU_BANK_1,
+        .param = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_MASS,
+        .value = 30.0f,
+        .enabled = false,
+    },
+    {
+        .type = ECU_CALCDATA_TYPE_BANK,
+        .instance = ECU_BANK_1,
+        .param = ECU_CALCDATA_BANK_READ_PARAM_VOLUMETRIC_EFFICIENCY,
+        .value = 1.0f,
+        .enabled = false,
+    },
+};
+
 volatile bool calcdata_simulation_apply = true;
 
 void core_calcdata_simulation(ecu_core_ctx_t *ctx)
@@ -101,11 +147,16 @@ void core_calcdata_simulation(ecu_core_ctx_t *ctx)
   const bool apply = calcdata_simulation_apply;
   ecu_core_runtime_global_parameters_ctx_t *params_base = &ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_SIMULATED];
 
+  const calcdata_simulation_sensor_t *sensor;
+  ecu_core_runtime_value_ctx_t *params, *value, *trusted;
+  calcdata_simulation_parameter_t param;
+  ecu_core_runtime_global_instance_parameters_ctx_t *instance;
+
   for(uint32_t i = 0; i < ITEMSOF(simulated_sensors); i++) {
-    const calcdata_simulation_sensor_t *sensor = &simulated_sensors[i];
-    ecu_core_runtime_value_ctx_t *params = params_base->sensors[sensor->type][sensor->instance].params[ECU_COMMON_READ];
-    ecu_core_runtime_value_ctx_t *value = &params[sensor->value_param];
-    ecu_core_runtime_value_ctx_t *trusted = &params[sensor->trusted_param];
+    sensor = &simulated_sensors[i];
+    params = params_base->sensors[sensor->type][sensor->instance].params[ECU_COMMON_READ];
+    value = &params[sensor->value_param];
+    trusted = &params[sensor->trusted_param];
 
     if(apply) {
       value->value = sensor->value;
@@ -114,5 +165,15 @@ void core_calcdata_simulation(ecu_core_ctx_t *ctx)
 
     value->valid = apply;
     trusted->valid = apply;
+  }
+
+  for(uint32_t i = 0; i < ITEMSOF(simulated_calcdata); i++) {
+    param = simulated_calcdata[i];
+    instance = &params_base->calcdata[param.type][param.instance];
+    value = &instance->params[ECU_COMMON_READ][param.param];
+    if(apply && param.enabled) {
+      value->value = param.value;
+    }
+    value->valid = apply && param.enabled;
   }
 }
