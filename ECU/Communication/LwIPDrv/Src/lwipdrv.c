@@ -82,14 +82,14 @@ uint32_t sys_jiffies(void)
 
 int rand(void)
 {
-  static int state = 0xA341316Cu;
+  static uint32_t state = 0xA341316Cu;
 
   state ^= state << 13u;
   state ^= state >> 17u;
   state ^= state << 5u;
   state ^= time_now_tick();
 
-  return state & RAND_MAX;
+  return (int)(state & RAND_MAX);
 }
 
 error_t lwipdrv_init(lwipdrv_ctx_t *ctx, const lwipdrv_init_ctx_t *init)
