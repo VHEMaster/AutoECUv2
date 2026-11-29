@@ -59,6 +59,18 @@ STATIC_INLINE void calcdata_prepare(ecu_core_ctx_t *ctx)
 
 STATIC_INLINE void calcdata_invalidate(ecu_core_ctx_t *ctx)
 {
+  for(ecu_bank_t b = 0; b < ECU_BANK_MAX; b++) {
+    ecu_core_runtime_global_instance_parameters_ctx_t *internal =
+        &ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].calcdata[ECU_CALCDATA_TYPE_BANK][b];
+    ecu_core_runtime_global_instance_parameters_ctx_t *final =
+        &ctx->runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_BANK][b];
+
+    for(ecu_runtime_param_index_t p = 0; p < final->count[ECU_COMMON_READ]; p++) {
+      internal->params[ECU_COMMON_READ][p].valid = false;
+      final->params[ECU_COMMON_READ][p].valid = false;
+    }
+  }
+
   core_calcdata_proc_input_interp_invalidate(ctx);
   core_calcdata_proc_output_invalidate(ctx);
 }

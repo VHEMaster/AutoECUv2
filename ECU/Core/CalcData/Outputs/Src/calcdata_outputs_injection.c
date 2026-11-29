@@ -9,6 +9,7 @@
 #include "config_global.h"
 
 #include "calcdata_proc.h"
+#include "calcdata_virtual.h"
 
 void calcdata_outputs_injection(ecu_core_ctx_t *ctx)
 {
@@ -43,6 +44,7 @@ void calcdata_outputs_injection(ecu_core_ctx_t *ctx)
 
   const ecu_core_runtime_value_ctx_t *input_inj_afr;
   const ecu_core_runtime_value_ctx_t *input_cycle_charge;
+  ecu_core_runtime_value_ctx_t output;
 
   ecu_core_runtime_global_instance_parameters_ctx_t *output_ptr;
 
@@ -161,8 +163,12 @@ void calcdata_outputs_injection(ecu_core_ctx_t *ctx)
     output_ptr->params[ECU_COMMON_WRITE][param_index].valid = true;
 
     param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_INJECTION_MASS - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
-    output_ptr->params[ECU_COMMON_WRITE][param_index].value = output_inj_mass;
-    output_ptr->params[ECU_COMMON_WRITE][param_index].valid = true;
+
+    output.value = output_inj_mass;
+    output.valid = true;
+
+    output_ptr->params[ECU_COMMON_WRITE][param_index] = *calcdata_virtual_publish(ctx,
+        ECU_CALCDATA_TYPE_BANK, bank, ECU_CALCDATA_BANK_READ_PARAM_INJECTION_MASS, &output);
 
     param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_INJECTION_PHASE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
     output_ptr->params[ECU_COMMON_WRITE][param_index].value = output_inj_phase;

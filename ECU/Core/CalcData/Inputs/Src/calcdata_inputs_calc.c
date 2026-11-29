@@ -10,6 +10,7 @@
 #include "config_global.h"
 
 #include "calcdata_proc.h"
+#include "calcdata_virtual.h"
 #include "math_misc.h"
 
 void calcdata_inputs_calc_runup_flag(ecu_core_ctx_t *ctx)
@@ -126,28 +127,11 @@ void calcdata_inputs_calc_runup_flag(ecu_core_ctx_t *ctx)
   t_rpm_idle_flag = true;
   for(ecu_bank_t b = 0; b < banks_count; b++) {
     rpm_val = &ctx_source->banks[b].inputs[CALCDATA_RELATION_INPUT_SOURCE_SENSOR_GLOBAL_CKP_RPM].value;
-    rpm_thr_flag_l = NULL;
-    rpm_thr_flag_h = NULL;
-    for(ecu_config_calcdata_output_varianted_index_t v = 0;
-        v < ctx_cal_calcdata->output_data.items[CALCDATA_OUTPUT_IDLE_RPM_THR_FLAG_L].variations; v++) {
-      rpm_thr_flag_l = &ctx_source->banks[b].outputs[CALCDATA_OUTPUT_IDLE_RPM_THR_FLAG_L].variants[v];
-      if(rpm_thr_flag_l->valid) {
-        break;
-      } else {
-        rpm_thr_flag_l = NULL;
-      }
-    }
-    for(ecu_config_calcdata_output_varianted_index_t v = 0;
-        v < ctx_cal_calcdata->output_data.items[CALCDATA_OUTPUT_IDLE_RPM_THR_FLAG_H].variations; v++) {
-      rpm_thr_flag_h = &ctx_source->banks[b].outputs[CALCDATA_OUTPUT_IDLE_RPM_THR_FLAG_H].variants[v];
-      if(rpm_thr_flag_h->valid) {
-        break;
-      } else {
-        rpm_thr_flag_h = NULL;
-      }
-    }
+    (void)core_calcdata_proc_get_output_ptr(ctx, b, CALCDATA_OUTPUT_IDLE_RPM_THR_FLAG_L, &rpm_thr_flag_l);
+    (void)core_calcdata_proc_get_output_ptr(ctx, b, CALCDATA_OUTPUT_IDLE_RPM_THR_FLAG_H, &rpm_thr_flag_h);
 
-    if(rpm_val->valid == false || rpm_thr_flag_l == NULL || rpm_thr_flag_h == NULL) {
+    if(rpm_val->valid == false || rpm_thr_flag_l == NULL || rpm_thr_flag_h == NULL ||
+        !rpm_thr_flag_l->valid || !rpm_thr_flag_h->valid) {
       t_rpm_idle_flag = false;
       break;
     }
@@ -185,7 +169,7 @@ void calcdata_inputs_calc_iat_manifold(ecu_core_ctx_t *ctx)
   ecu_core_runtime_value_ctx_t output_value;
   const ecu_core_runtime_value_ctx_t *iat_alpha_blending;
 
-  const ecu_core_runtime_banked_source_bank_ctx_t *bank_ctx;
+  const ecu_core_runtime_value_ctx_t *final_value;
   ecu_core_runtime_banked_source_bank_iat_ctx_t *data_iat[ECU_BANK_MAX];
   const ecu_config_calcdata_setup_iat_t *iat_config_base;
   const ecu_config_calcdata_setup_iat_sensor_t *iat_config[ECU_BANK_MAX];
@@ -231,11 +215,10 @@ void calcdata_inputs_calc_iat_manifold(ecu_core_ctx_t *ctx)
     data_iat_valid = false;
     if(iat_config[b] != NULL && iat_value[b] != NULL && iat_config[b] != NULL) {
 
-      bank_ctx = &ctx->runtime.banked.source.banks[b];
       calc_variant = iat_config[b]->alpha_blending.calc_variant;
-      iat_alpha_blending = &bank_ctx->outputs[CALCDATA_OUTPUT_IAT_ALPHA_BLENDING].variants[calc_variant];
+      (void)core_calcdata_proc_get_output_varianted_ptr(ctx, b, CALCDATA_OUTPUT_IAT_ALPHA_BLENDING, calc_variant, &iat_alpha_blending);
 
-      if(iat_alpha_blending->valid && ect_value[b]->valid && crankshaft->validity >= CKP_DATA_VALID) {
+      if(iat_alpha_blending != NULL && iat_alpha_blending->valid && ect_value[b]->valid && crankshaft->validity >= CKP_DATA_VALID) {
         blending = CLAMPF(iat_alpha_blending->value, 0.0f, 1.0f);
         data_iat_valid = true;
         blending_volume_sum = 0;
@@ -286,8 +269,10 @@ void calcdata_inputs_calc_iat_manifold(ecu_core_ctx_t *ctx)
     }
     data_iat[b]->blending_valid = data_iat_valid;
 
+    final_value = calcdata_virtual_publish(ctx,
+        ECU_CALCDATA_TYPE_BANK, b, ECU_CALCDATA_BANK_READ_PARAM_IAT_MANIFOLD, &output_value);
     (void)core_calcdata_proc_set_input(ctx, b,
-        CALCDATA_RELATION_INPUT_SOURCE_CALC_IAT_MANIFOLD, &output_value);
+        CALCDATA_RELATION_INPUT_SOURCE_CALC_IAT_MANIFOLD, final_value);
   }
 }
 
@@ -295,6 +280,7 @@ void calcdata_inputs_calc_cycle_charge(ecu_core_ctx_t *ctx)
 {
   const uint32_t banks_count = ctx->runtime.global.banks_count;
   const uint32_t cylinders_count = ctx->runtime.global.cylinders_count;
+  const ecu_core_runtime_value_ctx_t *final_value;
   const ecu_core_runtime_banked_source_bank_ctx_t *bank_ctx;
   const ecu_config_calcdata_setup_air_calc_model_source_t *source_ptr;
   const ecu_config_calcdata_setup_air_calc_model_t *air_calc_model;
@@ -326,7 +312,7 @@ void calcdata_inputs_calc_cycle_charge(ecu_core_ctx_t *ctx)
 
         bank_ctx = &ctx->runtime.banked.source.banks[b];
         iat_value = &bank_ctx->inputs[CALCDATA_RELATION_INPUT_SOURCE_CALC_IAT_MANIFOLD].value;
-        input_value = &bank_ctx->outputs[CALCDATA_OUTPUT_VOLUMETRIC_EFFICIENCY].variants[source_ptr->ve_out_variant];
+        (void)core_calcdata_proc_get_output_varianted_ptr(ctx, b, CALCDATA_OUTPUT_VOLUMETRIC_EFFICIENCY, source_ptr->ve_out_variant, &input_value);
 
         air_density_norm = math_calc_air_density_mgcc(air_calc_model->normal_conditions.air_temperature,
             air_calc_model->normal_conditions.absolute_pressure);
@@ -342,8 +328,9 @@ void calcdata_inputs_calc_cycle_charge(ecu_core_ctx_t *ctx)
             break;
           case CALCDATA_IAT_DIRECT_INFLUENCE_TYPE_TABLE:
             air_density = air_density_norm;
-            iat_influence = &bank_ctx->outputs[CALCDATA_OUTPUT_IAT_DIRECT_INFLUENCE].variants[source_ptr->iat_influence.direct_table_variant];
-            if(iat_influence->valid) {
+            (void)core_calcdata_proc_get_output_varianted_ptr(ctx, b, CALCDATA_OUTPUT_IAT_DIRECT_INFLUENCE,
+                source_ptr->iat_influence.direct_table_variant, &iat_influence);
+            if(iat_influence != NULL && iat_influence->valid) {
               air_density *= iat_influence->value;
             }
             break;
@@ -353,7 +340,7 @@ void calcdata_inputs_calc_cycle_charge(ecu_core_ctx_t *ctx)
             break;
         }
 
-        if(input_value->valid) {
+        if(input_value != NULL && input_value->valid) {
           switch(source_ptr->model) {
             case CALCDATA_AIR_CALC_MODEL_SOURCE_MAP:
             case CALCDATA_AIR_CALC_MODEL_SOURCE_TPS:
@@ -379,8 +366,10 @@ void calcdata_inputs_calc_cycle_charge(ecu_core_ctx_t *ctx)
       air_calc_ctx->active_model = CALCDATA_AIR_CALC_MODEL_SOURCE_NONE;
     }
 
+    final_value = calcdata_virtual_publish(ctx,
+        ECU_CALCDATA_TYPE_BANK, b, ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE, &output_value);
     (void)core_calcdata_proc_set_input(ctx, b,
-        CALCDATA_RELATION_INPUT_SOURCE_CALC_CYCLE_CHARGE, &output_value);
+        CALCDATA_RELATION_INPUT_SOURCE_CALC_CYCLE_CHARGE, final_value);
   }
 }
 
@@ -389,6 +378,7 @@ void calcdata_inputs_calc_mass_air_flow(ecu_core_ctx_t *ctx)
   const uint32_t cylinders_count = ctx->runtime.global.cylinders_count;
   const uint32_t banks_count = ctx->runtime.global.banks_count;
   ecu_core_runtime_value_ctx_t output_value;
+  const ecu_core_runtime_value_ctx_t *final_value;
   const ecu_core_runtime_value_ctx_t *input_ckp_rpm;
   const ecu_core_runtime_value_ctx_t *input_cycle_charge;
   const ecu_core_runtime_banked_source_bank_input_ctx_t *inputs;
@@ -419,15 +409,28 @@ void calcdata_inputs_calc_mass_air_flow(ecu_core_ctx_t *ctx)
       memset(&output_value, 0, sizeof(output_value));
     }
 
+    final_value = calcdata_virtual_publish(ctx,
+        ECU_CALCDATA_TYPE_BANK, b, ECU_CALCDATA_BANK_READ_PARAM_MASS_AIR_FLOW, &output_value);
     (void)core_calcdata_proc_set_input(ctx, b,
-        CALCDATA_RELATION_INPUT_SOURCE_CALC_MASS_AIR_FLOW, &output_value);
+        CALCDATA_RELATION_INPUT_SOURCE_CALC_MASS_AIR_FLOW, final_value);
   }
+
+  output_value.value = 0.0f;
+  output_value.valid = banks_count > 0;
+  for(ecu_bank_t b = 0; b < banks_count; b++) {
+    const ecu_core_runtime_value_ctx_t *value =
+        &ctx->runtime.banked.source.banks[b].inputs[CALCDATA_RELATION_INPUT_SOURCE_CALC_MASS_AIR_FLOW].value;
+    output_value.value += value->value;
+    output_value.valid &= value->valid;
+  }
+  (void)calcdata_virtual_publish(ctx, ECU_CALCDATA_TYPE_GLOBAL, 0, ECU_CALCDATA_GLOBAL_READ_PARAM_MASS_AIR_FLOW, &output_value);
 }
 
 void calcdata_inputs_calc_idle_target_rpm_deviation(ecu_core_ctx_t *ctx)
 {
   const uint32_t banks_count = ctx->runtime.global.banks_count;
   ecu_core_runtime_value_ctx_t output_value;
+  const ecu_core_runtime_value_ctx_t *final_value;
   const ecu_core_runtime_value_ctx_t *input_rpm;
   const ecu_core_runtime_value_ctx_t *input_idle_target_rpm;
   float value;
@@ -450,7 +453,9 @@ void calcdata_inputs_calc_idle_target_rpm_deviation(ecu_core_ctx_t *ctx)
       output_value.valid = true;
     }
 
+    final_value = calcdata_virtual_publish(ctx,
+        ECU_CALCDATA_TYPE_BANK, b, ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION, &output_value);
     (void)core_calcdata_proc_set_input(ctx, b,
-        CALCDATA_RELATION_INPUT_SOURCE_CALC_IDLE_TARGET_RPM_DEVIATION, &output_value);
+        CALCDATA_RELATION_INPUT_SOURCE_CALC_IDLE_TARGET_RPM_DEVIATION, final_value);
   }
 }

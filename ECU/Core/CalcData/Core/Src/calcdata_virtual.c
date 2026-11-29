@@ -80,6 +80,54 @@ static void calcdata_virtual_write_devices(ecu_core_ctx_t *ctx);
 static void calcdata_virtual_write_modules(ecu_core_ctx_t *ctx);
 static void calcdata_virtual_write_timings(ecu_core_ctx_t *ctx);
 
+static void calcdata_virtual_resolve(ecu_core_runtime_value_ctx_t *dest,
+    const ecu_core_runtime_value_ctx_t *simulated, const ecu_core_runtime_value_ctx_t *diag,
+    const ecu_core_runtime_value_ctx_t *external, const ecu_core_runtime_value_ctx_t *internal)
+{
+  if(simulated->valid) {
+    *dest = *simulated;
+  } else if(diag->valid) {
+    *dest = *diag;
+  } else if(external->valid) {
+    *dest = *external;
+  } else {
+    *dest = *internal;
+  }
+}
+
+bool calcdata_virtual_is_overridden(const ecu_core_ctx_t *ctx,
+    ecu_calcdata_type_t type, uint32_t instance, ecu_runtime_param_index_t param)
+{
+  const ecu_core_runtime_global_ctx_t *global = &ctx->runtime.global;
+
+  return global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_SIMULATED].calcdata[type][instance].params[ECU_COMMON_READ][param].valid ||
+      global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_DIAG].calcdata[type][instance].params[ECU_COMMON_READ][param].valid ||
+      global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_EXTERNAL].calcdata[type][instance].params[ECU_COMMON_READ][param].valid;
+}
+
+const ecu_core_runtime_value_ctx_t *calcdata_virtual_publish(ecu_core_ctx_t *ctx,
+    ecu_calcdata_type_t type, uint32_t instance, ecu_runtime_param_index_t param,
+    const ecu_core_runtime_value_ctx_t *value)
+{
+  ecu_core_runtime_global_ctx_t *global = &ctx->runtime.global;
+  ecu_core_runtime_value_ctx_t *internal = &global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].calcdata[type][instance].params[ECU_COMMON_READ][param];
+  ecu_core_runtime_value_ctx_t *final = &global->parameters.calcdata[type][instance].params[ECU_COMMON_READ][param];
+
+  if(value != NULL) {
+    *internal = *value;
+  } else {
+    internal->valid = false;
+  }
+
+  calcdata_virtual_resolve(final,
+      &global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_SIMULATED].calcdata[type][instance].params[ECU_COMMON_READ][param],
+      &global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_DIAG].calcdata[type][instance].params[ECU_COMMON_READ][param],
+      &global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_EXTERNAL].calcdata[type][instance].params[ECU_COMMON_READ][param],
+      internal);
+
+  return final;
+}
+
 void calcdata_virtual_read(ecu_core_ctx_t *ctx)
 {
   calcdata_virtual_read_sensors(ctx);

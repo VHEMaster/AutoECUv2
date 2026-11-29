@@ -10,6 +10,13 @@
 
 #include "calcdata.h"
 
+bool calcdata_virtual_is_overridden(const ecu_core_ctx_t *ctx,
+    ecu_calcdata_type_t type, uint32_t instance, ecu_runtime_param_index_t param);
+
+const ecu_core_runtime_value_ctx_t *calcdata_virtual_publish(ecu_core_ctx_t *ctx,
+    ecu_calcdata_type_t type, uint32_t instance, ecu_runtime_param_index_t param,
+    const ecu_core_runtime_value_ctx_t *value);
+
 void calcdata_virtual_read(ecu_core_ctx_t *ctx);
 void calcdata_virtual_write(ecu_core_ctx_t *ctx);
 

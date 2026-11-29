@@ -6,7 +6,64 @@
  */
 
 #include "calcdata_proc.h"
+#include "calcdata_virtual.h"
 #include "interpolation.h"
+
+static const ecu_calcdata_bank_read_params_t calcdata_output_param_mapping[CALCDATA_OUTPUT_MAX] = {
+    [CALCDATA_OUTPUT_IAT_ALPHA_BLENDING] = ECU_CALCDATA_BANK_READ_PARAM_IAT_ALPHA_BLENDING,
+    [CALCDATA_OUTPUT_IAT_DIRECT_INFLUENCE] = ECU_CALCDATA_BANK_READ_PARAM_IAT_DIRECT_INFLUENCE,
+    [CALCDATA_OUTPUT_VOLUMETRIC_EFFICIENCY] = ECU_CALCDATA_BANK_READ_PARAM_VOLUMETRIC_EFFICIENCY,
+    [CALCDATA_OUTPUT_IGNITION_ADVANCE] = ECU_CALCDATA_BANK_READ_PARAM_IGNITION_ADVANCE,
+    [CALCDATA_OUTPUT_AIR_TO_FUEL_RATIO] = ECU_CALCDATA_BANK_READ_PARAM_AIR_TO_FUEL_RATIO,
+    [CALCDATA_OUTPUT_INJECTION_PHASE] = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_PHASE,
+    [CALCDATA_OUTPUT_STARTUP_IGNITION_ADVANCE] = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_IGNITION_ADVANCE,
+    [CALCDATA_OUTPUT_STARTUP_INJECTION_PHASE] = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_INJECTION_PHASE,
+    [CALCDATA_OUTPUT_STARTUP_POS_INJ_INFLUENCE] = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_POS_INJ_INFLUENCE,
+    [CALCDATA_OUTPUT_STARTUP_LARGE_INJ_CHARGE] = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_LARGE_INJ_CHARGE,
+    [CALCDATA_OUTPUT_STARTUP_SMALL_INJ_CHARGE] = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_SMALL_INJ_CHARGE,
+    [CALCDATA_OUTPUT_STARTUP_RUNUP_INJ_DURATION] = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_RUNUP_INJ_DURATION,
+    [CALCDATA_OUTPUT_STARTUP_RUNUP_IGN_DURATION] = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_RUNUP_IGN_DURATION,
+    [CALCDATA_OUTPUT_STARTUP_RUNUP_IGN_ADVANCE] = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_RUNUP_IGN_ADVANCE,
+    [CALCDATA_OUTPUT_STARTUP_COLD_INJ_CORR] = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_COLD_INJ_CORR,
+    [CALCDATA_OUTPUT_STARTUP_COLD_INJ_TIME] = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_COLD_INJ_TIME,
+    [CALCDATA_OUTPUT_STARTUP_ECON_BYPASS_TIME] = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_ECON_BYPASS_TIME,
+    [CALCDATA_OUTPUT_WARMUP_IDLE_INJ_CORR] = ECU_CALCDATA_BANK_READ_PARAM_WARMUP_IDLE_INJ_CORR,
+    [CALCDATA_OUTPUT_IDLE_RPM_THR_FLAG_L] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_L,
+    [CALCDATA_OUTPUT_IDLE_RPM_THR_FLAG_H] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_H,
+    [CALCDATA_OUTPUT_IDLE_TARGET_RPM] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM,
+    [CALCDATA_OUTPUT_IDLE_TARGET_IGNITION_ADVANCE] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_IGNITION_ADVANCE,
+    [CALCDATA_OUTPUT_IDLE_TARGET_MASS_AIR_FLOW] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_MASS_AIR_FLOW,
+    [CALCDATA_OUTPUT_IDLE_INITIAL_IGNITION_ADVANCE] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_INITIAL_IGNITION_ADVANCE,
+    [CALCDATA_OUTPUT_IDLE_TPS_IGNITION_CTRL] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TPS_IGNITION_CTRL,
+    [CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_RPM_P] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_RPM_P,
+    [CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_RPM_I] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_RPM_I,
+    [CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_RPM_D] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_RPM_D,
+    [CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_MAF_P] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_MAF_P,
+    [CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_MAF_I] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_MAF_I,
+    [CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_MAF_D] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_MAF_D,
+    [CALCDATA_OUTPUT_IDLE_REG_ETC_PID_RPM_P] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_RPM_P,
+    [CALCDATA_OUTPUT_IDLE_REG_ETC_PID_RPM_I] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_RPM_I,
+    [CALCDATA_OUTPUT_IDLE_REG_ETC_PID_RPM_D] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_RPM_D,
+    [CALCDATA_OUTPUT_IDLE_REG_ETC_PID_MAF_P] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_MAF_P,
+    [CALCDATA_OUTPUT_IDLE_REG_ETC_PID_MAF_I] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_MAF_I,
+    [CALCDATA_OUTPUT_IDLE_REG_ETC_PID_MAF_D] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_MAF_D,
+    [CALCDATA_OUTPUT_IDLE_IGN_ADV_PID_RPM_P] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_IGN_ADV_PID_RPM_P,
+    [CALCDATA_OUTPUT_IDLE_IGN_ADV_PID_RPM_I] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_IGN_ADV_PID_RPM_I,
+    [CALCDATA_OUTPUT_IDLE_IGN_ADV_PID_RPM_D] = ECU_CALCDATA_BANK_READ_PARAM_IDLE_IGN_ADV_PID_RPM_D,
+    [CALCDATA_OUTPUT_ETC_STOPPED_POS] = ECU_CALCDATA_BANK_READ_PARAM_ETC_STOPPED_POS,
+    [CALCDATA_OUTPUT_ETC_STARTUP_POS] = ECU_CALCDATA_BANK_READ_PARAM_ETC_STARTUP_POS,
+    [CALCDATA_OUTPUT_ETC_IDLE_TARGET_POS] = ECU_CALCDATA_BANK_READ_PARAM_ETC_IDLE_TARGET_POS,
+    [CALCDATA_OUTPUT_ETC_RUNNING_POS] = ECU_CALCDATA_BANK_READ_PARAM_ETC_RUNNING_POS,
+    [CALCDATA_OUTPUT_ETC_RUNUP_MOVE_TIME] = ECU_CALCDATA_BANK_READ_PARAM_ETC_RUNUP_MOVE_TIME,
+    [CALCDATA_OUTPUT_ETC_APS_IGNITION_CTRL] = ECU_CALCDATA_BANK_READ_PARAM_ETC_APS_IGNITION_CTRL,
+    [CALCDATA_OUTPUT_STEPPER_IDLEVALVE_STARTUP_POS] = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_IDLEVALVE_STARTUP_POS,
+    [CALCDATA_OUTPUT_STEPPER_IDLEVALVE_IDLE_TARGET_POS] = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_IDLEVALVE_IDLE_TARGET_POS,
+    [CALCDATA_OUTPUT_STEPPER_IDLEVALVE_RUNUP_MOVE_TIME] = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_IDLEVALVE_RUNUP_MOVE_TIME,
+    [CALCDATA_OUTPUT_KNOCK_WINDOW_START] = ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_START,
+    [CALCDATA_OUTPUT_KNOCK_WINDOW_END] = ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_END,
+};
+
+_Static_assert(ECU_CALCDATA_BANK_READ_PARAM_MAX <= UINT8_MAX, "CalcData parameter count");
 
 static const unsigned table_pointers[ECU_CONFIG_TABLE_MAX] = {
     [ECU_CONFIG_TABLE_2D_32X32_0]  = OFFSETOF(ecu_config_tables_t, tables_2d_32x32[ECU_CONFIG_TABLE_2D_32X32_0 - ECU_CONFIG_TABLE_2D_32X32_START]),
@@ -491,6 +548,47 @@ INLINE error_t core_calcdata_proc_get_input_ptr(ecu_core_ctx_t *ctx, ecu_bank_t 
   return err;
 }
 
+STATIC_INLINE const ecu_core_runtime_value_ctx_t *calcdata_proc_select_output(const ecu_core_runtime_value_ctx_t *variants, uint32_t count)
+{
+  const ecu_core_runtime_value_ctx_t *value = NULL;
+
+  for(uint32_t v = 0; v < count; v++) {
+    value = &variants[v];
+    BREAK_IF(value->valid);
+  }
+
+  return value;
+}
+
+error_t core_calcdata_proc_get_output_varianted_ptr(ecu_core_ctx_t *ctx, ecu_bank_t bank,
+    ecu_config_calcdata_output_data_index_t output_data_index,
+    ecu_config_calcdata_output_varianted_index_t variant,
+    const ecu_core_runtime_value_ctx_t **value)
+{
+  error_t err = E_OK;
+  ecu_runtime_param_index_t param;
+  const ecu_core_runtime_value_ctx_t *final;
+
+  do {
+    BREAK_IF_ACTION(value == NULL, err = E_PARAM);
+    *value = NULL;
+    BREAK_IF_ACTION(variant >= CALCDATA_OUTPUT_VARIANTED_ITEM_MAX, err = E_PARAM);
+    BREAK_IF_ACTION(output_data_index >= CALCDATA_OUTPUT_MAX, err = E_PARAM);
+    BREAK_IF_ACTION(bank >= ECU_BANK_MAX, err = E_PARAM);
+
+    param = calcdata_output_param_mapping[output_data_index];
+    final = &ctx->runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_BANK][bank].params[ECU_COMMON_READ][param];
+
+    if(final->valid && calcdata_virtual_is_overridden(ctx, ECU_CALCDATA_TYPE_BANK, bank, param)) {
+      *value = final;
+    } else {
+      *value = &ctx->runtime.banked.source.banks[bank].outputs[output_data_index].variants[variant];
+    }
+  } while(0);
+
+  return err;
+}
+
 INLINE error_t core_calcdata_proc_get_output_varianted(ecu_core_ctx_t *ctx, ecu_bank_t bank,
     ecu_config_calcdata_output_data_index_t output_data_index,
     ecu_config_calcdata_output_varianted_index_t variant,
@@ -506,7 +604,8 @@ INLINE error_t core_calcdata_proc_get_output_varianted(ecu_core_ctx_t *ctx, ecu_
     BREAK_IF_ACTION(bank >= ECU_BANK_MAX, err = E_PARAM);
     BREAK_IF_ACTION(value == NULL, err = E_PARAM);
 
-    output_data_value = &ctx->runtime.banked.source.banks[bank].outputs[output_data_index].variants[variant];
+    err = core_calcdata_proc_get_output_varianted_ptr(ctx, bank, output_data_index, variant, &output_data_value);
+    BREAK_IF(err != E_OK);
 
     memcpy(value, output_data_value, sizeof(*value));
 
@@ -520,21 +619,13 @@ INLINE error_t core_calcdata_proc_get_output(ecu_core_ctx_t *ctx, ecu_bank_t ban
     ecu_core_runtime_value_ctx_t *value)
 {
   error_t err = E_OK;
-  uint32_t variants;
-  const ecu_core_runtime_value_ctx_t *output_data_value = NULL;
+  const ecu_core_runtime_value_ctx_t *output_data_value;
 
   do {
-    BREAK_IF_ACTION(output_data_index >= CALCDATA_OUTPUT_MAX, err = E_PARAM);
-    BREAK_IF_ACTION(bank >= ECU_BANK_MAX, err = E_PARAM);
     BREAK_IF_ACTION(value == NULL, err = E_PARAM);
 
-    variants = ctx->calibration->calcdata.output_data.items[output_data_index].variations;
-    for(ecu_config_calcdata_output_varianted_index_t v = 0; v < variants; v++) {
-      output_data_value = &ctx->runtime.banked.source.banks[bank].outputs[output_data_index].variants[v];
-      if(output_data_value->valid) {
-        break;
-      }
-    }
+    err = core_calcdata_proc_get_output_ptr(ctx, bank, output_data_index, &output_data_value);
+    BREAK_IF(err != E_OK);
 
     if(output_data_value != NULL) {
       memcpy(value, output_data_value, sizeof(*value));
@@ -542,7 +633,6 @@ INLINE error_t core_calcdata_proc_get_output(ecu_core_ctx_t *ctx, ecu_bank_t ban
       value->valid = false;
       value->value = ctx->calibration->calcdata.output_data.items[output_data_index].data_failsafe.value;
     }
-
   } while(0);
 
   return err;
@@ -553,24 +643,24 @@ INLINE error_t core_calcdata_proc_get_output_ptr(ecu_core_ctx_t *ctx, ecu_bank_t
     const ecu_core_runtime_value_ctx_t **value)
 {
   error_t err = E_OK;
-  uint32_t variants;
-  const ecu_core_runtime_value_ctx_t *output_data_value = NULL;
+  uint32_t variants, variations;
+  const ecu_core_runtime_value_ctx_t *final;
 
   do {
+    BREAK_IF_ACTION(value == NULL, err = E_PARAM);
+    *value = NULL;
     BREAK_IF_ACTION(output_data_index >= CALCDATA_OUTPUT_MAX, err = E_PARAM);
     BREAK_IF_ACTION(bank >= ECU_BANK_MAX, err = E_PARAM);
-    BREAK_IF_ACTION(value == NULL, err = E_PARAM);
 
-    variants = ctx->calibration->calcdata.output_data.items[output_data_index].variations;
-    for(ecu_config_calcdata_output_varianted_index_t v = 0; v < variants; v++) {
-      output_data_value = &ctx->runtime.banked.source.banks[bank].outputs[output_data_index].variants[v];
-      if(output_data_value->valid) {
-        break;
-      }
+     final = &ctx->runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_BANK][bank].params[ECU_COMMON_READ][calcdata_output_param_mapping[output_data_index]];
+
+    if(final->valid) {
+      *value = final;
+    } else {
+      variations = ctx->calibration->calcdata.output_data.items[output_data_index].variations;
+      variants = MIN(variations, CALCDATA_OUTPUT_VARIANTED_ITEM_MAX);
+      *value = calcdata_proc_select_output(ctx->runtime.banked.source.banks[bank].outputs[output_data_index].variants, variants);
     }
-
-    *value = output_data_value;
-
   } while(0);
 
   return err;
@@ -605,6 +695,13 @@ error_t core_calcdata_proc_calc_output(ecu_core_ctx_t *ctx,
   ecu_core_runtime_value_ctx_t *dests[ECU_BANK_MAX];
   ecu_core_runtime_value_ctx_t output_value[ECU_BANK_MAX];
 
+  const ecu_core_runtime_value_ctx_t *final;
+  const ecu_core_runtime_value_ctx_t *values;
+  const ecu_core_runtime_value_ctx_t *selected;
+  ecu_core_runtime_value_ctx_t failsafe;
+  ecu_runtime_param_index_t param;
+  uint32_t variants, variations;
+
   do {
     BREAK_IF_ACTION(output_data_index >= CALCDATA_OUTPUT_MAX, err = E_PARAM);
 
@@ -612,12 +709,15 @@ error_t core_calcdata_proc_calc_output(ecu_core_ctx_t *ctx,
     output_data_item_base = &ctx->calibration->calcdata.output_data.items[output_data_index];
     for(ecu_config_calcdata_output_varianted_index_t v =
         variant >= CALCDATA_OUTPUT_VARIANTED_ITEM_MAX ? 0 : variant;
-        v < output_data_item_base->variations; v++) {
+        v < output_data_item_base->variations && v < CALCDATA_OUTPUT_VARIANTED_ITEM_MAX; v++) {
 
       for(ecu_bank_t b = 0; b < banks_count; b++) {
         dests[b] = &ctx->runtime.banked.source.banks[b].outputs[output_data_index].variants[v];
       }
 
+      banks_equal = true;
+      output_value[0].value = output_data_item_base->data_failsafe.value;
+      output_value[0].valid = false;
       output_data_item = &output_data_item_base->variants[v];
 
       if(output_data_item->type == CALCDATA_OUTPUT_TYPE_FAILSAFE) {
@@ -649,7 +749,7 @@ error_t core_calcdata_proc_calc_output(ecu_core_ctx_t *ctx,
             if(source_values_x[b]->value.valid) {
               if(!source_interp_x[b]->valid) {
                 source_interp_x[b]->ctx = math_interpolate_input(source_values_x[b]->value.value, source_data_x, source_data_size_x);
-                source_values_x[b]->value.valid = true;
+                source_interp_x[b]->valid = true;
               }
               output_value[b].value = math_interpolate_1d_ex(&source_interp_x[b]->ctx, dest_data, limit);
               output_value[b].valid = true;
@@ -658,7 +758,6 @@ error_t core_calcdata_proc_calc_output(ecu_core_ctx_t *ctx,
               output_value[b].value = output_data_item_base->data_failsafe.value;
               output_value[b].valid = false;
             }
-            *dests[b] = output_value[b];
 
             BREAK_IF(banks_equal);
           }
@@ -717,7 +816,6 @@ error_t core_calcdata_proc_calc_output(ecu_core_ctx_t *ctx,
               output_value[b].value = output_data_item_base->data_failsafe.value;
               output_value[b].valid = false;
             }
-            *dests[b] = output_value[b];
 
             BREAK_IF(banks_equal);
           }
@@ -729,27 +827,35 @@ error_t core_calcdata_proc_calc_output(ecu_core_ctx_t *ctx,
 
       }
 
-      if(banks_equal) {
-        for(ecu_bank_t b = 1; b < banks_count; b++) {
-          if(dests[b]) {
-            *dests[b] = output_value[0];
-          }
-        }
-      }
-
-      if(banks_output != NULL) {
-        if(banks_equal) {
-          for(ecu_bank_t b = 0; b < banks_count; b++) {
-            banks_output[b] = output_value[0];
-          }
-        } else {
-          for(ecu_bank_t b = 0; b < banks_count; b++) {
-            banks_output[b] = output_value[b];
-          }
-        }
+      for(ecu_bank_t b = 0; b < banks_count; b++) {
+        *dests[b] = output_value[banks_equal ? 0 : b];
       }
 
       BREAK_IF(variant < CALCDATA_OUTPUT_VARIANTED_ITEM_MAX);
+    }
+
+    param = calcdata_output_param_mapping[output_data_index];
+    variations = output_data_item_base->variations;
+    variants = MIN(variations, CALCDATA_OUTPUT_VARIANTED_ITEM_MAX);
+
+    failsafe.value = output_data_item_base->data_failsafe.value;
+    failsafe.valid = false;
+
+    for(ecu_bank_t b = 0; b < banks_count; b++) {
+      values = ctx->runtime.banked.source.banks[b].outputs[output_data_index].variants;
+      selected = calcdata_proc_select_output(values, variants);
+      if(selected == NULL || !selected->valid) {
+        selected = &failsafe;
+      }
+
+      final = calcdata_virtual_publish(ctx, ECU_CALCDATA_TYPE_BANK, b, param, selected);
+      if(banks_output != NULL) {
+        if(variant < variants && !calcdata_virtual_is_overridden(ctx, ECU_CALCDATA_TYPE_BANK, b, param)) {
+          banks_output[b] = values[variant];
+        } else {
+          banks_output[b] = *final;
+        }
+      }
     }
   } while(0);
 
