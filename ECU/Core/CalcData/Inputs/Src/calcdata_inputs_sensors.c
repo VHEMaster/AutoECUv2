@@ -6,6 +6,8 @@
  */
 
 #include "calcdata_inputs_sensors.h"
+#include "config_pressure.h"
+#include "config_temperature.h"
 #include "config_global.h"
 
 #include "math_fast.h"
@@ -119,7 +121,7 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_global_ect(ecu_core_ctx_
   for(ecu_config_io_ect_t instance = 0; instance < instances_count; instance++) {
     src = ctx->runtime.banked.raw.global.sensors_ect[instance];
     if(src != NULL) {
-      src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_ECT_READ_PARAM_TEMPERATURE];
+      src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE];
       if(src_read->valid) {
         dest_value.valid = true;
         if(calc_model == CALCDATA_ECT_CALC_MODEL_MAXIMAL) {
@@ -163,7 +165,7 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_global_ops(ecu_core_ctx_
   src = ctx->runtime.banked.raw.global.sensors_ops[instance];
   dest_ptr = &ctx->runtime.banked.source.banks[bank].inputs[dest_index].value;
   if(src != NULL) {
-    src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_OPS_READ_PARAM_PRESSURE];
+    src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_PRESSURE_READ_PARAM_PRESSURE];
     *dest_ptr = *src_read;
   } else {
     memset(dest_ptr, 0, sizeof(*dest_ptr));
@@ -182,7 +184,7 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_global_ots(ecu_core_ctx_
   src = ctx->runtime.banked.raw.global.sensors_ots[instance];
   dest_ptr = &ctx->runtime.banked.source.banks[bank].inputs[dest_index].value;
   if(src != NULL) {
-    src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_OTS_READ_PARAM_TEMPERATURE];
+    src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE];
     *dest_ptr = *src_read;
   } else {
     memset(dest_ptr, 0, sizeof(*dest_ptr));
@@ -289,7 +291,7 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_iat(ecu_core_ctx_
   for(type = 0; type < ECU_CONFIG_IO_IAT_MAX; type++) {
     src = ctx->runtime.banked.raw.banks[bank].sensors_iat[type];
     if(src != NULL) {
-      src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_IAT_READ_PARAM_TEMPERATURE];
+      src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE];
       if(src_read->valid) {
         ctx->runtime.banked.source.banks[bank].data_iat.active_type = type;
       }
@@ -357,7 +359,7 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_map(ecu_core_ctx_
   src = ctx->runtime.banked.raw.banks[bank].sensors_map[instance];
   dest_ptr = &ctx->runtime.banked.source.banks[bank].inputs[dest_index].value;
   if(src != NULL) {
-    src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_MAP_READ_PARAM_PRESSURE];
+    src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_PRESSURE_READ_PARAM_PRESSURE];
     *dest_ptr = *src_read;
   } else {
     memset(dest_ptr, 0, sizeof(*dest_ptr));

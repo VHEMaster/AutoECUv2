@@ -7,109 +7,87 @@
 
 #include "calcdata_sensors.h"
 #include "config_global.h"
+#include "config_pressure.h"
+#include "config_temperature.h"
 
 #define CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx) ((ctx)->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL])
 
 static void calcdata_sensor_read_aps(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
 static void calcdata_sensor_read_ckp(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
 static void calcdata_sensor_read_cmp(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
-static void calcdata_sensor_read_ect(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
+static void calcdata_sensor_read_temperature(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
 static void calcdata_sensor_read_egt(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
-static void calcdata_sensor_read_iat(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
 static void calcdata_sensor_read_maf(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
-static void calcdata_sensor_read_map(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
-static void calcdata_sensor_read_ops(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
-static void calcdata_sensor_read_ots(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
+static void calcdata_sensor_read_pressure(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
 static void calcdata_sensor_read_tps(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
 static void calcdata_sensor_read_vss(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
 
 static void calcdata_sensor_invalidate_aps(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
 static void calcdata_sensor_invalidate_ckp(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
 static void calcdata_sensor_invalidate_cmp(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
-static void calcdata_sensor_invalidate_ect(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
+static void calcdata_sensor_invalidate_temperature(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
 static void calcdata_sensor_invalidate_egt(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
-static void calcdata_sensor_invalidate_iat(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
 static void calcdata_sensor_invalidate_maf(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
-static void calcdata_sensor_invalidate_map(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
-static void calcdata_sensor_invalidate_ops(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
-static void calcdata_sensor_invalidate_ots(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
+static void calcdata_sensor_invalidate_pressure(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
 static void calcdata_sensor_invalidate_tps(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
 static void calcdata_sensor_invalidate_vss(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata);
 
 static const ecu_core_calcdata_sensors_ctx_t ecu_core_calcdata_sensors_ctx = {
     .sensors = {
-        {
+        [ECU_SENSOR_TYPE_CKP] = {
             .max = ECU_SENSOR_CKP_MAX,
             .func_read = calcdata_sensor_read_ckp,
             .func_invalidate = calcdata_sensor_invalidate_ckp,
             .userdata = NULL,
-        }, //ECU_SENSOR_TYPE_CKP
-        {
+        },
+        [ECU_SENSOR_TYPE_CMP] = {
             .max = ECU_SENSOR_CMP_MAX,
             .func_read = calcdata_sensor_read_cmp,
             .func_invalidate = calcdata_sensor_invalidate_cmp,
             .userdata = NULL,
-        }, //ECU_SENSOR_TYPE_CMP
-        {
-            .max = ECU_SENSOR_ECT_MAX,
-            .func_read = calcdata_sensor_read_ect,
-            .func_invalidate = calcdata_sensor_invalidate_ect,
+        },
+        [ECU_SENSOR_TYPE_TEMPERATURE] = {
+            .max = ECU_SENSOR_TEMPERATURE_MAX,
+            .func_read = calcdata_sensor_read_temperature,
+            .func_invalidate = calcdata_sensor_invalidate_temperature,
             .userdata = NULL,
-        }, //ECU_SENSOR_TYPE_ECT
-        {
+        },
+        [ECU_SENSOR_TYPE_EGT] = {
             .max = ECU_SENSOR_EGT_MAX,
             .func_read = calcdata_sensor_read_egt,
             .func_invalidate = calcdata_sensor_invalidate_egt,
             .userdata = NULL,
-        }, //ECU_SENSOR_TYPE_EGT
-        {
-            .max = ECU_SENSOR_IAT_MAX,
-            .func_read = calcdata_sensor_read_iat,
-            .func_invalidate = calcdata_sensor_invalidate_iat,
-            .userdata = NULL,
-        }, //ECU_SENSOR_TYPE_IAT
-        {
+        },
+        [ECU_SENSOR_TYPE_MAF] = {
             .max = ECU_SENSOR_MAF_MAX,
             .func_read = calcdata_sensor_read_maf,
             .func_invalidate = calcdata_sensor_invalidate_maf,
             .userdata = NULL,
-        }, //ECU_SENSOR_TYPE_MAF
-        {
-            .max = ECU_SENSOR_MAP_MAX,
-            .func_read = calcdata_sensor_read_map,
-            .func_invalidate = calcdata_sensor_invalidate_map,
+        },
+        [ECU_SENSOR_TYPE_PRESSURE] = {
+            .max = ECU_SENSOR_PRESSURE_MAX,
+            .func_read = calcdata_sensor_read_pressure,
+            .func_invalidate = calcdata_sensor_invalidate_pressure,
             .userdata = NULL,
-        }, //ECU_SENSOR_TYPE_MAP
-        {
+        },
+        [ECU_SENSOR_TYPE_TPS] = {
             .max = ECU_SENSOR_TPS_MAX,
             .func_read = calcdata_sensor_read_tps,
             .func_invalidate = calcdata_sensor_invalidate_tps,
             .userdata = NULL,
-        }, //ECU_SENSOR_TYPE_TPS
-        {
+        },
+        [ECU_SENSOR_TYPE_VSS] = {
             .max = ECU_SENSOR_VSS_MAX,
             .func_read = calcdata_sensor_read_vss,
             .func_invalidate = calcdata_sensor_invalidate_vss,
             .userdata = NULL,
-        }, //ECU_SENSOR_TYPE_VSS
-        {
+        },
+        [ECU_SENSOR_TYPE_APS] = {
             .max = ECU_SENSOR_APS_MAX,
             .func_read = calcdata_sensor_read_aps,
             .func_invalidate = calcdata_sensor_invalidate_aps,
             .userdata = NULL,
-        }, //ECU_SENSOR_TYPE_APS
-        {
-            .max = ECU_SENSOR_OTS_MAX,
-            .func_read = calcdata_sensor_read_ots,
-            .func_invalidate = calcdata_sensor_invalidate_ots,
-            .userdata = NULL,
-        }, //ECU_SENSOR_TYPE_OTS
-        {
-            .max = ECU_SENSOR_OPS_MAX,
-            .func_read = calcdata_sensor_read_ops,
-            .func_invalidate = calcdata_sensor_invalidate_ops,
-            .userdata = NULL,
-        }, //ECU_SENSOR_TYPE_OPS
+        },
     },
 };
 
@@ -231,28 +209,28 @@ static void calcdata_sensor_read_cmp(ecu_core_ctx_t *ctx, ecu_sensor_instance_t 
   }
 }
 
-static void calcdata_sensor_read_ect(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
+static void calcdata_sensor_read_temperature(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
 {
   error_t err;
-  ect_data_t data;
-  ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).sensors[ECU_SENSOR_TYPE_ECT][instance].params[ECU_COMMON_READ];
-  ecu_runtime_param_index_t param_index = ECU_SENSOR_ECT_READ_PARAM_TEMPERATURE;
+  temperature_data_t data;
+  ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).sensors[ECU_SENSOR_TYPE_TEMPERATURE][instance].params[ECU_COMMON_READ];
+  ecu_runtime_param_index_t param_index = ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE;
 
-  err = ecu_sensors_ect_get_value(instance, &data);
+  err = ecu_sensors_temperature_get_value(instance, &data);
   if(err == E_OK) {
-    param_index = ECU_SENSOR_ECT_READ_PARAM_TEMPERATURE;
+    param_index = ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE;
     params_rd_ctx[param_index].value = data.temperature;
     params_rd_ctx[param_index].valid = true;
 
-    param_index = ECU_SENSOR_ECT_READ_PARAM_INPUT_VALUE;
+    param_index = ECU_SENSOR_TEMPERATURE_READ_PARAM_INPUT_VALUE;
     params_rd_ctx[param_index].value = data.input_value;
     params_rd_ctx[param_index].valid = true;
 
-    param_index = ECU_SENSOR_ECT_READ_PARAM_TRUSTED;
+    param_index = ECU_SENSOR_TEMPERATURE_READ_PARAM_TRUSTED;
     params_rd_ctx[param_index].value = data.valid ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
     params_rd_ctx[param_index].valid = true;
   } else {
-    for(param_index = 0; param_index < ECU_SENSOR_ECT_READ_PARAM_MAX; param_index++) {
+    for(param_index = 0; param_index < ECU_SENSOR_TEMPERATURE_READ_PARAM_MAX; param_index++) {
       params_rd_ctx[param_index].valid = false;
     }
   }
@@ -285,33 +263,6 @@ static void calcdata_sensor_read_egt(ecu_core_ctx_t *ctx, ecu_sensor_instance_t 
   }
 }
 
-static void calcdata_sensor_read_iat(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
-{
-  error_t err;
-  iat_data_t data;
-  ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).sensors[ECU_SENSOR_TYPE_IAT][instance].params[ECU_COMMON_READ];
-  ecu_runtime_param_index_t param_index;
-
-  err = ecu_sensors_iat_get_value(instance, &data);
-  if(err == E_OK) {
-    param_index = ECU_SENSOR_IAT_READ_PARAM_TEMPERATURE;
-    params_rd_ctx[param_index].value = data.temperature;
-    params_rd_ctx[param_index].valid = true;
-
-    param_index = ECU_SENSOR_IAT_READ_PARAM_INPUT_VALUE;
-    params_rd_ctx[param_index].value = data.input_value;
-    params_rd_ctx[param_index].valid = true;
-
-    param_index = ECU_SENSOR_IAT_READ_PARAM_TRUSTED;
-    params_rd_ctx[param_index].value = data.valid ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
-    params_rd_ctx[param_index].valid = true;
-  } else {
-    for(param_index = 0; param_index < ECU_SENSOR_IAT_READ_PARAM_MAX; param_index++) {
-      params_rd_ctx[param_index].valid = false;
-    }
-  }
-}
-
 static void calcdata_sensor_read_maf(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
 {
   error_t err;
@@ -339,82 +290,28 @@ static void calcdata_sensor_read_maf(ecu_core_ctx_t *ctx, ecu_sensor_instance_t 
   }
 }
 
-static void calcdata_sensor_read_map(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
+static void calcdata_sensor_read_pressure(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
 {
   error_t err;
-  map_data_t data;
-  ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).sensors[ECU_SENSOR_TYPE_MAP][instance].params[ECU_COMMON_READ];
+  pressure_data_t data;
+  ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).sensors[ECU_SENSOR_TYPE_PRESSURE][instance].params[ECU_COMMON_READ];
   ecu_runtime_param_index_t param_index;
 
-  err = ecu_sensors_map_get_value(instance, &data);
+  err = ecu_sensors_pressure_get_value(instance, &data);
   if(err == E_OK) {
-    param_index = ECU_SENSOR_MAP_READ_PARAM_PRESSURE;
+    param_index = ECU_SENSOR_PRESSURE_READ_PARAM_PRESSURE;
     params_rd_ctx[param_index].value = data.pressure;
     params_rd_ctx[param_index].valid = true;
 
-    param_index = ECU_SENSOR_MAP_READ_PARAM_INPUT_VALUE;
+    param_index = ECU_SENSOR_PRESSURE_READ_PARAM_INPUT_VALUE;
     params_rd_ctx[param_index].value = data.input_value;
     params_rd_ctx[param_index].valid = true;
 
-    param_index = ECU_SENSOR_MAP_READ_PARAM_TRUSTED;
+    param_index = ECU_SENSOR_PRESSURE_READ_PARAM_TRUSTED;
     params_rd_ctx[param_index].value = data.valid ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
     params_rd_ctx[param_index].valid = true;
   } else {
-    for(param_index = 0; param_index < ECU_SENSOR_MAP_READ_PARAM_MAX; param_index++) {
-      params_rd_ctx[param_index].valid = false;
-    }
-  }
-}
-
-static void calcdata_sensor_read_ops(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
-{
-  error_t err;
-  ops_data_t data;
-  ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).sensors[ECU_SENSOR_TYPE_OPS][instance].params[ECU_COMMON_READ];
-  ecu_runtime_param_index_t param_index;
-
-  err = ecu_sensors_ops_get_value(instance, &data);
-  if(err == E_OK) {
-    param_index = ECU_SENSOR_OPS_READ_PARAM_PRESSURE;
-    params_rd_ctx[param_index].value = data.pressure;
-    params_rd_ctx[param_index].valid = true;
-
-    param_index = ECU_SENSOR_OPS_READ_PARAM_INPUT_VALUE;
-    params_rd_ctx[param_index].value = data.input_value;
-    params_rd_ctx[param_index].valid = true;
-
-    param_index = ECU_SENSOR_OPS_READ_PARAM_TRUSTED;
-    params_rd_ctx[param_index].value = data.valid ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
-    params_rd_ctx[param_index].valid = true;
-  } else {
-    for(param_index = 0; param_index < ECU_SENSOR_OPS_READ_PARAM_MAX; param_index++) {
-      params_rd_ctx[param_index].valid = false;
-    }
-  }
-}
-
-static void calcdata_sensor_read_ots(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
-{
-  error_t err;
-  ots_data_t data;
-  ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).sensors[ECU_SENSOR_TYPE_OTS][instance].params[ECU_COMMON_READ];
-  ecu_runtime_param_index_t param_index;
-
-  err = ecu_sensors_ots_get_value(instance, &data);
-  if(err == E_OK) {
-    param_index = ECU_SENSOR_OTS_READ_PARAM_TEMPERATURE;
-    params_rd_ctx[param_index].value = data.temperature;
-    params_rd_ctx[param_index].valid = true;
-
-    param_index = ECU_SENSOR_OTS_READ_PARAM_INPUT_VALUE;
-    params_rd_ctx[param_index].value = data.input_value;
-    params_rd_ctx[param_index].valid = true;
-
-    param_index = ECU_SENSOR_OTS_READ_PARAM_TRUSTED;
-    params_rd_ctx[param_index].value = data.valid ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
-    params_rd_ctx[param_index].valid = true;
-  } else {
-    for(param_index = 0; param_index < ECU_SENSOR_OTS_READ_PARAM_MAX; param_index++) {
+    for(param_index = 0; param_index < ECU_SENSOR_PRESSURE_READ_PARAM_MAX; param_index++) {
       params_rd_ctx[param_index].valid = false;
     }
   }
@@ -518,11 +415,11 @@ static void calcdata_sensor_invalidate_cmp(ecu_core_ctx_t *ctx, ecu_sensor_insta
   }
 }
 
-static void calcdata_sensor_invalidate_ect(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
+static void calcdata_sensor_invalidate_temperature(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
 {
-  ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).sensors[ECU_SENSOR_TYPE_ECT][instance].params[ECU_COMMON_READ];
+  ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).sensors[ECU_SENSOR_TYPE_TEMPERATURE][instance].params[ECU_COMMON_READ];
 
-  for(ecu_runtime_param_index_t param_index = 0; param_index < ECU_SENSOR_ECT_READ_PARAM_MAX; param_index++) {
+  for(ecu_runtime_param_index_t param_index = 0; param_index < ECU_SENSOR_TEMPERATURE_READ_PARAM_MAX; param_index++) {
     params_rd_ctx[param_index].valid = false;
   }
 }
@@ -536,15 +433,6 @@ static void calcdata_sensor_invalidate_egt(ecu_core_ctx_t *ctx, ecu_sensor_insta
   }
 }
 
-static void calcdata_sensor_invalidate_iat(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
-{
-  ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).sensors[ECU_SENSOR_TYPE_IAT][instance].params[ECU_COMMON_READ];
-
-  for(ecu_runtime_param_index_t param_index = 0; param_index < ECU_SENSOR_IAT_READ_PARAM_MAX; param_index++) {
-    params_rd_ctx[param_index].valid = false;
-  }
-}
-
 static void calcdata_sensor_invalidate_maf(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
 {
   ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).sensors[ECU_SENSOR_TYPE_MAF][instance].params[ECU_COMMON_READ];
@@ -554,29 +442,11 @@ static void calcdata_sensor_invalidate_maf(ecu_core_ctx_t *ctx, ecu_sensor_insta
   }
 }
 
-static void calcdata_sensor_invalidate_map(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
+static void calcdata_sensor_invalidate_pressure(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
 {
-  ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).sensors[ECU_SENSOR_TYPE_MAP][instance].params[ECU_COMMON_READ];
+  ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).sensors[ECU_SENSOR_TYPE_PRESSURE][instance].params[ECU_COMMON_READ];
 
-  for(ecu_runtime_param_index_t param_index = 0; param_index < ECU_SENSOR_MAP_READ_PARAM_MAX; param_index++) {
-    params_rd_ctx[param_index].valid = false;
-  }
-}
-
-static void calcdata_sensor_invalidate_ops(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
-{
-  ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).sensors[ECU_SENSOR_TYPE_OPS][instance].params[ECU_COMMON_READ];
-
-  for(ecu_runtime_param_index_t param_index = 0; param_index < ECU_SENSOR_OPS_READ_PARAM_MAX; param_index++) {
-    params_rd_ctx[param_index].valid = false;
-  }
-}
-
-static void calcdata_sensor_invalidate_ots(ecu_core_ctx_t *ctx, ecu_sensor_instance_t instance, void *userdata)
-{
-  ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).sensors[ECU_SENSOR_TYPE_OTS][instance].params[ECU_COMMON_READ];
-
-  for(ecu_runtime_param_index_t param_index = 0; param_index < ECU_SENSOR_OTS_READ_PARAM_MAX; param_index++) {
+  for(ecu_runtime_param_index_t param_index = 0; param_index < ECU_SENSOR_PRESSURE_READ_PARAM_MAX; param_index++) {
     params_rd_ctx[param_index].valid = false;
   }
 }

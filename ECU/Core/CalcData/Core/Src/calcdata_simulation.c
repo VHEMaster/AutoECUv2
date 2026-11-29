@@ -6,6 +6,8 @@
  */
 
 #include "calcdata_simulation.h"
+#include "config_pressure.h"
+#include "config_temperature.h"
 #include "config_global.h"
 
 volatile bool calcdata_simulation_apply = true;
@@ -16,19 +18,19 @@ void core_calcdata_simulation(ecu_core_ctx_t *ctx)
   ecu_core_runtime_value_ctx_t *value;
 
   if(calcdata_simulation_apply) {
-    value = &params->sensors[ECU_SENSOR_TYPE_IAT][ECU_SENSOR_IAT_1].params[ECU_COMMON_READ][ECU_SENSOR_IAT_READ_PARAM_TEMPERATURE];
+    value = &params->sensors[ECU_SENSOR_TYPE_TEMPERATURE][ECU_SENSOR_TEMPERATURE_3].params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE];
     value->value = 35.0f; value->valid = true;
 
-    value = &params->sensors[ECU_SENSOR_TYPE_IAT][ECU_SENSOR_IAT_2].params[ECU_COMMON_READ][ECU_SENSOR_IAT_READ_PARAM_TEMPERATURE];
+    value = &params->sensors[ECU_SENSOR_TYPE_TEMPERATURE][ECU_SENSOR_TEMPERATURE_4].params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE];
     value->value = 36.0f; value->valid = true;
 
-    value = &params->sensors[ECU_SENSOR_TYPE_ECT][ECU_SENSOR_ECT_1].params[ECU_COMMON_READ][ECU_SENSOR_ECT_READ_PARAM_TEMPERATURE];
+    value = &params->sensors[ECU_SENSOR_TYPE_TEMPERATURE][ECU_SENSOR_TEMPERATURE_1].params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE];
     value->value = 15.0f; value->valid = true;
 
     value = &params->sensors[ECU_SENSOR_TYPE_MAF][ECU_SENSOR_MAF_1].params[ECU_COMMON_READ][ECU_SENSOR_MAF_READ_PARAM_MASSAIRFLOW];
     value->value = 250.0f; value->valid = true;
 
-    value = &params->sensors[ECU_SENSOR_TYPE_MAP][ECU_SENSOR_MAP_1].params[ECU_COMMON_READ][ECU_SENSOR_MAP_READ_PARAM_PRESSURE];
+    value = &params->sensors[ECU_SENSOR_TYPE_PRESSURE][ECU_SENSOR_PRESSURE_1].params[ECU_COMMON_READ][ECU_SENSOR_PRESSURE_READ_PARAM_PRESSURE];
     value->value = 0.880f; value->valid = true;
 
     value = &params->sensors[ECU_SENSOR_TYPE_TPS][ECU_SENSOR_TPS_1].params[ECU_COMMON_READ][ECU_SENSOR_TPS_READ_PARAM_THROTTLE_POSITION];
