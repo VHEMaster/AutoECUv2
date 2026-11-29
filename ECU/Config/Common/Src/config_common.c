@@ -52,6 +52,67 @@
 
 static error_t ecu_config_common_entity(ecu_core_ctx_t *ctx, ecu_config_common_entity_t entity);
 
+static error_t ecu_calcdata_get_type_max(ecu_config_common_entity_type_t *type_max)
+{
+  *type_max = ECU_CALCDATA_TYPE_MAX;
+  return E_OK;
+}
+
+static error_t ecu_calcdata_get_instance_max(ecu_config_common_entity_type_t type, ecu_config_common_entity_instance_t *instance_max)
+{
+  switch(type) {
+    case ECU_CALCDATA_TYPE_GLOBAL:
+      *instance_max = 1;
+      break;
+    case ECU_CALCDATA_TYPE_BANK:
+      *instance_max = ECU_BANK_MAX;
+      break;
+    case ECU_CALCDATA_TYPE_CYLINDER:
+      *instance_max = ECU_CYLINDER_MAX;
+      break;
+    default:
+      return E_PARAM;
+  }
+  return E_OK;
+}
+
+static error_t ecu_calcdata_get_type_parameters_count_read(ecu_config_common_entity_type_t type, ecu_runtime_param_index_t *count)
+{
+  switch(type) {
+    case ECU_CALCDATA_TYPE_GLOBAL:
+      *count = ECU_CALCDATA_GLOBAL_READ_PARAM_MAX;
+      break;
+    case ECU_CALCDATA_TYPE_BANK:
+      *count = ECU_CALCDATA_BANK_READ_PARAM_MAX;
+      break;
+    case ECU_CALCDATA_TYPE_CYLINDER:
+      *count = 0;
+      break;
+    default:
+      return E_PARAM;
+  }
+  return E_OK;
+}
+
+static error_t ecu_calcdata_get_type_parameters_count_write(ecu_config_common_entity_type_t type, ecu_runtime_param_index_t *count)
+{
+  switch(type) {
+    case ECU_CALCDATA_TYPE_GLOBAL:
+      *count = ECU_CALCDATA_GLOBAL_WRITE_PARAM_MAX;
+      break;
+    case ECU_CALCDATA_TYPE_BANK:
+      *count = ECU_CALCDATA_BANK_WRITE_PARAM_MAX;
+      break;
+    case ECU_CALCDATA_TYPE_CYLINDER:
+      *count = 0;
+      break;
+    default:
+      return E_PARAM;
+  }
+
+  return E_OK;
+}
+
 typedef struct ecu_config_common_ctx_tag ecu_config_common_ctx_t;
 
 typedef error_t (*ecu_entity_get_type_max_func_t)(ecu_config_common_entity_type_t *type_max);
@@ -174,6 +235,15 @@ static const ecu_config_common_config_t ecu_config_common_config = {
                 [ECU_COMMON_WRITE] = ecu_timings_get_type_parameters_count_write,
             },
         },
+        [ECU_COMMON_ENTITY_CALCDATA] = {
+            .instance_limit = ECU_ENTITY_INSTANCE_MAX,
+            .get_type_max_func = ecu_calcdata_get_type_max,
+            .get_instance_max_func = ecu_calcdata_get_instance_max,
+            .get_type_params_count_read_write_funcs = {
+                [ECU_COMMON_READ] = ecu_calcdata_get_type_parameters_count_read,
+                [ECU_COMMON_WRITE] = ecu_calcdata_get_type_parameters_count_write,
+            },
+        },
     },
 #endif /* CORE_CM7 */
 };
@@ -205,11 +275,13 @@ error_t ecu_config_common_init(ecu_core_ctx_t *ctx)
         ecu_config_common_ctx.core_runtime_destinations[v][ECU_COMMON_ENTITY_SENSOR] = (ecu_core_runtime_global_instance_parameters_ctx_t *)ctx->runtime.global.parameters_virtual[v].sensors;
         ecu_config_common_ctx.core_runtime_destinations[v][ECU_COMMON_ENTITY_MODULE] = (ecu_core_runtime_global_instance_parameters_ctx_t *)ctx->runtime.global.parameters_virtual[v].modules;
         ecu_config_common_ctx.core_runtime_destinations[v][ECU_COMMON_ENTITY_TIMING] = (ecu_core_runtime_global_instance_parameters_ctx_t *)ctx->runtime.global.parameters_virtual[v].timings;
+        ecu_config_common_ctx.core_runtime_destinations[v][ECU_COMMON_ENTITY_CALCDATA] = (ecu_core_runtime_global_instance_parameters_ctx_t *)ctx->runtime.global.parameters_virtual[v].calcdata;
       } else {
         ecu_config_common_ctx.core_runtime_destinations[v][ECU_COMMON_ENTITY_DEVICE] = (ecu_core_runtime_global_instance_parameters_ctx_t *)ctx->runtime.global.parameters.devices;
         ecu_config_common_ctx.core_runtime_destinations[v][ECU_COMMON_ENTITY_SENSOR] = (ecu_core_runtime_global_instance_parameters_ctx_t *)ctx->runtime.global.parameters.sensors;
         ecu_config_common_ctx.core_runtime_destinations[v][ECU_COMMON_ENTITY_MODULE] = (ecu_core_runtime_global_instance_parameters_ctx_t *)ctx->runtime.global.parameters.modules;
         ecu_config_common_ctx.core_runtime_destinations[v][ECU_COMMON_ENTITY_TIMING] = (ecu_core_runtime_global_instance_parameters_ctx_t *)ctx->runtime.global.parameters.timings;
+        ecu_config_common_ctx.core_runtime_destinations[v][ECU_COMMON_ENTITY_CALCDATA] = (ecu_core_runtime_global_instance_parameters_ctx_t *)ctx->runtime.global.parameters.calcdata;
       }
     }
 

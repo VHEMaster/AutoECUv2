@@ -195,7 +195,8 @@ typedef enum {
     (ECU_DEVICES_PARAMETERS_MAX)  + \
     (ECU_SENSORS_PARAMETERS_MAX)  + \
     (ECU_MODULES_PARAMETERS_MAX)  + \
-    (ECU_TIMINGS_PARAMETERS_MAX) )
+    (ECU_TIMINGS_PARAMETERS_MAX)  + \
+    (ECU_CALCDATA_PARAMETERS_MAX))
 
 typedef error_t (*ecu_config_translate_prev_to_this_func_t)(const void *src, void *dest, uint32_t dest_bytes);
 typedef error_t (*ecu_config_get_default_cfg_func_t)(ecu_index_type_t index, void *config);
