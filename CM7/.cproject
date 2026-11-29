@@ -55,8 +55,6 @@
 									<listOptionValue builtIn="false" value="../../Multicore/Ipc/IpcTransfer/Inc"/>
 									<listOptionValue builtIn="false" value="../../Multicore/Ipc/IpcSharedMemory/Inc"/>
 									<listOptionValue builtIn="false" value="../../Common/Inc"/>
-									<listOptionValue builtIn="false" value="../../ECU/Sensors/OTS/Inc"/>
-									<listOptionValue builtIn="false" value="../../ECU/Sensors/OPS/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/IgnPower/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/Indication/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/WGCV/Inc"/>
@@ -72,15 +70,12 @@
 									<listOptionValue builtIn="false" value="../../ECU/Communication/KWP/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Communication/LwIPDrv/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/TPS/Inc"/>
-									<listOptionValue builtIn="false" value="../../ECU/Sensors/MAP/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/Temperature/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/Pressure/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/MAF/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/VSS/Inc"/>
-									<listOptionValue builtIn="false" value="../../ECU/Sensors/IAT/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/EGT/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/APS/Inc"/>
-									<listOptionValue builtIn="false" value="../../ECU/Sensors/ECT/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/CMP/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/CKP/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Drivers/Can/Inc"/>
@@ -176,7 +171,7 @@
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Common"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
-						<entry excluding="Drivers/Usb|Drivers/Rs422|MiddleLayer/Src/middlelayer_comm.c|Drivers/Can|Communication|Sensors/ECT|Sensors/IAT|Sensors/MAP|Sensors/OPS|Sensors/OTS|Config/Sensors/Src/config_ect.c|Config/Sensors/Src/config_iat.c|Config/Sensors/Src/config_map.c|Config/Sensors/Src/config_ops.c|Config/Sensors/Src/config_ots.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="ECU"/>
+						<entry excluding="Drivers/Usb|Drivers/Rs422|MiddleLayer/Src/middlelayer_comm.c|Drivers/Can|Communication" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="ECU"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Math"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Multicore"/>
 					</sourceEntries>
@@ -234,8 +229,6 @@
 									<listOptionValue builtIn="false" value="../../Multicore/Ipc/IpcTransfer/Inc"/>
 									<listOptionValue builtIn="false" value="../../Multicore/Ipc/IpcSharedMemory/Inc"/>
 									<listOptionValue builtIn="false" value="../../Common/Inc"/>
-									<listOptionValue builtIn="false" value="../../ECU/Sensors/OTS/Inc"/>
-									<listOptionValue builtIn="false" value="../../ECU/Sensors/OPS/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/IgnPower/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/Indication/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/WGCV/Inc"/>
@@ -251,15 +244,12 @@
 									<listOptionValue builtIn="false" value="../../ECU/Communication/KWP/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Communication/LwIPDrv/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/TPS/Inc"/>
-									<listOptionValue builtIn="false" value="../../ECU/Sensors/MAP/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/Temperature/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/Pressure/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/MAF/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/VSS/Inc"/>
-									<listOptionValue builtIn="false" value="../../ECU/Sensors/IAT/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/EGT/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/APS/Inc"/>
-									<listOptionValue builtIn="false" value="../../ECU/Sensors/ECT/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/CMP/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Sensors/CKP/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Drivers/Can/Inc"/>
@@ -355,7 +345,7 @@
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Common"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
-						<entry excluding="Drivers/Usb|Drivers/Rs422|MiddleLayer/Src/middlelayer_comm.c|Drivers/Can|Communication|Sensors/ECT|Sensors/IAT|Sensors/MAP|Sensors/OPS|Sensors/OTS|Config/Sensors/Src/config_ect.c|Config/Sensors/Src/config_iat.c|Config/Sensors/Src/config_map.c|Config/Sensors/Src/config_ops.c|Config/Sensors/Src/config_ots.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="ECU"/>
+						<entry excluding="Drivers/Usb|Drivers/Rs422|MiddleLayer/Src/middlelayer_comm.c|Drivers/Can|Communication" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="ECU"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Math"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Multicore"/>
 					</sourceEntries>
