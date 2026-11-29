@@ -33,6 +33,7 @@ extern "C" {
 #define USBD_WINUSB_REQUEST_CONNECTION                 0x33U
 #define USBD_WINUSB_RELEASE_CONNECTION                 0x34U
 
+uint8_t USBD_WINUSB_Control(USBD_HandleTypeDef *pdev, USBD_SetupReqTypedef *req);
 void USBD_WINUSB_SetMode(uint8_t vcp_enabled, uint8_t winusb_enabled);
 uint8_t *USBD_WINUSB_BOS(USBD_SpeedTypeDef speed, uint16_t *length);
 void USBD_WINUSB_SetLinkStatus(uint8_t owner, uint8_t link_up, uint8_t configured);

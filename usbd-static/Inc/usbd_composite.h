@@ -17,6 +17,7 @@ extern "C" {
 /* Includes ------------------------------------------------------------------*/
 #include "usbd_core.h"
 #include "usbd_cdc.h"
+#include "usbd_winusb.h"
 
 /** @addtogroup STM32_USB_DEVICE_LIBRARY
   * @{
@@ -45,7 +46,7 @@ extern USBD_ClassTypeDef USBD_COMPOSITE;
 uint8_t USBD_COMPOSITE_GetEndpointCount(void);
 
 USBD_StatusTypeDef USBD_COMPOSITE_Configure(uint8_t vcp_enabled, uint8_t winusb_enabled);
-USBD_StatusTypeDef USBD_COMPOSITE_Register(USBD_HandleTypeDef *pdev, USBD_CDC_ItfTypeDef *cdc);
+USBD_StatusTypeDef USBD_COMPOSITE_Register(USBD_HandleTypeDef *pdev, USBD_CDC_ItfTypeDef *cdc, USBD_WINUSB_ItfTypeDef *winusb);
 
 /**
   * @}

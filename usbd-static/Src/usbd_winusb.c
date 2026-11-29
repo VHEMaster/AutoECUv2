@@ -49,6 +49,14 @@ USBD_ClassTypeDef USBD_WINUSB =
   .GetFSConfigDescriptor = USBD_WINUSB_GetFSCfgDesc,
 };
 
+/* The runtime composite wrapper shares classId 0 with CDC.
+ * Keep WinUSB interface data separate from the CDC pUserData/pClassData slots.
+ * This driver supports the single USB device instance used by the wrapper.
+ */
+static USBD_HandleTypeDef *WinUSBDevice;
+static USBD_WINUSB_ItfTypeDef *WinUSBInterface;
+static USBD_WINUSB_HandleTypeDef WinUSBHandle;
+
 /* USB WinUSB device Configuration Descriptor */
 __ALIGN_BEGIN static uint8_t USBD_WINUSB_CfgDesc[USB_WINUSB_CONFIG_DESC_SIZ] __ALIGN_END =
 {
@@ -109,6 +117,13 @@ static uint8_t *USBD_WINUSB_GetFSCfgDesc(uint16_t *length)
 static uint8_t USBD_WINUSB_Init(USBD_HandleTypeDef *pdev, uint8_t cfgidx)
 {
   (void)cfgidx;
+
+  if (pdev != WinUSBDevice || WinUSBInterface == NULL)
+  {
+    return USBD_FAIL;
+  }
+  memset(&WinUSBHandle, 0, sizeof(WinUSBHandle));
+
   if (USBD_LL_OpenEP(pdev, WINUSB_OUT_EP, USBD_EP_TYPE_BULK, WINUSB_DATA_FS_MAX_PACKET_SIZE) != USBD_OK)
   {
     return USBD_FAIL;
@@ -120,7 +135,11 @@ static uint8_t USBD_WINUSB_Init(USBD_HandleTypeDef *pdev, uint8_t cfgidx)
   }
   pdev->ep_out[1].is_used = 1U;
   pdev->ep_in[1].is_used = 1U;
-  USBD_WINUSB_Opened(pdev);
+  if (WinUSBInterface->Init() != 0)
+  {
+    (void)USBD_WINUSB_DeInit(pdev, cfgidx);
+    return USBD_FAIL;
+  }
   return USBD_OK;
 }
 
@@ -140,7 +159,11 @@ static uint8_t USBD_WINUSB_DeInit(USBD_HandleTypeDef *pdev, uint8_t cfgidx)
   }
   pdev->ep_out[1].is_used = 0U;
   pdev->ep_in[1].is_used = 0U;
-  USBD_WINUSB_Closed(pdev);
+  if (pdev == WinUSBDevice && WinUSBInterface != NULL)
+  {
+    (void)WinUSBInterface->DeInit();
+  }
+  memset(&WinUSBHandle, 0, sizeof(WinUSBHandle));
   return USBD_OK;
 }
 
@@ -152,7 +175,7 @@ static uint8_t USBD_WINUSB_Setup(USBD_HandleTypeDef *pdev, USBD_SetupReqTypedef 
   static uint8_t zero[2];
   if ((req->bmRequest & USB_REQ_TYPE_MASK) == USB_REQ_TYPE_VENDOR)
   {
-    if (USBD_WINUSB_Request(pdev, req) == USBD_OK)
+    if (pdev == WinUSBDevice && WinUSBInterface != NULL && WinUSBInterface->Control(pdev, req) == USBD_OK)
     {
       return USBD_OK;
     }
@@ -195,7 +218,11 @@ static uint8_t USBD_WINUSB_DataIn(USBD_HandleTypeDef *pdev, uint8_t epnum)
   {
     return USBD_FAIL;
   }
-  USBD_WINUSB_Transmitted(pdev);
+  if (pdev != WinUSBDevice || WinUSBInterface == NULL)
+  {
+    return USBD_FAIL;
+  }
+  (void)WinUSBInterface->TransmitCplt(WinUSBHandle.TxBuffer, &WinUSBHandle.TxLength, epnum);
   return USBD_OK;
 }
 
@@ -208,75 +235,83 @@ static uint8_t USBD_WINUSB_DataOut(USBD_HandleTypeDef *pdev, uint8_t epnum)
   {
     return USBD_FAIL;
   }
-  USBD_WINUSB_Received(pdev, USBD_LL_GetRxDataSize(pdev, epnum));
+  if (pdev != WinUSBDevice || WinUSBInterface == NULL)
+  {
+    return USBD_FAIL;
+  }
+  WinUSBHandle.RxLength = USBD_LL_GetRxDataSize(pdev, epnum);
+  (void)WinUSBInterface->Receive(WinUSBHandle.RxBuffer, &WinUSBHandle.RxLength);
   return USBD_OK;
 }
 
 
 
 /**
-  * @brief  Prepare the OUT endpoint to receive a packet.
+  * @brief  Register application interface callbacks before USB enumeration.
   */
-USBD_StatusTypeDef USBD_WINUSB_ReceivePacket(USBD_HandleTypeDef *pdev, uint8_t *data, uint16_t len)
+uint8_t USBD_WINUSB_RegisterInterface(USBD_HandleTypeDef *pdev, USBD_WINUSB_ItfTypeDef *fops)
 {
-  if (pdev->dev_state != USBD_STATE_CONFIGURED || !pdev->ep_out[1].is_used ||
-      data == NULL || len != WINUSB_DATA_FS_MAX_PACKET_SIZE)
+  if (pdev == NULL || fops == NULL || fops->Init == NULL || fops->DeInit == NULL ||
+      fops->Control == NULL || fops->Receive == NULL || fops->TransmitCplt == NULL)
   {
     return USBD_FAIL;
   }
-  return USBD_LL_PrepareReceive(pdev, WINUSB_OUT_EP, data, len);
+  WinUSBDevice = pdev;
+  WinUSBInterface = fops;
+  return USBD_OK;
+}
+
+/**
+  * @brief  Set the application receive buffer.
+  */
+uint8_t USBD_WINUSB_SetRxBuffer(USBD_HandleTypeDef *pdev, uint8_t *pbuff)
+{
+  if (pdev != WinUSBDevice || pbuff == NULL)
+  {
+    return USBD_FAIL;
+  }
+  WinUSBHandle.RxBuffer = pbuff;
+  return USBD_OK;
+}
+
+/**
+  * @brief  Set the application transmit buffer and length.
+  */
+uint8_t USBD_WINUSB_SetTxBuffer(USBD_HandleTypeDef *pdev, uint8_t *pbuff, uint32_t length)
+{
+  if (pdev != WinUSBDevice || (length != 0U && pbuff == NULL) || length > UINT16_MAX)
+  {
+    return USBD_FAIL;
+  }
+  WinUSBHandle.TxBuffer = pbuff;
+  WinUSBHandle.TxLength = length;
+  return USBD_OK;
+}
+
+/**
+  * @brief  Prepare the OUT endpoint to receive a packet.
+  */
+uint8_t USBD_WINUSB_ReceivePacket(USBD_HandleTypeDef *pdev)
+{
+  if (pdev != WinUSBDevice || pdev->dev_state != USBD_STATE_CONFIGURED ||
+      !pdev->ep_out[1].is_used || WinUSBHandle.RxBuffer == NULL)
+  {
+    return USBD_FAIL;
+  }
+  return (uint8_t)USBD_LL_PrepareReceive(pdev, WINUSB_OUT_EP, WinUSBHandle.RxBuffer, WINUSB_DATA_FS_MAX_PACKET_SIZE);
 }
 
 /**
   * @brief  Start a bulk IN transfer.
   */
-USBD_StatusTypeDef USBD_WINUSB_TransmitPacket(USBD_HandleTypeDef *pdev, uint8_t *data, uint16_t len)
+uint8_t USBD_WINUSB_TransmitPacket(USBD_HandleTypeDef *pdev)
 {
-  if (pdev->dev_state != USBD_STATE_CONFIGURED || !pdev->ep_in[1].is_used ||
-      (len && data == NULL))
+  if (pdev != WinUSBDevice || pdev->dev_state != USBD_STATE_CONFIGURED ||
+      !pdev->ep_in[1].is_used)
   {
     return USBD_FAIL;
   }
-  return USBD_LL_Transmit(pdev, WINUSB_IN_EP, data, len);
-}
-
-/**
-  * @brief  Application hook called when the interface is opened.
-  */
-__weak void USBD_WINUSB_Opened(USBD_HandleTypeDef *pdev)
-{
-  (void)pdev;
-}
-/**
-  * @brief  Application hook called when the interface is closed.
-  */
-__weak void USBD_WINUSB_Closed(USBD_HandleTypeDef *pdev)
-{
-  (void)pdev;
-}
-/**
-  * @brief  Application hook called after receiving data.
-  */
-__weak void USBD_WINUSB_Received(USBD_HandleTypeDef *pdev, uint32_t len)
-{
-  (void)pdev;
-  (void)len;
-}
-/**
-  * @brief  Application hook called after transmitting data.
-  */
-__weak void USBD_WINUSB_Transmitted(USBD_HandleTypeDef *pdev)
-{
-  (void)pdev;
-}
-/**
-  * @brief  Application hook for vendor-specific control requests.
-  */
-__weak uint8_t USBD_WINUSB_Request(USBD_HandleTypeDef *pdev, USBD_SetupReqTypedef *req)
-{
-  (void)pdev;
-  (void)req;
-  return USBD_FAIL;
+  return (uint8_t)USBD_LL_Transmit(pdev, WINUSB_IN_EP, WinUSBHandle.TxBuffer, WinUSBHandle.TxLength);
 }
 
 /**

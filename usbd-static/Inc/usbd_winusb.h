@@ -40,6 +40,31 @@ extern "C" {
   * @}
   */
 
+/** @defgroup usbd_winusb_Exported_Types
+  * @{
+  */
+
+typedef struct
+{
+  int8_t (* Init)(void);
+  int8_t (* DeInit)(void);
+  uint8_t (* Control)(USBD_HandleTypeDef *pdev, USBD_SetupReqTypedef *req);
+  int8_t (* Receive)(uint8_t *Buf, uint32_t *Len);
+  int8_t (* TransmitCplt)(uint8_t *Buf, uint32_t *Len, uint8_t epnum);
+} USBD_WINUSB_ItfTypeDef;
+
+typedef struct
+{
+  uint8_t *RxBuffer;
+  uint8_t *TxBuffer;
+  uint32_t RxLength;
+  uint32_t TxLength;
+} USBD_WINUSB_HandleTypeDef;
+
+/**
+  * @}
+  */
+
 /** @defgroup usbd_winusb_Exported_Variables
   * @{
   */
@@ -55,15 +80,11 @@ extern USBD_ClassTypeDef USBD_WINUSB;
   * @{
   */
 
-USBD_StatusTypeDef USBD_WINUSB_ReceivePacket(USBD_HandleTypeDef *pdev, uint8_t *data, uint16_t len);
-USBD_StatusTypeDef USBD_WINUSB_TransmitPacket(USBD_HandleTypeDef *pdev, uint8_t *data, uint16_t len);
-
-/* Application hooks execute in USB IRQ context. */
-void USBD_WINUSB_Opened(USBD_HandleTypeDef *pdev);
-void USBD_WINUSB_Closed(USBD_HandleTypeDef *pdev);
-void USBD_WINUSB_Received(USBD_HandleTypeDef *pdev, uint32_t len);
-void USBD_WINUSB_Transmitted(USBD_HandleTypeDef *pdev);
-uint8_t USBD_WINUSB_Request(USBD_HandleTypeDef *pdev, USBD_SetupReqTypedef *req);
+uint8_t USBD_WINUSB_RegisterInterface(USBD_HandleTypeDef *pdev, USBD_WINUSB_ItfTypeDef *fops);
+uint8_t USBD_WINUSB_SetRxBuffer(USBD_HandleTypeDef *pdev, uint8_t *pbuff);
+uint8_t USBD_WINUSB_SetTxBuffer(USBD_HandleTypeDef *pdev, uint8_t *pbuff, uint32_t length);
+uint8_t USBD_WINUSB_ReceivePacket(USBD_HandleTypeDef *pdev);
+uint8_t USBD_WINUSB_TransmitPacket(USBD_HandleTypeDef *pdev);
 
 /**
   * @}

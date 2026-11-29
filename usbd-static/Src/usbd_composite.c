@@ -358,9 +358,13 @@ static uint8_t USBD_COMPOSITE_DataOut(USBD_HandleTypeDef *pdev, uint8_t epnum)
 /**
   * @brief  Register the composite class and the CDC application interface.
   */
-USBD_StatusTypeDef USBD_COMPOSITE_Register(USBD_HandleTypeDef *pdev, USBD_CDC_ItfTypeDef *cdc)
+USBD_StatusTypeDef USBD_COMPOSITE_Register(USBD_HandleTypeDef *pdev, USBD_CDC_ItfTypeDef *cdc, USBD_WINUSB_ItfTypeDef *winusb)
 {
   if (USBD_RegisterClass(pdev, &USBD_COMPOSITE) != USBD_OK)
+  {
+    return USBD_FAIL;
+  }
+  if (winusb_enabled && USBD_WINUSB_RegisterInterface(pdev, winusb) != USBD_OK)
   {
     return USBD_FAIL;
   }

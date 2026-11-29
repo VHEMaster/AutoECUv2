@@ -8,6 +8,7 @@
 #include "compiler.h"
 #include "usb_private.h"
 #include "usbd_winusb.h"
+#include "usbd_winusb_requests.h"
 
 static usb_ctx_t *usb_device_ctx;
 
@@ -72,7 +73,7 @@ void usb_arm_rx(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev)
 
     used = ctx->rx_write_pointer - ctx->rx_read_pointer;
     BREAK_IF(ctx->init.winusb_rx_buffer_size - used < ctx->init.winusb_rx_packet_size);
-    BREAK_IF(USBD_WINUSB_ReceivePacket(pdev, ctx->init.winusb_rx_packet, ctx->init.winusb_rx_packet_size) != USBD_OK);
+    BREAK_IF(USBD_WINUSB_ReceivePacket(pdev) != USBD_OK);
 
     ctx->rx_armed = true;
 
@@ -98,7 +99,8 @@ void usb_start_tx(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev)
       usb_ring_read(ctx->init.winusb_tx_buffer, ctx->init.winusb_tx_buffer_size, ctx->tx_read_pointer, ctx->init.winusb_tx_packet, length);
     }
 
-    BREAK_IF(USBD_WINUSB_TransmitPacket(pdev, ctx->init.winusb_tx_packet, length) != USBD_OK);
+    BREAK_IF(USBD_WINUSB_SetTxBuffer(pdev, ctx->init.winusb_tx_packet, length) != USBD_OK);
+    BREAK_IF(USBD_WINUSB_TransmitPacket(pdev) != USBD_OK);
 
     ctx->tx_length = length;
     ctx->tx_busy = true;
@@ -118,65 +120,63 @@ bool usb_config_matches(const usb_ctx_t *ctx, const usb_config_t *config, const 
 }
 
 
-void USBD_WINUSB_Opened(USBD_HandleTypeDef *pdev)
+static int8_t usb_winusb_open(void)
 {
   usb_ctx_t *ctx = usb_device_ctx;
 
-  UNUSED(pdev);
+  if(ctx == NULL || USBD_WINUSB_SetRxBuffer(&hUsbDeviceFS, ctx->init.winusb_rx_packet) != USBD_OK) {
+    return -1;
+  }
 
-  do {
-    BREAK_IF(ctx == NULL);
+  ATOMIC_POST_INCREMENT(ctx->generation, 1u);
+  ATOMIC_STORE(ctx->attached, true);
 
-    ATOMIC_POST_INCREMENT(ctx->generation, 1u);
-    ATOMIC_STORE(ctx->attached, true);
-
-  } while(0);
+  return 0;
 }
 
-void USBD_WINUSB_Closed(USBD_HandleTypeDef *pdev)
+static int8_t usb_winusb_close(void)
 {
   usb_ctx_t *ctx = usb_device_ctx;
 
-  UNUSED(pdev);
-
-  do {
-    BREAK_IF(ctx == NULL || ATOMIC_LOAD(ctx->attached) == false);
-
+  if(ctx != NULL && ATOMIC_LOAD(ctx->attached)) {
     ATOMIC_STORE(ctx->attached, false);
     ATOMIC_POST_INCREMENT(ctx->generation, 1u);
+  }
 
-  } while(0);
+  return 0;
 }
 
-void USBD_WINUSB_Received(USBD_HandleTypeDef *pdev, uint32_t length)
+static int8_t usb_winusb_received(uint8_t *buffer, uint32_t *length)
 {
   usb_ctx_t *ctx = usb_device_ctx;
   uint32_t used;
-
-  UNUSED(pdev);
 
   do {
     BREAK_IF(usb_winusb_is_connected(ctx) == false || ctx->rx_armed == false);
 
     ctx->rx_armed = false;
     used = ctx->rx_write_pointer - ctx->rx_read_pointer;
-    BREAK_IF(length == 0u);
-    if(length > ctx->init.winusb_rx_packet_size || length > ctx->init.winusb_rx_buffer_size - used) {
+    BREAK_IF(*length == 0u);
+    if(*length > ctx->init.winusb_rx_packet_size || *length > ctx->init.winusb_rx_buffer_size - used) {
       ctx->rx_drops++;
       break;
     }
 
-    usb_ring_write(ctx->init.winusb_rx_buffer, ctx->init.winusb_rx_buffer_size, ctx->rx_write_pointer, ctx->init.winusb_rx_packet, length);
-    ctx->rx_write_pointer += length;
+    usb_ring_write(ctx->init.winusb_rx_buffer, ctx->init.winusb_rx_buffer_size, ctx->rx_write_pointer, buffer, *length);
+    ctx->rx_write_pointer += *length;
 
   } while(0);
+
+  return 0;
 }
 
-void USBD_WINUSB_Transmitted(USBD_HandleTypeDef *pdev)
+static int8_t usb_winusb_transmitted(uint8_t *buffer, uint32_t *length, uint8_t epnum)
 {
   usb_ctx_t *ctx = usb_device_ctx;
 
-  UNUSED(pdev);
+  UNUSED(buffer);
+  UNUSED(length);
+  UNUSED(epnum);
 
   do {
     BREAK_IF(usb_winusb_is_connected(ctx) == false || ctx->tx_busy == false);
@@ -187,7 +187,17 @@ void USBD_WINUSB_Transmitted(USBD_HandleTypeDef *pdev)
     ctx->tx_busy = false;
 
   } while(0);
+
+  return 0;
 }
+
+USBD_WINUSB_ItfTypeDef usb_winusb_interface = {
+  .Init = usb_winusb_open,
+  .DeInit = usb_winusb_close,
+  .Control = USBD_WINUSB_Control,
+  .Receive = usb_winusb_received,
+  .TransmitCplt = usb_winusb_transmitted,
+};
 
 static uint8_t vcp_line_coding[7] = { 0x00u, 0xC2u, 0x01u, 0x00u, 0u, 0u, 8u };
 
@@ -218,7 +228,7 @@ void usb_device_disconnected_irq(void)
 
   if(ctx != NULL) {
     /* Class DeInit normally did this already; both close hooks are idempotent. */
-    USBD_WINUSB_Closed(&hUsbDeviceFS);
+    (void)usb_winusb_close();
     (void)usb_vcp_close();
     ATOMIC_STORE(ctx->bus_suspend_pending, false);
   }

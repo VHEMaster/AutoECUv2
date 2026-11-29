@@ -144,7 +144,7 @@ static uint8_t USBD_WINUSB_SendResponse(USBD_HandleTypeDef *pdev, USBD_SetupReqT
   return USBD_CtlSendData(pdev, data, req->wLength < len ? req->wLength : len);
 }
 
-uint8_t USBD_WINUSB_Request(USBD_HandleTypeDef *pdev, USBD_SetupReqTypedef *req)
+uint8_t USBD_WINUSB_Control(USBD_HandleTypeDef *pdev, USBD_SetupReqTypedef *req)
 {
   uint32_t status = __atomic_load_n(&link_status, __ATOMIC_ACQUIRE);
   if (!winusb_active)

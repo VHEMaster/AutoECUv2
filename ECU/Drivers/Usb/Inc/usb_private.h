@@ -11,8 +11,10 @@
 #include "usb.h"
 #include "usb_device.h"
 #include "usbd_cdc.h"
+#include "usbd_winusb.h"
 
 extern USBD_CDC_ItfTypeDef usb_vcp_interface;
+extern USBD_WINUSB_ItfTypeDef usb_winusb_interface;
 void usb_vcp_loop(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev);
 bool usb_vcp_fsm_can_receive(const usb_ctx_t *ctx);
 bool usb_vcp_fsm_connected(const usb_ctx_t *ctx);
