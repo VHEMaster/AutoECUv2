@@ -11,6 +11,9 @@
 
 static void router_doip_reset(router_diag_doip_ctx_t *diag_ctx)
 {
+  if(diag_ctx->state != ROUTER_DOIP_STATE_IDLE && diag_ctx->state != ROUTER_DOIP_STATE_RESET) {
+    (void)doip_message_complete(diag_ctx->doip_ctx, &diag_ctx->message);
+  }
   if(diag_ctx->uds_ctx != NULL) {
     (void)uds_reset(diag_ctx->uds_ctx);
   }
@@ -131,7 +134,10 @@ static void router_handle_diag_protocol_doip(router_diag_doip_ctx_t *diag_ctx)
       if(err == E_AGAIN) {
         /* Existing protocol handlers also support requests with no response. */
         if(!upstream && !downstream && !diag_ctx->response_pending) {
-          diag_ctx->state = ROUTER_DOIP_STATE_IDLE;
+          err = doip_message_complete(diag_ctx->doip_ctx, &diag_ctx->message);
+          if(err != E_AGAIN) {
+            diag_ctx->state = ROUTER_DOIP_STATE_IDLE;
+          }
         }
         break;
       }

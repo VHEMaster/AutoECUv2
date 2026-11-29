@@ -23,6 +23,7 @@ typedef struct {
     uint32_t generation;
     uint32_t unacked;
     bool remote_closed;
+    time_us_t remote_close_time;
     uint8_t connection;
 }doip_lwip_connection_t;
 

@@ -299,7 +299,7 @@ error_t doip_data_read_upstream(doip_ctx_t *ctx, doip_message_t *message, uint8_
     for(uint32_t i = 0; i < DOIP_CONNECTIONS_COUNT; i++) {
       index = (ctx->upstream_next + i) % DOIP_CONNECTIONS_COUNT;
       conn = &ctx->connections[index];
-      CONTINUE_IF(conn->state != DOIP_STATE_ROUTING_ACTIVE || !conn->upstream_ready);
+      CONTINUE_IF(conn->state != DOIP_STATE_ROUTING_ACTIVE || !conn->upstream_ready || conn->upstream_pending);
       if(*length < conn->upstream_length) {
         err = E_OVERFLOW;
       } else {
@@ -307,6 +307,7 @@ error_t doip_data_read_upstream(doip_ctx_t *ctx, doip_message_t *message, uint8_
         *length = conn->upstream_length;
         memcpy(payload, conn->upstream_data, *length);
         conn->upstream_ready = false;
+        conn->upstream_pending = true;
         ctx->upstream_next = (index + 1u) % DOIP_CONNECTIONS_COUNT;
         err = E_OK;
       }
@@ -331,6 +332,28 @@ error_t doip_message_is_active(doip_ctx_t *ctx, const doip_message_t *message)
     conn = &ctx->connections[message->connection];
     if(!ctx->configured || ATOMIC_LOAD(ctx->reset_trigger) || conn->state != DOIP_STATE_ROUTING_ACTIVE ||
         conn->generation != message->generation || conn->source_address != message->source_address) {
+      err = E_ABORTED;
+    }
+    ATOMIC_RELEASE(ctx->lock);
+
+  } while(0);
+
+  return err;
+}
+
+error_t doip_message_complete(doip_ctx_t *ctx, const doip_message_t *message)
+{
+  error_t err = E_OK;
+  doip_connection_t *conn;
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL || message == NULL || message->connection >= DOIP_CONNECTIONS_COUNT, err = E_PARAM);
+    BREAK_IF_ACTION(!ATOMIC_TRY_LOCK(ctx->lock), err = E_AGAIN);
+
+    conn = &ctx->connections[message->connection];
+    if(conn->generation == message->generation && conn->source_address == message->source_address) {
+      conn->upstream_pending = false;
+    } else {
       err = E_ABORTED;
     }
     ATOMIC_RELEASE(ctx->lock);
@@ -368,6 +391,9 @@ error_t doip_data_write_downstream(doip_ctx_t *ctx, const doip_message_t *messag
       memcpy(&frame->payload[12], payload, length);
       frame->length = length + 12u;
       fifo->write++;
+      if(!(length == 3u && payload[0] == 0x7Fu && payload[2] == 0x78u)) {
+        conn->upstream_pending = false;
+      }
     }
     ATOMIC_RELEASE(ctx->lock);
 

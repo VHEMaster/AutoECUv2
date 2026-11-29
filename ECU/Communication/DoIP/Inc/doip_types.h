@@ -102,6 +102,7 @@ typedef struct {
     uint16_t upstream_length;
     doip_message_t upstream_message;
     bool upstream_ready;
+    bool upstream_pending;
 }doip_connection_t;
 
 typedef struct doip_ctx_tag {

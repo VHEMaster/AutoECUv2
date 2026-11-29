@@ -51,7 +51,10 @@ static err_t doip_lwip_receive_cb(void *arg, struct tcp_pcb *pcb, struct pbuf *p
     return ERR_ABRT;
   }
   if(p == NULL) {
-    conn->remote_closed = true;
+    if(!conn->remote_closed) {
+      conn->remote_close_time = time_now_us();
+      conn->remote_closed = true;
+    }
     return ERR_OK;
   }
   if(error != ERR_OK) {
@@ -324,7 +327,18 @@ static void doip_lwip_connection_loop(doip_lwip_connection_t *conn)
       break;
     }
     (void)doip_connection_get_state(ctx->doip_ctx, conn->connection, &state);
-    if(state == DOIP_STATE_CLOSED || conn->remote_closed) {
+    if(conn->remote_closed && time_diff(time_now_us(), conn->remote_close_time) >= ctx->doip_ctx->config.receive_timeout) {
+      doip_lwip_connection_abort(conn);
+      break;
+    }
+    if(state == DOIP_STATE_CLOSED || (conn->remote_closed && conn->rx == NULL &&
+        conn->unacked == 0u && !ctx->doip_ctx->connections[conn->connection].upstream_ready &&
+        !ctx->doip_ctx->connections[conn->connection].upstream_pending &&
+        ctx->doip_ctx->connections[conn->connection].rx_state == DOIP_RX_STATE_HEADER &&
+        ctx->doip_ctx->connections[conn->connection].rx_pos == 0u &&
+        ctx->doip_ctx->connections[conn->connection].downstream.read ==
+            ctx->doip_ctx->connections[conn->connection].downstream.write &&
+        state != DOIP_STATE_ROUTING_PENDING)) {
       pcb = conn->pcb;
       tcp_arg(pcb, NULL);
       tcp_recv(pcb, NULL);

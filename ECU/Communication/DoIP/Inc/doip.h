@@ -30,5 +30,6 @@ error_t doip_vehicle_announcement(doip_ctx_t *ctx, uint8_t *payload, uint16_t *l
 error_t doip_data_read_upstream(doip_ctx_t *ctx, doip_message_t *message, uint8_t *payload, uint16_t *length);
 error_t doip_data_write_downstream(doip_ctx_t *ctx, const doip_message_t *message, const uint8_t *payload, uint16_t length);
 error_t doip_message_is_active(doip_ctx_t *ctx, const doip_message_t *message);
+error_t doip_message_complete(doip_ctx_t *ctx, const doip_message_t *message);
 
 #endif /* COMMUNICATION_DOIP_INC_DOIP_H_ */
