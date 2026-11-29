@@ -2,9 +2,9 @@
 
 **Open-source engine control firmware for a custom STM32H745-based ECU.**
 
-AutoECUv2 brings crank-angle scheduling, engine calculations, sensor acquisition, actuator control, Classic CAN / CAN FD diagnostics, and a serial IP link into a modular C firmware project. It is an independent automotive engineering project built around dedicated ECU hardware and the STM32H7 platform.
+AutoECUv2 brings crank-angle scheduling, engine calculations, sensor acquisition, actuator control, Classic CAN / CAN FD diagnostics, Diagnostics over IP (DoIP), and serial and USB communication into a modular C firmware project. It is an independent automotive engineering project built around dedicated ECU hardware and the STM32H7 platform.
 
-The project emphasizes explicit hardware integration, configurable engine behavior, and predictable execution of time-critical work. The Cortex-M7 runs engine control and owns persistent configuration. The Cortex-M4 runs the communication stack, including Classic CAN / CAN FD, ISO-TP, Router, Signals, diagnostic services, and lwIP PPPoS over RS-422.
+The project emphasizes explicit hardware integration, configurable engine behavior, and predictable execution of time-critical work. The Cortex-M7 runs engine control and owns persistent configuration. The Cortex-M4 runs the communication stack, including Classic CAN / CAN FD, ISO-TP, Router, Signals, diagnostic services, DoIP, USB Device, lwIP PPPoS over RS-422 / WinUSB / USB CDC, and the experimental TunerStudio transport layer.
 
 **Status: active development.** Core engine-control components are implemented, while some communication services and control modules remain partial or experimental. Vehicle validation and standards conformance testing remain ongoing.
 
@@ -16,7 +16,11 @@ The project emphasizes explicit hardware integration, configurable engine behavi
 - Electronic throttle, boost-control valve, idle-control, fuel-pump, and cooling-fan logic.
 - Classic CAN and CAN FD frames up to 64 bytes, configurable signal packing/decoding, and routing in both directions.
 - ISO-TP TX/RX over Classic CAN and CAN FD, plus a subset of OBD-II and UDS diagnostics.
-- RS-422 with circular DMA reception and buffered DMA transmission, plus an IPv4 PPPoS link for a connected PC.
+- RS-422 with circular DMA reception, overrun detection, zero-copy RX, and buffered DMA transmission.
+- USB Full Speed with standalone WinUSB, standalone CDC virtual COM port (VCP), or composite WinUSB + CDC operation.
+- IPv4 PPPoS over RS-422, WinUSB, or VCP, with transport arbitration, link recovery, and DoIP over TCP/UDP.
+- TunerStudio transport scaffolding over TCP/IP, RS-422, and VCP; the application protocol remains an echo-test stub.
+- Single-core and dual-core CubeIDE launch configurations and Windows command-line flashing scripts.
 - Versioned configuration structures, redundant external QSPI flash storage with CRC checks, and default-configuration recovery.
 - Absolute-timestamp output pulse queues, chronological insertion, and configurable late-pulse policies.
 - Foreground, periodic, and event-driven execution, with hardware timers, DMA acquisition, and MDMA-backed memory/CRC transfers.
@@ -36,7 +40,10 @@ The project emphasizes explicit hardware integration, configurable engine behavi
 | Knock acquisition | Crank-angle-triggered ADC sampling windows and DMA buffering. DSP-based knock detection and automatic knock correction are development work. |
 | CAN / CAN FD | Configurable arbitration/data bitrates and bit-rate switching; Classic CAN frames up to 8 bytes and CAN FD frames up to 64 bytes. |
 | CAN signals | Configurable scaling and packing/decoding, Intel/Motorola layouts, signed/unsigned values, counters, and CRC support. Router integration includes incoming and outgoing signals with frame-format selection. |
-| Serial IP | lwIP 2.2.1 in bare-metal mode on CM4, with a PPPoS server over RS-422 and an optional Windows Direct Cable handshake. |
+| Serial IP | lwIP 2.2.1 in bare-metal mode on CM4, with a PPPoS server over RS-422, WinUSB, or USB CDC VCP; optional Windows Direct Cable handshake and LCP echo monitoring. |
+| USB | Full Speed device with runtime-selectable WinUSB, CDC VCP, and composite modes; registered class and bus callbacks, buffered I/O, and session tracking. |
+| DoIP | TCP diagnostic connections, UDP discovery and vehicle announcements, routing activation, alive checks, and Router integration with selected OBD-II / UDS services. Interoperability validation is ongoing. |
+| TunerStudio | TCP, RS-422, and VCP transport integration and byte echo; TunerStudio command framing and tuning services are not implemented yet. |
 | Diagnostics | ISO-TP TX/RX for Classic CAN and CAN FD, extended Single Frame and First Frame length encoding, and selected OBD-II live-data/vehicle-information and UDS read-data services. The current ISO-TP payload buffer is limited to 1024 bytes. |
 | Configuration storage | Versioned sections, two flash copies, CRC validation, asynchronous load/save/default operations, and fallback to defaults when stored data cannot be used. |
 | VVT / KWP | Configuration and API groundwork; complete operational behavior is still pending. |
@@ -66,13 +73,13 @@ The ECU application is organized into layers with distinct responsibilities:
 
 | Layer | Responsibility | Source |
 | --- | --- | --- |
-| Drivers | GPIO, SPI, CAN, RS-422, flash, CRC, timekeeping, input capture, queued output pulses, and ADC acquisition. | [Drivers](ECU/Drivers) |
+| Drivers | GPIO, SPI, CAN, RS-422, USB, flash, CRC, timekeeping, input capture, queued output pulses, and ADC acquisition. | [Drivers](ECU/Drivers) |
 | Devices | Device-specific protocols, register configuration, and state machines for external ICs. | [Devices](ECU/Devices) |
 | Sensors | Physical measurements, conversion, validity handling, and CKP/CMP decoding. | [Sensors](ECU/Sensors) |
 | Core / CalcData | Engine state, selected data sources, lookup tables, and calculated control targets. | [Core](ECU/Core) |
 | Timings | Crank-angle event scheduling for ignition, injection, cylinder balance, and knock-sampling windows. | [Timings](ECU/Timings) |
 | Modules | Control behavior for throttle, boost, idle-related actuators, and auxiliary outputs. | [Modules](ECU/Modules) |
-| Communication | CAN signals, frame routing, diagnostic transport and services, and the lwIP integration for serial IP. | [Communication](ECU/Communication) |
+| Communication | CAN signals, frame routing, diagnostic transport and services, DoIP, lwIP PPPoS, and TunerStudio transport integration. | [Communication](ECU/Communication) |
 | MiddleLayer | Initialization, component wiring, callbacks, and execution-loop integration. | [MiddleLayer](ECU/MiddleLayer) |
 | Config | Hardware mappings, device settings, sensor definitions, engine parameters, and calibration data. | [Config](ECU/Config) |
 
@@ -87,9 +94,9 @@ The central integration point is [MiddleLayer](ECU/MiddleLayer). For a new contr
 | Core | Responsibilities |
 | --- | --- |
 | CM7 | Engine calculations, sensors, actuators, angle-based scheduling, calibration, and persistent QSPI configuration. |
-| CM4 | FDCAN and RS-422 UART ownership, ISO-TP, Router, Signals, OBD-II / UDS, and lwIP / PPPoS. |
+| CM4 | FDCAN, RS-422 UART, USB Device, ISO-TP, Router, Signals, OBD-II / UDS, DoIP, lwIP / PPPoS, and TunerStudio transport processing. |
 
-The two projects build from the same ECU source tree and select core-specific code through `CORE_CM7` and `CORE_CM4`. [IPC](Multicore/Ipc) provides shared-memory, FIFO, buffered transfer, and nonblocking RPC primitives. CM7 uses RPC to configure communication components on CM4, submit selected CAN and ISO-TP operations, and request resets. RS-422 and LwIPDrv are registered as communication components with IPC configuration handlers. RPC responses can carry both an operation result and data.
+The two projects build from the same ECU source tree and select core-specific code through `CORE_CM7` and `CORE_CM4`. [IPC](Multicore/Ipc) provides shared-memory, FIFO, buffered transfer, and nonblocking RPC primitives. CM7 uses RPC to configure communication components on CM4, submit selected CAN and ISO-TP operations, and request resets. RS-422, USB, LwIPDrv, DoIP, and TunerStudio are integrated with inter-core communication configuration and reset handlers. RPC responses can carry both an operation result and data. [Global configuration IPC](ECU/Config/Global/Src/config_global_ipc.c) provides metadata and offset-based reads/writes of configuration data across cores; these RAM operations are distinct from persistent flash save operations.
 
 CM7 publishes the parameter layout and value pools in shared D2 SRAM. Startup waits for the initial MDMA copy to complete, with a CPU copy as fallback on error. Periodic MDMA copies refresh the value pools. OBD-II and outgoing Signals can read the resulting CM4-visible values. Periodic publication can overlap CM4 reads, so readers may observe mixed updates. Signals upstream still needs a write-back path to CM7 for engine parameters.
 
@@ -123,27 +130,61 @@ The current default CAN configuration enables CAN FD support with a **500 kbit/s
 
 KWP integration remains groundwork.
 
-### RS-422 and PPPoS
+### RS-422, USB, and PPPoS
 
 | Component | Current behavior |
 | --- | --- |
-| [RS-422 driver](ECU/Drivers/Rs422) | Full-duplex USART1. RX uses a 4096-byte circular DMA buffer with contiguous spans available through a zero-copy API. TX uses an 8192-byte FIFO and UART DMA. |
-| [LwIPDrv](ECU/Communication/LwIPDrv) | Runs the PPPoS server and lwIP timeouts in the CM4 foreground loop. It feeds received spans of up to 512 bytes to the PPP parser and sends PPP output through the RS-422 TX FIFO. |
-| [lwIP options](lwip-static/Inc/lwipopts.h) | Bare-metal operation (`NO_SYS=1`), IPv4 and raw TCP APIs, and fixed-size memory pools. UDP, sockets, netconn, and Ethernet are disabled in this configuration. |
+| [RS-422 driver](ECU/Drivers/Rs422) | Full-duplex USART1, 4096-byte circular DMA RX buffer, zero-copy receive spans, overrun detection, and 8192-byte buffered DMA TX. |
+| [USB driver](ECU/Drivers/Usb) | USB Full Speed, independent WinUSB and VCP RX/TX rings, nonblocking I/O, and runtime-selectable USB class modes. |
+| [USB static library](usbd-static) | ST USB Device Core, CDC and WinUSB classes, composite dispatch, registered interface callbacks, and a registered bus-event interface. |
+| [LwIPDrv](ECU/Communication/LwIPDrv) | PPPoS server, transport arbitration, connection lifecycle and handover state machines, and service polling on CM4. |
+| [lwIP options](lwip-static/Inc/lwipopts.h) | Bare-metal operation (`NO_SYS=1`), IPv4, raw TCP and UDP APIs, fixed-size memory pools, PPP MRU 480 and TCP MSS 440 bytes. Sockets, netconn, ARP, and Ethernet are disabled. |
 
-The ECU defaults enable RS-422 and LwIPDrv. The default serial settings are **115200 baud, 8N1, no hardware flow control**. The ECU uses **10.77.0.2** and offers **10.77.0.1** to its PPP peer. See [RS-422 configuration](ECU/Config/Communication/Src/config_rs422.c) and [lwIP driver configuration](ECU/Config/Communication/Src/config_lwipdrv.c).
+The default serial bitrate is **3 Mbaud**. Each USB data interface has a 1024-byte RX ring, a 2048-byte TX ring, a 64-byte RX packet, and a 256-byte TX staging buffer. LwIPDrv consumes receive spans of up to 256 bytes per transport per foreground iteration; these spans are processing chunks, not PPP frame limits.
 
-The bundled lwIP includes a Windows Direct Cable compatibility option. With `PPPOS_CLIENTSERVER_SUPPORT=1` (the repository default), the PPPoS listener can answer the serial `CLIENT` preamble with `CLIENTSERVER` before PPP negotiation. Set it to `0` in [lwipopts.h](lwip-static/Inc/lwipopts.h) and rebuild the library to disable the preamble handler. The same listener also accepts a peer that starts with standard PPP framing.
+The ECU uses **10.77.0.2** and offers **10.77.0.1** to its PPP peer. LCP echo is enabled by default with a one-second interval and a failure threshold of three. The bundled lwIP can answer the Windows Direct Cable `CLIENT` preamble with `CLIENTSERVER` when `PPPOS_CLIENTSERVER_SUPPORT=1`; it also accepts standard PPP framing.
 
-After PPP negotiation, `ping 10.77.0.2` checks IPv4 connectivity. The 512-byte foreground read limit is a DMA processing chunk. PPP frame parsing can span multiple reads.
+After PPP negotiation, `ping 10.77.0.2` checks IPv4 connectivity. WinUSB carries the PPP byte stream over vendor-specific bulk endpoints rather than presenting a virtual Ethernet adapter. MS OS 2.0 descriptors support automatic WinUSB driver binding on compatible Windows versions.
 
-In `master`, the serial link provides IP connectivity. The implemented OBD-II and UDS services use the CAN diagnostic path. DoIP integration with LwIPDrv and Router is being developed on [dev/ai/doip](https://github.com/VHEMaster/AutoECUv2/tree/dev/ai/doip).
+#### USB modes
 
-### TunerStudio integration (planned)
+| Mode | VID:PID |
+| --- | --- |
+| Composite WinUSB + CDC | `0483:5743` |
+| WinUSB only | `0483:5744` |
+| CDC VCP only | `0483:5745` |
 
-Integration with [TunerStudio](https://www.tunerstudio.com/) is planned as an additional tuning and calibration interface for AutoECUv2. The goal is to let users configure and tune the ECU using familiar third-party software without replacing the existing communication and diagnostic interfaces.
+The default USB configuration enables both interfaces. Class and bus-event callback tables are registered explicitly, keeping the application USB driver separate from the low-level library. USB reset and disconnect invalidate USB transport sessions. With VBUS sensing disabled, USB suspend is also treated as transport loss and triggers recovery through the USB state machine. A real suspend cannot be reliably distinguished from cable removal in this configuration.
 
-The initial [TunerStudio component](ECU/Communication/TunerStudio) provides TCP/IP and direct RS-422 transport scaffolds on CM4, alongside DoIP, with versioned configuration and inter-core configuration/reset RPC. Both transports can be enabled independently, with a configurable TCP port (2000 by default) and a selectable RS-422 instance. Direct RS-422 does not require PPP and reserves the selected physical port; PPP over USB remains available for TCP/IP and DoIP. LwIPDrv independently enables RS-422 and USB. TunerStudio arbitrates the two streams and routes replies to the originating transport. The dedicated protocol module (`tunerstudio_protocol.c`) currently echoes raw bytes from either transport for testing; it does not yet implement the TunerStudio protocol.
+VCP sessions are tracked through CDC DTR changes or the first received data packet for clients that do not assert DTR. Closing a port without DTR signaling cannot be reliably detected by CDC alone.
+
+#### Default transport assignment
+
+| Transport | PPPoS | Direct TunerStudio |
+| --- | --- | --- |
+| RS-422 | Enabled | Disabled |
+| WinUSB | Enabled | Not applicable |
+| CDC VCP | Disabled | Enabled |
+
+PPPoS uses one active transport at a time. The arbiter selects the owner when the link becomes active; during negotiation, bytes may arrive from more than one enabled transport. Direct TunerStudio reserves its configured serial transport, so that port is not simultaneously used by PPP. Transport handover waits for PPP release and TX drain, discards stale RX data, and has a 500 ms TX recovery timeout. A stalled VCP endpoint can require reconnecting the whole USB device, including WinUSB.
+
+USB session loss closes PPP and its associated IP services when the affected interface owns the link. The independent RS-422 PPP path is not intentionally reset by USB disconnect.
+
+See [RS-422 configuration](ECU/Config/Communication/Src/config_rs422.c), [USB configuration](ECU/Config/Communication/Src/config_usb.c), [LwIPDrv configuration](ECU/Config/Communication/Src/config_lwipdrv.c), and [TunerStudio configuration](ECU/Config/Communication/Src/config_tunerstudio.c). These are firmware defaults; saved ECU configuration can override them.
+
+### Diagnostics over IP (DoIP)
+
+[DoIP](ECU/Communication/DoIP) runs on the established PPP IPv4 link using TCP and UDP. The default TCP/UDP port is **13400**, protocol version is `0x02`, and ECU logical address is `0x1000`. The implementation supports vehicle identification and announcements, routing activation, alive checks, diagnostic acknowledgments, and diagnostic message routing to the existing OBD-II / UDS service handlers.
+
+The default configuration supports up to eight TCP diagnostic connections and a 1024-byte diagnostic payload. Vehicle announcements use a one-second period with no configured count limit. TCP adapters implement receive backpressure and bounded half-close handling to allow outstanding diagnostic responses to drain. DoIP sessions are reset when their PPP transport is lost.
+
+See [DoIP configuration](ECU/Config/Communication/Src/config_doip.c) and [DoIP Router integration](ECU/Communication/Router/Src/router_doip.c). This is an implemented transport and diagnostic path, not a claim of complete ISO 13400 or UDS conformance.
+
+### TunerStudio integration (in development)
+
+Integration with [TunerStudio](https://www.tunerstudio.com/) is an additional tuning and calibration development direction for AutoECUv2.
+
+The [TunerStudio component](ECU/Communication/TunerStudio) provides TCP/IP, direct RS-422, and direct CDC VCP transports on CM4, with versioned configuration and inter-core configuration/reset RPC. TCP uses the established PPP link and defaults to port 2000. Direct serial transports do not require PPP and reserve the selected physical port. The arbiter routes replies to the originating transport. The dedicated protocol module (`tunerstudio_protocol.c`) currently echoes raw bytes for transport testing; it does not yet implement TunerStudio packet framing or commands.
 
 Planned functionality includes:
 
@@ -166,6 +207,8 @@ TunerStudio compatibility is a development goal, not a currently supported or va
 | [Drivers](Drivers) | Bundled STM32 HAL and CMSIS dependencies. |
 | [Middlewares](Middlewares) | Bundled middleware dependencies, including the lwIP source. |
 | [lwip-static](lwip-static) | STM32CubeIDE project and options for the CM4 static lwIP library. |
+| [usbd-static](usbd-static) | CM4 static USB Device library project, including WinUSB, CDC, composite dispatch, and USB bus interface declarations. |
+| [Scripts](Scripts) | Shared CubeIDE launch configurations and Windows external flashing scripts; see [script documentation](Scripts/README.md). |
 | [Multicore](Multicore) | Inter-core boot synchronization and IPC primitives. |
 | [Math](Math) | Shared numerical routines. |
 | [AutoECUv2.ioc](AutoECUv2.ioc) | STM32CubeMX peripheral and project configuration. |
@@ -177,7 +220,8 @@ TunerStudio compatibility is a development goal, not a currently supported or va
 
 - Git.
 - [STM32CubeIDE](https://www.st.com/en/development-tools/stm32cubeide.html), including its ARM GCC toolchain.
-- A compatible board and debug probe for on-target work.
+- A compatible board and ST-LINK debug probe for on-target work.
+- Optional: [STM32CubeProgrammer](https://www.st.com/en/development-tools/stm32cubeprog.html) CLI and Windows PowerShell 5.1 for external flashing.
 
 The committed CubeMX configuration records **STM32CubeMX 6.8.1** and **STM32Cube FW_H7 V1.11.1**. These identify the configuration baseline; they are not a claim that every newer toolchain combination has been tested. HAL, CMSIS, and middleware sources are included in the repository.
 
@@ -189,17 +233,21 @@ cd AutoECUv2
 ```
 
 1. Open STM32CubeIDE and choose **File → Import → General → Existing Projects into Workspace**.
-2. Select the repository root and import `AutoECUv2_CM7`, `AutoECUv2_CM4`, and `lwip-static_CM4`.
+2. Select the repository root and import `AutoECUv2_CM7`, `AutoECUv2_CM4`, `lwip-static_CM4`, and `usbd-static_CM4`.
 3. Keep the repository directory structure intact. Project resources reference shared directories including `ECU`, `Common`, `Drivers`, and `Multicore`.
-4. Activate `Build_Debug` in all three projects. Build `lwip-static_CM4` first, then build `AutoECUv2_CM4` and `AutoECUv2_CM7` from the same revision.
+4. Activate `Build_Debug` in all four projects. Build `lwip-static_CM4` and `usbd-static_CM4` first, then build `AutoECUv2_CM4` and `AutoECUv2_CM7` from the same revision.
 
-`lwip-static_CM4` produces `liblwip-static_CM4.a`. CM4 links that archive from the matching configuration directory under [lwip-static](lwip-static). CM4 and CM7 produce separate ELF images.
+The static library projects produce `liblwip-static_CM4.a` and `libusbd-static_CM4.a`. CM4 links both archives from their matching build-configuration directories. CM4 and CM7 produce separate ELF images.
 
 Build settings are maintained in the committed STM32CubeIDE project files. The repository does not currently provide a standalone CMake or Make-based build entry point.
 
 ### Debug on hardware
 
 Use the STM32CubeIDE debugger with a probe supported by your board. Check the target, reset behavior, flash addresses, and core selection against the board setup and committed linker/startup files. Program both images from the same revision. The cores synchronize startup through HSEM, and CM7 waits for the CM4 startup flag before starting its periodic processing.
+
+The shared launch configurations in [Scripts](Scripts) include individual CM7 and CM4 configurations and the `AutoEcuV2_DualCore Debug` Launch Group for dual-core debugging. The `DONOTUSE` configurations are group members rather than standalone entry points. Review probe selection and reset settings for your hardware before launching.
+
+For external flashing of either core or both cores using STM32CubeProgrammer CLI, see [Scripts/README.md](Scripts/README.md).
 
 Opening the `.ioc` file is useful for inspecting peripheral configuration. Treat code regeneration as a separate change and review its diff before accepting changes to initialization or project settings.
 
@@ -245,8 +293,8 @@ Areas for further work include:
 - Stronger regression coverage for synchronization, output scheduling, configuration validation, and recovery paths.
 - DSP processing of knock-window samples, including filtering and frequency-domain analysis.
 - Completion of VVT control and additional diagnostic services.
-- DoIP validation and interoperability and throughput testing for the RS-422 PPPoS link.
-- TunerStudio integration for ECU configuration, calibration, live monitoring, and data logging.
+- DoIP conformance, interoperability, and throughput testing across RS-422, WinUSB, and VCP; USB disconnect/reconnect and transport handover regression coverage.
+- Implementation of the TunerStudio protocol and ECU Definition generation for configuration, calibration, live monitoring, and data logging.
 - Broader interoperability and regression testing of Classic CAN / CAN FD, signal routing, and ISO-TP boundary cases.
 - Larger ISO-TP payload buffers and API/storage changes if transfers beyond the current 1024-byte limit are needed.
 - Development of KWP support beyond the current API groundwork.
