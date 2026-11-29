@@ -263,7 +263,7 @@ static error_t ecu_config_global_fsm_sensor_cfg(ecu_config_global_runtime_ctx_t 
           ctx->sensors_initialized = false;
           ctx->process_sensor_type = 0;
           ctx->process_instance = 0;
-          ctx->fsm_sensor_cfg = ECU_CONFIG_FSM_SENSOR_CFG_DEFINE;
+          ctx->fsm_sensor_cfg = ECU_CONFIG_FSM_SENSOR_CFG_DEFINE_RESET;
           err = E_AGAIN;
           for(int c = 0; c < ctx->sensors_count; c++) {
             ctx->sensors_ctx[c].reset_errcode = err;
@@ -274,24 +274,35 @@ static error_t ecu_config_global_fsm_sensor_cfg(ecu_config_global_runtime_ctx_t 
           err = E_OK;
         }
         break;
-      case ECU_CONFIG_FSM_SENSOR_CFG_DEFINE:
+      case ECU_CONFIG_FSM_SENSOR_CFG_DEFINE_RESET:
+      case ECU_CONFIG_FSM_SENSOR_CFG_DEFINE_CONFIG: {
+        bool reset_pass = ctx->fsm_sensor_cfg == ECU_CONFIG_FSM_SENSOR_CFG_DEFINE_RESET;
+
         if(ctx->process_sensor_type >= ctx->sensors_count) {
+          if(reset_pass) {
+            /* Release all old input pins before any sensor acquires a new one. */
+            ctx->process_sensor_type = 0;
+            ctx->process_instance = 0;
+            ctx->fsm_sensor_cfg = ECU_CONFIG_FSM_SENSOR_CFG_DEFINE_CONFIG;
+            continue;
+          }
+
           ctx->sensors_initialized = true;
           ctx->fsm_sensor_cfg = ECU_CONFIG_FSM_SENSOR_CFG_CONDITION;
           err = E_OK;
           ctx->process_result = err;
         } else {
-          err = E_AGAIN;
           if(ctx->process_instance >= ctx->sensors_config[ctx->process_sensor_type].instances_count) {
             ctx->process_instance = 0;
             ctx->process_sensor_type++;
           } else {
-            ctx->fsm_sensor_cfg = ECU_CONFIG_FSM_SENSOR_CFG_RESET;
+            ctx->fsm_sensor_cfg = reset_pass ? ECU_CONFIG_FSM_SENSOR_CFG_RESET : ECU_CONFIG_FSM_SENSOR_CFG_CONFIG;
           }
           continue;
         }
 
         break;
+      }
       case ECU_CONFIG_FSM_SENSOR_CFG_RESET:
         if(ctx->sensors_config[ctx->process_sensor_type].reset_func != NULL) {
           err = ctx->sensors_config[ctx->process_sensor_type].reset_func(ctx->process_instance);
@@ -304,7 +315,8 @@ static error_t ecu_config_global_fsm_sensor_cfg(ecu_config_global_runtime_ctx_t 
             ctx->sensors_ctx[ctx->process_sensor_type].reset_errcode = err;
           }
           err = E_AGAIN;
-          ctx->fsm_sensor_cfg = ECU_CONFIG_FSM_SENSOR_CFG_CONFIG;
+          ctx->process_instance++;
+          ctx->fsm_sensor_cfg = ECU_CONFIG_FSM_SENSOR_CFG_DEFINE_RESET;
           continue;
         }
         break;
@@ -321,7 +333,7 @@ static error_t ecu_config_global_fsm_sensor_cfg(ecu_config_global_runtime_ctx_t 
             ctx->sensors_ctx[ctx->process_sensor_type].config_errcode = err;
           }
           err = E_AGAIN;
-          ctx->fsm_sensor_cfg = ECU_CONFIG_FSM_SENSOR_CFG_DEFINE;
+          ctx->fsm_sensor_cfg = ECU_CONFIG_FSM_SENSOR_CFG_DEFINE_CONFIG;
           ctx->process_instance++;
           continue;
         }
