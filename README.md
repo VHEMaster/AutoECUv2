@@ -305,9 +305,9 @@ These are development directions, not a release schedule. Current implementation
 
 ## License
 
-AutoECUv2 is distributed under the **GNU General Public License, version 2**. See [LICENSE](LICENSE) for the full text.
+Project-owned AutoECUv2 material is licensed under the **GNU General Public License, version 3 only (GPL-3.0-only)**, with the attribution term and limited linking exceptions described in [LICENSING.md](LICENSING.md). See [LICENSE](LICENSE) for the GNU GPLv3 text and [NOTICE](NOTICE) for project attribution.
 
-Bundled third-party components retain their respective license terms; consult their license files and source headers.
+Bundled and adapted third-party components retain their respective license terms. See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for the component inventory and outstanding licensing checks. The proposed migration is subject to confirmation of relicensing rights and applicable ST package terms.
 
 Maintained by [VHEMaster](https://github.com/VHEMaster).
 
