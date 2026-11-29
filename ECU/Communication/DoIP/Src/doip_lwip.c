@@ -98,6 +98,9 @@ static err_t doip_lwip_accept_cb(void *arg, struct tcp_pcb *pcb, err_t error)
   uint8_t connection;
   error_t err;
 
+  if(pcb == NULL) {
+    return error;
+  }
   if(ctx == NULL || error != ERR_OK || !ctx->started) {
     tcp_abort(pcb);
     return ERR_ABRT;
