@@ -5,7 +5,9 @@
 #include "usb.h"
 #include "usb_device.h"
 #include "usbd_desc.h"
-#include "usbd_vendor.h"
+#include "usbd_composite.h"
+#include "usb_private.h"
+#include "time.h"
 
 void usb_fsm(usb_ctx_t *ctx)
 {
@@ -38,15 +40,30 @@ void usb_fsm(usb_ctx_t *ctx)
           err = E_FAULT;
         }
         if(err == E_OK && !ctx->request_reset && ctx->config.enabled) {
-          ctx->fsm = USB_FSM_SET_IDENTITY;
-          continue;
+          ctx->disconnect_time = time_now_us();
+          ctx->fsm = USB_FSM_DISCONNECT;
+          break;
         }
 
         ctx->fsm = USB_FSM_CONDITION;
         ATOMIC_STORE(ctx->request_errcode, err);
         break;
+      case USB_FSM_DISCONNECT:
+        if(time_diff(time_now_us(), ctx->disconnect_time) < 100u * TIME_US_IN_MS) {
+          break;
+        }
+        ctx->fsm = USB_FSM_SET_IDENTITY;
+        continue;
       case USB_FSM_SET_IDENTITY:
-        USBD_FS_SetIdentity(ctx->init.vid, ctx->init.pid, ctx->uid);
+        if(USBD_COMPOSITE_Configure(ctx->config.vcp_enabled, ctx->config.winusb_enabled) != USBD_OK) {
+          ctx->fsm = USB_FSM_CONDITION;
+          ATOMIC_STORE(ctx->request_errcode, E_PARAM);
+          break;
+        }
+        USBD_FS_SetMode(ctx->config.vcp_enabled, ctx->config.winusb_enabled);
+        USBD_FS_SetIdentity(ctx->init.vid,
+            ctx->config.vcp_enabled ? (ctx->config.winusb_enabled ? ctx->init.pid_composite : ctx->init.pid_vcp) : ctx->init.pid,
+            ctx->uid);
 
         ctx->fsm = USB_FSM_INIT;
         continue;
@@ -59,7 +76,7 @@ void usb_fsm(usb_ctx_t *ctx)
         }
         continue;
       case USB_FSM_REGISTER_CLASS:
-        if(USBD_RegisterClass(&hUsbDeviceFS, &USBD_VENDOR) == USBD_OK) {
+        if(USBD_COMPOSITE_Register(&hUsbDeviceFS, &usb_vcp_interface) == USBD_OK) {
           ctx->fsm = USB_FSM_START;
         } else {
           err = E_FAULT;

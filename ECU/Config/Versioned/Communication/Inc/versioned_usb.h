@@ -10,6 +10,8 @@ typedef enum {
 
 typedef struct {
     bool enabled;
+    bool vcp_enabled;
+    bool winusb_enabled;
 
     uint32_t align ALIGNED_CACHE;
 }usb_config_v1_t ALIGNED_CACHE;

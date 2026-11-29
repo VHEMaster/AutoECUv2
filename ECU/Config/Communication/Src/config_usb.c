@@ -35,6 +35,11 @@ static uint8_t ecu_comm_usb_tx_packet[ECU_COMM_USB_TX_TRANSFER_SIZE];
 static RAM_D3_SECTION ALIGNED(4) uint8_t ecu_comm_usb_rx_buffer[ECU_COMM_USB_RX_BUFFER_SIZE];
 static RAM_D3_SECTION ALIGNED(4) uint8_t ecu_comm_usb_tx_buffer[ECU_COMM_USB_TX_BUFFER_SIZE];
 
+static ALIGNED(4) uint8_t ecu_comm_usb_vcp_rx_packet[ECU_COMM_USB_RX_PACKET_SIZE];
+static ALIGNED(4) uint8_t ecu_comm_usb_vcp_tx_packet[ECU_COMM_USB_TX_TRANSFER_SIZE];
+static RAM_D3_SECTION ALIGNED(4) uint8_t ecu_comm_usb_vcp_rx_buffer[ECU_COMM_USB_RX_BUFFER_SIZE];
+static RAM_D3_SECTION ALIGNED(4) uint8_t ecu_comm_usb_vcp_tx_buffer[ECU_COMM_USB_TX_BUFFER_SIZE];
+
 static error_t ecu_comm_usb_rpc_executor_configure_unpack(uint32_t arg_index, const void *buffer, uint32_t capacity, uint32_t *p_pos, void *usrdata);
 static error_t ecu_comm_usb_rpc_executor_configure_execute(uint32_t *p_resp_count, error_t *p_result, void *usrdata);
 static error_t ecu_comm_usb_rpc_executor_reset_unpack(uint32_t arg_index, const void *buffer, uint32_t capacity, uint32_t *p_pos, void *usrdata);
@@ -60,7 +65,8 @@ typedef struct ecu_comm_usb_ctx_tag {
 #ifdef CORE_CM7
 static const usb_config_t ecu_comm_usb_default_config[ECU_COMM_USB_MAX] = {
   {
-
+      .vcp_enabled = true,
+      .winusb_enabled = true,
   }, //ECU_USB_IF_1
 };
 
@@ -83,6 +89,16 @@ static RAM_SECTION ecu_comm_usb_ctx_t ecu_comm_usb_ctx[ECU_COMM_USB_MAX] = {
             .tx_buffer_size = sizeof(ecu_comm_usb_tx_buffer),
             .vid = 0x0483u,
             .pid = 0x5740u,
+            .pid_vcp = 0x5741u,
+            .pid_composite = 0x5742u,
+            .vcp_rx_packet = ecu_comm_usb_vcp_rx_packet,
+            .vcp_tx_packet = ecu_comm_usb_vcp_tx_packet,
+            .vcp_rx_buffer = ecu_comm_usb_vcp_rx_buffer,
+            .vcp_tx_buffer = ecu_comm_usb_vcp_tx_buffer,
+            .vcp_rx_packet_size = sizeof(ecu_comm_usb_vcp_rx_packet),
+            .vcp_tx_packet_size = sizeof(ecu_comm_usb_vcp_tx_packet),
+            .vcp_rx_buffer_size = sizeof(ecu_comm_usb_vcp_rx_buffer),
+            .vcp_tx_buffer_size = sizeof(ecu_comm_usb_vcp_tx_buffer),
         },
 #endif /* CORE_CM4 */
 #ifdef CORE_CM7

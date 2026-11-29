@@ -24,7 +24,7 @@ static uint8_t bos_desc[] = {
 };
 
 /* WinUSB descriptors are at device scope for the single-interface device. */
-static uint8_t ms_os_20_desc[] = {
+static const uint8_t ms_os_20_template[] = {
   0x0a, 0x00,                                                       /* wLength: 10-byte descriptor set header. */
   0x00, 0x00,                                                       /* wDescriptorType: MS OS 2.0 Set Header. */
   0x00, 0x00, 0x03, 0x06,                                           /* dwWindowsVersion: must match the BOS capability. */
@@ -59,8 +59,44 @@ static uint8_t ms_os_20_desc[] = {
   0x00, 0x00                                                        /* PropertyData: second NUL terminates the string list. */
 };
 
-_Static_assert(sizeof(ms_os_20_desc) == USBD_MS_OS_20_DESC_SIZE,
+_Static_assert(sizeof(ms_os_20_template) == USBD_MS_OS_20_DESC_SIZE,
     "MS OS 2.0 descriptor set size mismatch");
+
+/* Runtime MS OS 2.0 descriptor set: add configuration and function subsets
+ * only when the vendor function is part of a composite device.
+ */
+__ALIGN_BEGIN static uint8_t ms_os_20_desc[USBD_MS_OS_20_DESC_SIZE + 16u] __ALIGN_END;
+static uint16_t ms_os_20_length;
+static uint8_t vendor_enabled;
+static uint8_t empty_bos[] = { 5u, 0x0Fu, 5u, 0u, 0u };
+
+void USBD_VENDOR_SetMode(uint8_t vcp_enabled, uint8_t winusb_enabled)
+{
+  static const uint8_t subset[] = {
+    8u, 0u, 1u, 0u, 0u, 0u, 0u, 0u, /* Configuration subset, configuration index 0. */
+    8u, 0u, 2u, 0u, 0u, 0u, 0u, 0u  /* Function subset, first interface 0. */
+  };
+  vendor_enabled = winusb_enabled;
+  ms_os_20_length = 0u;
+  if(winusb_enabled) {
+    memcpy(ms_os_20_desc, ms_os_20_template, 10u);
+    ms_os_20_length = 10u;
+    if(vcp_enabled) {
+      memcpy(&ms_os_20_desc[10], subset, sizeof(subset));
+      ms_os_20_desc[16] = LOBYTE(USBD_MS_OS_20_DESC_SIZE + 6u);
+      ms_os_20_desc[17] = HIBYTE(USBD_MS_OS_20_DESC_SIZE + 6u);
+      ms_os_20_desc[24] = LOBYTE(USBD_MS_OS_20_DESC_SIZE - 2u);
+      ms_os_20_desc[25] = HIBYTE(USBD_MS_OS_20_DESC_SIZE - 2u);
+      ms_os_20_length += sizeof(subset);
+    }
+    memcpy(&ms_os_20_desc[ms_os_20_length], &ms_os_20_template[10], USBD_MS_OS_20_DESC_SIZE - 10u);
+    ms_os_20_length += USBD_MS_OS_20_DESC_SIZE - 10u;
+    ms_os_20_desc[8] = LOBYTE(ms_os_20_length);
+    ms_os_20_desc[9] = HIBYTE(ms_os_20_length);
+  }
+  bos_desc[29] = LOBYTE(ms_os_20_length);
+  bos_desc[30] = HIBYTE(ms_os_20_length);
+}
 
 /* A single atomic snapshot is shared between the CM4 main loop and USB IRQ. */
 static uint32_t link_status;
@@ -70,8 +106,8 @@ static uint8_t response[4];
 uint8_t *USBD_VENDOR_BOS(USBD_SpeedTypeDef speed, uint16_t *length)
 {
   (void)speed;
-  *length = sizeof(bos_desc);
-  return bos_desc;
+  *length = vendor_enabled ? sizeof(bos_desc) : sizeof(empty_bos);
+  return vendor_enabled ? bos_desc : empty_bos;
 }
 
 void USBD_VENDOR_SetLinkStatus(uint8_t owner, uint8_t link_up, uint8_t configured)
@@ -94,9 +130,10 @@ static uint8_t send_response(USBD_HandleTypeDef *pdev, USBD_SetupReqTypedef *req
 uint8_t USBD_VENDOR_Request(USBD_HandleTypeDef *pdev, USBD_SetupReqTypedef *req)
 {
   uint32_t status = __atomic_load_n(&link_status, __ATOMIC_ACQUIRE);
+  if(!vendor_enabled) return USBD_FAIL;
   if(req->bmRequest == 0xC0u && req->bRequest == USBD_VENDOR_MS_OS_20 &&
       req->wIndex == 7u && req->wValue == 0u)
-    return send_response(pdev, req, ms_os_20_desc, sizeof(ms_os_20_desc));
+    return send_response(pdev, req, ms_os_20_desc, ms_os_20_length);
 
   if(req->wIndex != 0u || req->wValue != 0u || pdev->dev_state != USBD_STATE_CONFIGURED)
     return USBD_FAIL;

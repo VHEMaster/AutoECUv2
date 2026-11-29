@@ -68,8 +68,8 @@
 #define USBD_MANUFACTURER_STRING     "AutoECU"
 #define USBD_PID_FS     22336
 #define USBD_PRODUCT_STRING_FS     "AutoECUv2"
-#define USBD_CONFIGURATION_STRING_FS     "Vendor Config"
-#define USBD_INTERFACE_STRING_FS     "AutoECU Bulk"
+#define USBD_CONFIGURATION_STRING_FS     "AutoECU USB"
+#define USBD_INTERFACE_STRING_FS     "AutoECU Communication"
 
 /* USER CODE BEGIN PRIVATE_DEFINES */
 
@@ -335,6 +335,15 @@ uint8_t * USBD_FS_InterfaceStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *leng
   * @param  None
   * @retval None
   */
+void USBD_FS_SetMode(uint8_t vcp_enabled, uint8_t winusb_enabled)
+{
+  USBD_FS_DeviceDesc[2] = winusb_enabled ? 0x10u : 0x00u;
+  USBD_FS_DeviceDesc[4] = vcp_enabled ? (winusb_enabled ? 0xEFu : 0x02u) : 0u;
+  USBD_FS_DeviceDesc[5] = vcp_enabled ? 0x02u : 0u;
+  USBD_FS_DeviceDesc[6] = vcp_enabled && winusb_enabled ? 0x01u : 0u;
+  USBD_VENDOR_SetMode(vcp_enabled, winusb_enabled);
+}
+
 void USBD_FS_SetIdentity(uint16_t vid, uint16_t pid, const uint32_t uid[3])
 {
   USBD_FS_DeviceDesc[8] = LOBYTE(vid);

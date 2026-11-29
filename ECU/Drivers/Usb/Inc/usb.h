@@ -24,7 +24,33 @@ typedef struct {
 
     uint16_t vid;
     uint16_t pid;
+    uint16_t pid_vcp;
+    uint16_t pid_composite;
+
+    uint8_t *vcp_rx_packet;
+    uint8_t *vcp_tx_packet;
+    uint8_t *vcp_rx_buffer;
+    uint8_t *vcp_tx_buffer;
+    uint32_t vcp_rx_packet_size;
+    uint32_t vcp_tx_packet_size;
+    uint32_t vcp_rx_buffer_size;
+    uint32_t vcp_tx_buffer_size;
 }usb_init_ctx_t;
+
+typedef struct {
+    bool attached;
+    uint32_t generation;
+    uint32_t ring_generation;
+    bool rx_armed;
+    bool tx_busy;
+    uint32_t rx_read_pointer;
+    uint32_t rx_write_pointer;
+    uint32_t tx_read_pointer;
+    uint32_t tx_write_pointer;
+    uint32_t tx_length;
+}usb_vcp_ctx_t;
+
+typedef struct usb_ctx_tag usb_ctx_t;
 
 typedef struct usb_ctx_tag {
     usb_init_ctx_t init;
@@ -52,6 +78,9 @@ typedef struct usb_ctx_tag {
     uint32_t tx_write_pointer;
     uint32_t tx_length;
 
+    usb_vcp_ctx_t vcp;
+    uint32_t disconnect_time;
+
 }usb_ctx_t;
 
 error_t usb_init(usb_ctx_t *ctx, const usb_init_ctx_t *init_ctx);
@@ -69,5 +98,12 @@ error_t usb_rx_release(usb_ctx_t *ctx, uint32_t length);
 
 bool usb_is_connected(const usb_ctx_t *ctx);
 uint32_t usb_get_generation(const usb_ctx_t *ctx);
+
+error_t usb_vcp_tx(usb_ctx_t *ctx, const void *buffer, uint32_t length);
+error_t usb_vcp_rx(usb_ctx_t *ctx, void *buffer, uint32_t *p_length);
+error_t usb_vcp_rx_nocopy(usb_ctx_t *ctx, const void **p_buffer, uint32_t *p_length);
+error_t usb_vcp_rx_release(usb_ctx_t *ctx, uint32_t length);
+bool usb_vcp_is_connected(const usb_ctx_t *ctx);
+uint32_t usb_vcp_get_generation(const usb_ctx_t *ctx);
 
 #endif /* DRIVERS_USB_INC_USB_H_ */

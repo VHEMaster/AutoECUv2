@@ -15,8 +15,8 @@ error_t usb_init(usb_ctx_t *ctx, const usb_init_ctx_t *init_ctx)
   error_t err = E_OK;
 
   do {
-    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION((init_ctx->vid == 0u || init_ctx->pid == 0u), err = E_PARAM);
+    BREAK_IF_ACTION(ctx == NULL || init_ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(init_ctx->vid == 0u || init_ctx->pid == 0u || init_ctx->pid_vcp == 0u || init_ctx->pid_composite == 0u, err = E_PARAM);
 
     memset(ctx, 0u, sizeof(usb_ctx_t));
     memcpy(&ctx->init, init_ctx, sizeof(usb_init_ctx_t));
@@ -38,6 +38,7 @@ error_t usb_configure(usb_ctx_t *ctx, const usb_config_t *config, const uint32_t
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->initialized == false, err = E_INVALACT);
     BREAK_IF_ACTION(config == NULL || uid == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(config->enabled && !config->vcp_enabled && !config->winusb_enabled, err = E_PARAM);
 
     if(ATOMIC_LOAD(ctx->request_init)) {
       err = ATOMIC_LOAD(ctx->request_errcode);
@@ -103,8 +104,9 @@ void usb_loop_main(usb_ctx_t *ctx)
 
     usb_fsm(ctx);
     usb_sync_rings(ctx);
+    usb_vcp_loop(ctx, &hUsbDeviceFS);
 
-    BREAK_IF(ctx->configured == false);
+    BREAK_IF(ctx->configured == false || ctx->config.winusb_enabled == false);
 
     usb_arm_rx(ctx, &hUsbDeviceFS);
     usb_start_tx(ctx, &hUsbDeviceFS);

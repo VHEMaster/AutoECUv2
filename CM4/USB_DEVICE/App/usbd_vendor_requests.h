@@ -9,6 +9,7 @@
 #define USBD_VENDOR_REQUEST_CONNECTION 0x33u
 #define USBD_VENDOR_RELEASE_CONNECTION 0x34u
 
+void USBD_VENDOR_SetMode(uint8_t vcp_enabled, uint8_t winusb_enabled);
 uint8_t *USBD_VENDOR_BOS(USBD_SpeedTypeDef speed, uint16_t *length);
 void USBD_VENDOR_SetLinkStatus(uint8_t owner, uint8_t link_up, uint8_t configured);
 uint8_t USBD_VENDOR_TakeRequests(void);

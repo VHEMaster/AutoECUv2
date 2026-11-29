@@ -106,6 +106,7 @@
 /** Descriptor for the Usb device. */
 extern USBD_DescriptorsTypeDef FS_Desc;
 void USBD_FS_SetIdentity(uint16_t vid, uint16_t pid, const uint32_t uid[3]);
+void USBD_FS_SetMode(uint8_t vcp_enabled, uint8_t winusb_enabled);
 
 /* USER CODE BEGIN EXPORTED_VARIABLES */
 

@@ -10,6 +10,10 @@
 
 #include "usb.h"
 #include "usb_device.h"
+#include "usbd_cdc.h"
+
+extern USBD_CDC_ItfTypeDef usb_vcp_interface;
+void usb_vcp_loop(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev);
 
 void usb_set_device_ctx(usb_ctx_t *ctx);
 void usb_sync_rings(usb_ctx_t *ctx);
