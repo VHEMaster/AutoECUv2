@@ -10,16 +10,13 @@
 
 #include "config_ckp.h"
 #include "config_cmp.h"
-#include "config_ect.h"
+#include "config_temperature.h"
 #include "config_egt.h"
-#include "config_iat.h"
 #include "config_maf.h"
-#include "config_map.h"
+#include "config_pressure.h"
 #include "config_tps.h"
 #include "config_vss.h"
 #include "config_aps.h"
-#include "config_ots.h"
-#include "config_ops.h"
 
 #include "compiler.h"
 
@@ -74,14 +71,14 @@ void middlelayer_sensors_init(void)
     }
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
-    for(int i = 0; i < ECU_SENSOR_ECT_MAX; i++) {
-      err = ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_ECT, i, &sensor_ctx);
+    for(int i = 0; i < ECU_SENSOR_TEMPERATURE_MAX; i++) {
+      err = ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_TEMPERATURE, i, &sensor_ctx);
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
-      err = ecu_sensors_ect_init(i, (ect_ctx_t *)sensor_ctx);
+      err = ecu_sensors_temperature_init(i, (temperature_ctx_t *)sensor_ctx);
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
-      err = ecu_sensors_set_sensor_initialized(ECU_SENSOR_TYPE_ECT, i, true);
+      err = ecu_sensors_set_sensor_initialized(ECU_SENSOR_TYPE_TEMPERATURE, i, true);
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
     }
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
@@ -98,18 +95,6 @@ void middlelayer_sensors_init(void)
     }
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
-    for(int i = 0; i < ECU_SENSOR_IAT_MAX; i++) {
-      err = ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_IAT, i, &sensor_ctx);
-      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
-
-      err = ecu_sensors_iat_init(i, (iat_ctx_t *)sensor_ctx);
-      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
-
-      err = ecu_sensors_set_sensor_initialized(ECU_SENSOR_TYPE_IAT, i, true);
-      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
-    }
-    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
-
     for(int i = 0; i < ECU_SENSOR_MAF_MAX; i++) {
       err = ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_MAF, i, &sensor_ctx);
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
@@ -122,14 +107,14 @@ void middlelayer_sensors_init(void)
     }
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
-    for(int i = 0; i < ECU_SENSOR_MAP_MAX; i++) {
-      err = ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_MAP, i, &sensor_ctx);
+    for(int i = 0; i < ECU_SENSOR_PRESSURE_MAX; i++) {
+      err = ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_PRESSURE, i, &sensor_ctx);
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
-      err = ecu_sensors_map_init(i, (map_ctx_t *)sensor_ctx);
+      err = ecu_sensors_pressure_init(i, (pressure_ctx_t *)sensor_ctx);
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
-      err = ecu_sensors_set_sensor_initialized(ECU_SENSOR_TYPE_MAP, i, true);
+      err = ecu_sensors_set_sensor_initialized(ECU_SENSOR_TYPE_PRESSURE, i, true);
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
     }
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
@@ -166,30 +151,6 @@ void middlelayer_sensors_init(void)
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
       err = ecu_sensors_set_sensor_initialized(ECU_SENSOR_TYPE_APS, i, true);
-      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
-    }
-    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
-
-    for(int i = 0; i < ECU_SENSOR_OTS_MAX; i++) {
-      err = ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_OTS, i, &sensor_ctx);
-      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
-
-      err = ecu_sensors_ots_init(i, (ots_ctx_t *)sensor_ctx);
-      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
-
-      err = ecu_sensors_set_sensor_initialized(ECU_SENSOR_TYPE_OTS, i, true);
-      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
-    }
-    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
-
-    for(int i = 0; i < ECU_SENSOR_OPS_MAX; i++) {
-      err = ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_OPS, i, &sensor_ctx);
-      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
-
-      err = ecu_sensors_ops_init(i, (ops_ctx_t *)sensor_ctx);
-      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
-
-      err = ecu_sensors_set_sensor_initialized(ECU_SENSOR_TYPE_OPS, i, true);
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
     }
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));

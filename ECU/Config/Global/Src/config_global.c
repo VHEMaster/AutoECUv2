@@ -140,7 +140,7 @@ static const ecu_config_device_config_t ecu_config_global_device_config[ECU_CONF
 };
 
 static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONFIG_SENSOR_TYPE_ALL] = {
-    {
+    [ECU_CONFIG_SENSOR_TYPE_CKP] = {
         .device_type = ECU_SENSOR_TYPE_CKP,
         .instances_count = ECU_SENSOR_CKP_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_sensors_ckp_configure,
@@ -159,8 +159,8 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
                 }
             },
         },
-    }, //ECU_CONFIG_SENSOR_TYPE_CKP
-    {
+    },
+    [ECU_CONFIG_SENSOR_TYPE_CMP] = {
         .device_type = ECU_SENSOR_TYPE_CMP,
         .instances_count = ECU_SENSOR_CMP_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_sensors_cmp_configure,
@@ -179,28 +179,8 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
                 }
             },
         },
-    }, //ECU_CONFIG_SENSOR_TYPE_CMP
-    {
-        .device_type = ECU_SENSOR_TYPE_ECT,
-        .instances_count = ECU_SENSOR_ECT_MAX,
-        .configure_func = (ecu_config_configure_func_t)ecu_sensors_ect_configure,
-        .reset_func = (ecu_config_reset_func_t)ecu_sensors_ect_reset,
-        .generic = {
-            .flash_section_type = FLASH_SECTION_TYPE_SENSOR_ECT,
-            .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_sensors_ect_get_default_config,
-            .data_ptr = &ecu_config_global_engine.sens.ect[0],
-            .data_size = sizeof(ecu_config_global_engine.sens.ect[0]),
-            .versions_count = ECT_CONFIG_VERSION_MAX,
-            .versions = {
-                {
-                    .version = ECT_CONFIG_VERSION_V1,
-                    .size = sizeof(ect_config_v1_t),
-                    .translate_func = NULL,
-                }
-            },
-        },
-    }, //ECU_CONFIG_SENSOR_TYPE_ECT
-    {
+    },
+    [ECU_CONFIG_SENSOR_TYPE_EGT] = {
         .device_type = ECU_SENSOR_TYPE_EGT,
         .instances_count = ECU_SENSOR_EGT_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_sensors_egt_configure,
@@ -219,28 +199,8 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
                 }
             },
         },
-    }, //ECU_CONFIG_SENSOR_TYPE_EGT
-    {
-        .device_type = ECU_SENSOR_TYPE_IAT,
-        .instances_count = ECU_SENSOR_IAT_MAX,
-        .configure_func = (ecu_config_configure_func_t)ecu_sensors_iat_configure,
-        .reset_func = (ecu_config_reset_func_t)ecu_sensors_iat_reset,
-        .generic = {
-            .flash_section_type = FLASH_SECTION_TYPE_SENSOR_IAT,
-            .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_sensors_iat_get_default_config,
-            .data_ptr = &ecu_config_global_engine.sens.iat[0],
-            .data_size = sizeof(ecu_config_global_engine.sens.iat[0]),
-            .versions_count = IAT_CONFIG_VERSION_MAX,
-            .versions = {
-                {
-                    .version = IAT_CONFIG_VERSION_V1,
-                    .size = sizeof(iat_config_v1_t),
-                    .translate_func = NULL,
-                }
-            },
-        },
-    }, //ECU_CONFIG_SENSOR_TYPE_IAT
-    {
+    },
+    [ECU_CONFIG_SENSOR_TYPE_MAF] = {
         .device_type = ECU_SENSOR_TYPE_MAF,
         .instances_count = ECU_SENSOR_MAF_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_sensors_maf_configure,
@@ -259,28 +219,8 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
                 }
             },
         },
-    }, //ECU_CONFIG_SENSOR_TYPE_MAF
-    {
-        .device_type = ECU_SENSOR_TYPE_MAP,
-        .instances_count = ECU_SENSOR_MAP_MAX,
-        .configure_func = (ecu_config_configure_func_t)ecu_sensors_map_configure,
-        .reset_func = (ecu_config_reset_func_t)ecu_sensors_map_reset,
-        .generic = {
-            .flash_section_type = FLASH_SECTION_TYPE_SENSOR_MAP,
-            .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_sensors_map_get_default_config,
-            .data_ptr = &ecu_config_global_engine.sens.map[0],
-            .data_size = sizeof(ecu_config_global_engine.sens.map[0]),
-            .versions_count = MAP_CONFIG_VERSION_MAX,
-            .versions = {
-                {
-                    .version = MAP_CONFIG_VERSION_V1,
-                    .size = sizeof(map_config_v1_t),
-                    .translate_func = NULL,
-                }
-            },
-        },
-    }, //ECU_CONFIG_SENSOR_TYPE_MAP
-    {
+    },
+    [ECU_CONFIG_SENSOR_TYPE_TPS] = {
         .device_type = ECU_SENSOR_TYPE_TPS,
         .instances_count = ECU_SENSOR_TPS_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_sensors_tps_configure,
@@ -299,8 +239,8 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
                 }
             },
         },
-    }, //ECU_CONFIG_SENSOR_TYPE_TPS
-    {
+    },
+    [ECU_CONFIG_SENSOR_TYPE_VSS] = {
         .device_type = ECU_SENSOR_TYPE_VSS,
         .instances_count = ECU_SENSOR_VSS_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_sensors_vss_configure,
@@ -319,8 +259,8 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
                 }
             },
         },
-    }, //ECU_CONFIG_SENSOR_TYPE_VSS
-    {
+    },
+    [ECU_CONFIG_SENSOR_TYPE_APS] = {
         .device_type = ECU_SENSOR_TYPE_APS,
         .instances_count = ECU_SENSOR_APS_MAX,
         .configure_func = (ecu_config_configure_func_t)ecu_sensors_aps_configure,
@@ -339,47 +279,47 @@ static const ecu_config_device_config_t ecu_config_global_sensor_config[ECU_CONF
                 }
             },
         },
-    }, //ECU_CONFIG_SENSOR_TYPE_APS
-    {
-        .device_type = ECU_SENSOR_TYPE_OTS,
-        .instances_count = ECU_SENSOR_OTS_MAX,
-        .configure_func = (ecu_config_configure_func_t)ecu_sensors_ots_configure,
-        .reset_func = (ecu_config_reset_func_t)ecu_sensors_ots_reset,
+    },
+    [ECU_CONFIG_SENSOR_TYPE_PRESSURE] = {
+        .device_type = ECU_SENSOR_TYPE_PRESSURE,
+        .instances_count = ECU_SENSOR_PRESSURE_MAX,
+        .configure_func = (ecu_config_configure_func_t)ecu_sensors_pressure_configure,
+        .reset_func = (ecu_config_reset_func_t)ecu_sensors_pressure_reset,
         .generic = {
-            .flash_section_type = FLASH_SECTION_TYPE_SENSOR_OTS,
-            .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_sensors_ots_get_default_config,
-            .data_ptr = &ecu_config_global_engine.sens.ots[0],
-            .data_size = sizeof(ecu_config_global_engine.sens.ots[0]),
-            .versions_count = OTS_CONFIG_VERSION_MAX,
+            .flash_section_type = FLASH_SECTION_TYPE_SENSOR_PRESSURE,
+            .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_sensors_pressure_get_default_config,
+            .data_ptr = &ecu_config_global_engine.sens.pressure[0],
+            .data_size = sizeof(ecu_config_global_engine.sens.pressure[0]),
+            .versions_count = PRESSURE_CONFIG_VERSION_MAX,
             .versions = {
                 {
-                    .version = OTS_CONFIG_VERSION_V1,
-                    .size = sizeof(ots_config_v1_t),
+                    .version = PRESSURE_CONFIG_VERSION_V1,
+                    .size = sizeof(pressure_config_v1_t),
                     .translate_func = NULL,
                 }
             },
         },
-    }, //ECU_CONFIG_SENSOR_TYPE_OTS
-    {
-        .device_type = ECU_SENSOR_TYPE_OPS,
-        .instances_count = ECU_SENSOR_OPS_MAX,
-        .configure_func = (ecu_config_configure_func_t)ecu_sensors_ops_configure,
-        .reset_func = (ecu_config_reset_func_t)ecu_sensors_ops_reset,
+    },
+    [ECU_CONFIG_SENSOR_TYPE_TEMPERATURE] = {
+        .device_type = ECU_SENSOR_TYPE_TEMPERATURE,
+        .instances_count = ECU_SENSOR_TEMPERATURE_MAX,
+        .configure_func = (ecu_config_configure_func_t)ecu_sensors_temperature_configure,
+        .reset_func = (ecu_config_reset_func_t)ecu_sensors_temperature_reset,
         .generic = {
-            .flash_section_type = FLASH_SECTION_TYPE_SENSOR_OPS,
-            .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_sensors_ops_get_default_config,
-            .data_ptr = &ecu_config_global_engine.sens.ops[0],
-            .data_size = sizeof(ecu_config_global_engine.sens.ops[0]),
-            .versions_count = OPS_CONFIG_VERSION_MAX,
+            .flash_section_type = FLASH_SECTION_TYPE_SENSOR_TEMPERATURE,
+            .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_sensors_temperature_get_default_config,
+            .data_ptr = &ecu_config_global_engine.sens.temperature[0],
+            .data_size = sizeof(ecu_config_global_engine.sens.temperature[0]),
+            .versions_count = TEMPERATURE_CONFIG_VERSION_MAX,
             .versions = {
                 {
-                    .version = OPS_CONFIG_VERSION_V1,
-                    .size = sizeof(ops_config_v1_t),
+                    .version = TEMPERATURE_CONFIG_VERSION_V1,
+                    .size = sizeof(temperature_config_v1_t),
                     .translate_func = NULL,
                 }
             },
         },
-    }, //ECU_CONFIG_SENSOR_TYPE_OPS
+    },
 };
 
 static const ecu_config_device_config_t ecu_config_global_module_config[ECU_CONFIG_MODULE_TYPE_ALL] = {

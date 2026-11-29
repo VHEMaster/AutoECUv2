@@ -176,7 +176,7 @@
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Common"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
-						<entry excluding="Drivers/Usb|Drivers/Rs422|MiddleLayer/Src/middlelayer_comm.c|Drivers/Can|Communication" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="ECU"/>
+						<entry excluding="Drivers/Usb|Drivers/Rs422|MiddleLayer/Src/middlelayer_comm.c|Drivers/Can|Communication|Sensors/ECT|Sensors/IAT|Sensors/MAP|Sensors/OPS|Sensors/OTS|Config/Sensors/Src/config_ect.c|Config/Sensors/Src/config_iat.c|Config/Sensors/Src/config_map.c|Config/Sensors/Src/config_ops.c|Config/Sensors/Src/config_ots.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="ECU"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Math"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Multicore"/>
 					</sourceEntries>
@@ -355,7 +355,7 @@
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Common"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Core"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Drivers"/>
-						<entry excluding="Drivers/Usb|Drivers/Rs422|MiddleLayer/Src/middlelayer_comm.c|Drivers/Can|Communication" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="ECU"/>
+						<entry excluding="Drivers/Usb|Drivers/Rs422|MiddleLayer/Src/middlelayer_comm.c|Drivers/Can|Communication|Sensors/ECT|Sensors/IAT|Sensors/MAP|Sensors/OPS|Sensors/OTS|Config/Sensors/Src/config_ect.c|Config/Sensors/Src/config_iat.c|Config/Sensors/Src/config_map.c|Config/Sensors/Src/config_ops.c|Config/Sensors/Src/config_ots.c" flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="ECU"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Math"/>
 						<entry flags="VALUE_WORKSPACE_PATH|RESOLVED" kind="sourcePath" name="Multicore"/>
 					</sourceEntries>

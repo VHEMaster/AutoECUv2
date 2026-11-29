@@ -46,12 +46,6 @@ static const ecu_core_calcdata_sensors_ctx_t ecu_core_calcdata_sensors_ctx = {
             .func_invalidate = calcdata_sensor_invalidate_cmp,
             .userdata = NULL,
         },
-        [ECU_SENSOR_TYPE_TEMPERATURE] = {
-            .max = ECU_SENSOR_TEMPERATURE_MAX,
-            .func_read = calcdata_sensor_read_temperature,
-            .func_invalidate = calcdata_sensor_invalidate_temperature,
-            .userdata = NULL,
-        },
         [ECU_SENSOR_TYPE_EGT] = {
             .max = ECU_SENSOR_EGT_MAX,
             .func_read = calcdata_sensor_read_egt,
@@ -62,12 +56,6 @@ static const ecu_core_calcdata_sensors_ctx_t ecu_core_calcdata_sensors_ctx = {
             .max = ECU_SENSOR_MAF_MAX,
             .func_read = calcdata_sensor_read_maf,
             .func_invalidate = calcdata_sensor_invalidate_maf,
-            .userdata = NULL,
-        },
-        [ECU_SENSOR_TYPE_PRESSURE] = {
-            .max = ECU_SENSOR_PRESSURE_MAX,
-            .func_read = calcdata_sensor_read_pressure,
-            .func_invalidate = calcdata_sensor_invalidate_pressure,
             .userdata = NULL,
         },
         [ECU_SENSOR_TYPE_TPS] = {
@@ -86,6 +74,18 @@ static const ecu_core_calcdata_sensors_ctx_t ecu_core_calcdata_sensors_ctx = {
             .max = ECU_SENSOR_APS_MAX,
             .func_read = calcdata_sensor_read_aps,
             .func_invalidate = calcdata_sensor_invalidate_aps,
+            .userdata = NULL,
+        },
+        [ECU_SENSOR_TYPE_PRESSURE] = {
+            .max = ECU_SENSOR_PRESSURE_MAX,
+            .func_read = calcdata_sensor_read_pressure,
+            .func_invalidate = calcdata_sensor_invalidate_pressure,
+            .userdata = NULL,
+        },
+        [ECU_SENSOR_TYPE_TEMPERATURE] = {
+            .max = ECU_SENSOR_TEMPERATURE_MAX,
+            .func_read = calcdata_sensor_read_temperature,
+            .func_invalidate = calcdata_sensor_invalidate_temperature,
             .userdata = NULL,
         },
     },

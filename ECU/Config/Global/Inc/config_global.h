@@ -16,6 +16,8 @@
 #include "config_calcdata.h"
 #include "config_devices.h"
 #include "config_sensors.h"
+#include "config_pressure.h"
+#include "config_temperature.h"
 #include "config_modules.h"
 #include "config_timings.h"
 #include "config_calibration.h"
@@ -30,16 +32,11 @@
 
 #include "config_ckp.h"
 #include "config_cmp.h"
-#include "config_ect.h"
 #include "config_egt.h"
-#include "config_iat.h"
 #include "config_maf.h"
-#include "config_map.h"
 #include "config_tps.h"
 #include "config_vss.h"
 #include "config_aps.h"
-#include "config_ops.h"
-#include "config_ots.h"
 
 #include "config_etc.h"
 #include "config_vvt.h"
@@ -100,16 +97,13 @@ typedef enum {
 typedef enum {
   ECU_CONFIG_SENSOR_TYPE_CKP = 0,
   ECU_CONFIG_SENSOR_TYPE_CMP,
-  ECU_CONFIG_SENSOR_TYPE_ECT,
   ECU_CONFIG_SENSOR_TYPE_EGT,
-  ECU_CONFIG_SENSOR_TYPE_IAT,
   ECU_CONFIG_SENSOR_TYPE_MAF,
-  ECU_CONFIG_SENSOR_TYPE_MAP,
   ECU_CONFIG_SENSOR_TYPE_TPS,
   ECU_CONFIG_SENSOR_TYPE_VSS,
   ECU_CONFIG_SENSOR_TYPE_APS,
-  ECU_CONFIG_SENSOR_TYPE_OTS,
-  ECU_CONFIG_SENSOR_TYPE_OPS,
+  ECU_CONFIG_SENSOR_TYPE_PRESSURE,
+  ECU_CONFIG_SENSOR_TYPE_TEMPERATURE,
   ECU_CONFIG_SENSOR_TYPE_ALL,
   ECU_CONFIG_SENSOR_TYPE_MAX
 }ecu_config_sensor_type_t;

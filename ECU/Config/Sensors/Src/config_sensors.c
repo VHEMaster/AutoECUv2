@@ -56,115 +56,89 @@ typedef struct {
 
 static ckp_ctx_t ecu_config_ckp_ctx[ECU_SENSOR_CKP_MAX];
 static cmp_ctx_t ecu_config_cmp_ctx[ECU_SENSOR_CMP_MAX];
-static ect_ctx_t ecu_config_ect_ctx[ECU_SENSOR_ECT_MAX];
 static egt_ctx_t ecu_config_egt_ctx[ECU_SENSOR_EGT_MAX];
-static iat_ctx_t ecu_config_iat_ctx[ECU_SENSOR_IAT_MAX];
 static maf_ctx_t ecu_config_maf_ctx[ECU_SENSOR_MAF_MAX];
-static map_ctx_t ecu_config_map_ctx[ECU_SENSOR_MAP_MAX];
 static tps_ctx_t ecu_config_tps_ctx[ECU_SENSOR_TPS_MAX];
 static vss_ctx_t ecu_config_vss_ctx[ECU_SENSOR_VSS_MAX];
 static aps_ctx_t ecu_config_aps_ctx[ECU_SENSOR_APS_MAX];
-static ots_ctx_t ecu_config_ots_ctx[ECU_SENSOR_OTS_MAX];
-static ops_ctx_t ecu_config_ops_ctx[ECU_SENSOR_OPS_MAX];
+
+static pressure_ctx_t ecu_config_pressure_ctx[ECU_SENSOR_PRESSURE_MAX];
+static temperature_ctx_t ecu_config_temperature_ctx[ECU_SENSOR_TEMPERATURE_MAX];
 
 static const ecu_config_sensors_config_t ecu_config_sensors = {
     .interfaces = {
-        {
+        [ECU_SENSOR_TYPE_CKP] = {
             .loop_main = (ecu_sensor_loop_func_t)ckp_loop_main,
             .loop_slow = (ecu_sensor_loop_func_t)ckp_loop_slow,
             .loop_fast = (ecu_sensor_loop_func_t)ckp_loop_fast,
             .instance_max = ECU_SENSOR_CKP_MAX,
             .params_read_count = ECU_SENSOR_CKP_READ_PARAM_MAX,
             .params_write_count = 0,
-        }, //ECU_SENSOR_TYPE_CKP
-        {
+        },
+        [ECU_SENSOR_TYPE_CMP] = {
             .loop_main = (ecu_sensor_loop_func_t)cmp_loop_main,
             .loop_slow = (ecu_sensor_loop_func_t)cmp_loop_slow,
             .loop_fast = (ecu_sensor_loop_func_t)cmp_loop_fast,
             .instance_max = ECU_SENSOR_CMP_MAX,
             .params_read_count = ECU_SENSOR_CMP_READ_PARAM_MAX,
             .params_write_count = 0,
-        }, //ECU_SENSOR_TYPE_CMP
-        {
-            .loop_main = (ecu_sensor_loop_func_t)NULL,
-            .loop_slow = (ecu_sensor_loop_func_t)ect_loop_slow,
-            .loop_fast = (ecu_sensor_loop_func_t)NULL,
-            .instance_max = ECU_SENSOR_ECT_MAX,
-            .params_read_count = ECU_SENSOR_ECT_READ_PARAM_MAX,
-            .params_write_count = 0,
-        }, //ECU_SENSOR_TYPE_ECT
-        {
+        },
+        [ECU_SENSOR_TYPE_EGT] = {
             .loop_main = (ecu_sensor_loop_func_t)NULL,
             .loop_slow = (ecu_sensor_loop_func_t)egt_loop_slow,
             .loop_fast = (ecu_sensor_loop_func_t)NULL,
             .instance_max = ECU_SENSOR_EGT_MAX,
             .params_read_count = ECU_SENSOR_EGT_READ_PARAM_MAX,
             .params_write_count = 0,
-        }, //ECU_SENSOR_TYPE_EGT
-        {
-            .loop_main = (ecu_sensor_loop_func_t)NULL,
-            .loop_slow = (ecu_sensor_loop_func_t)iat_loop_slow,
-            .loop_fast = (ecu_sensor_loop_func_t)NULL,
-            .instance_max = ECU_SENSOR_IAT_MAX,
-            .params_read_count = ECU_SENSOR_IAT_READ_PARAM_MAX,
-            .params_write_count = 0,
-        }, //ECU_SENSOR_TYPE_IAT
-        {
+        },
+        [ECU_SENSOR_TYPE_MAF] = {
             .loop_main = (ecu_sensor_loop_func_t)NULL,
             .loop_slow = (ecu_sensor_loop_func_t)maf_loop_slow,
             .loop_fast = (ecu_sensor_loop_func_t)NULL,
             .instance_max = ECU_SENSOR_MAF_MAX,
             .params_read_count = ECU_SENSOR_MAF_READ_PARAM_MAX,
             .params_write_count = 0,
-        }, //ECU_SENSOR_TYPE_MAF
-        {
-            .loop_main = (ecu_sensor_loop_func_t)NULL,
-            .loop_slow = (ecu_sensor_loop_func_t)map_loop_slow,
-            .loop_fast = (ecu_sensor_loop_func_t)NULL,
-            .instance_max = ECU_SENSOR_MAP_MAX,
-            .params_read_count = ECU_SENSOR_MAP_READ_PARAM_MAX,
-            .params_write_count = 0,
-        }, //ECU_SENSOR_TYPE_MAP
-        {
+        },
+        [ECU_SENSOR_TYPE_TPS] = {
             .loop_main = (ecu_sensor_loop_func_t)NULL,
             .loop_slow = (ecu_sensor_loop_func_t)tps_loop_slow,
             .loop_fast = (ecu_sensor_loop_func_t)NULL,
             .instance_max = ECU_SENSOR_TPS_MAX,
             .params_read_count = ECU_SENSOR_TPS_READ_PARAM_MAX,
             .params_write_count = 0,
-        }, //ECU_SENSOR_TYPE_TPS
-        {
+        },
+        [ECU_SENSOR_TYPE_VSS] = {
             .loop_main = (ecu_sensor_loop_func_t)NULL,
             .loop_slow = (ecu_sensor_loop_func_t)vss_loop_slow,
             .loop_fast = (ecu_sensor_loop_func_t)NULL,
             .instance_max = ECU_SENSOR_VSS_MAX,
             .params_read_count = ECU_SENSOR_VSS_READ_PARAM_MAX,
             .params_write_count = 0,
-        }, //ECU_SENSOR_TYPE_VSS
-        {
+        },
+        [ECU_SENSOR_TYPE_APS] = {
             .loop_main = (ecu_sensor_loop_func_t)NULL,
             .loop_slow = (ecu_sensor_loop_func_t)aps_loop_slow,
             .loop_fast = (ecu_sensor_loop_func_t)NULL,
             .instance_max = ECU_SENSOR_APS_MAX,
             .params_read_count = ECU_SENSOR_APS_READ_PARAM_MAX,
             .params_write_count = 0,
-        }, //ECU_SENSOR_TYPE_APS
-        {
+        },
+        [ECU_SENSOR_TYPE_PRESSURE] = {
             .loop_main = (ecu_sensor_loop_func_t)NULL,
-            .loop_slow = (ecu_sensor_loop_func_t)ots_loop_slow,
+            .loop_slow = (ecu_sensor_loop_func_t)pressure_loop_slow,
             .loop_fast = (ecu_sensor_loop_func_t)NULL,
-            .instance_max = ECU_SENSOR_OTS_MAX,
-            .params_read_count = ECU_SENSOR_OTS_READ_PARAM_MAX,
+            .instance_max = ECU_SENSOR_PRESSURE_MAX,
+            .params_read_count = ECU_SENSOR_PRESSURE_READ_PARAM_MAX,
             .params_write_count = 0,
-        }, //ECU_SENSOR_TYPE_OTS
-        {
+        },
+        [ECU_SENSOR_TYPE_TEMPERATURE] = {
             .loop_main = (ecu_sensor_loop_func_t)NULL,
-            .loop_slow = (ecu_sensor_loop_func_t)ops_loop_slow,
+            .loop_slow = (ecu_sensor_loop_func_t)temperature_loop_slow,
             .loop_fast = (ecu_sensor_loop_func_t)NULL,
-            .instance_max = ECU_SENSOR_OPS_MAX,
-            .params_read_count = ECU_SENSOR_OPS_READ_PARAM_MAX,
+            .instance_max = ECU_SENSOR_TEMPERATURE_MAX,
+            .params_read_count = ECU_SENSOR_TEMPERATURE_READ_PARAM_MAX,
             .params_write_count = 0,
-        }, //ECU_SENSOR_TYPE_OPS
+        },
     },
     .sensors = {
         {
@@ -193,16 +167,6 @@ static const ecu_config_sensors_config_t ecu_config_sensors = {
             .ctx = &ecu_config_cmp_ctx[ECU_SENSOR_CMP_4],
         },
         {
-            .type = ECU_SENSOR_TYPE_ECT,
-            .instance = ECU_SENSOR_ECT_1,
-            .ctx = &ecu_config_ect_ctx[ECU_SENSOR_ECT_1],
-        },
-        {
-            .type = ECU_SENSOR_TYPE_ECT,
-            .instance = ECU_SENSOR_ECT_2,
-            .ctx = &ecu_config_ect_ctx[ECU_SENSOR_ECT_2],
-        },
-        {
             .type = ECU_SENSOR_TYPE_EGT,
             .instance = ECU_SENSOR_EGT_1,
             .ctx = &ecu_config_egt_ctx[ECU_SENSOR_EGT_1],
@@ -213,16 +177,6 @@ static const ecu_config_sensors_config_t ecu_config_sensors = {
             .ctx = &ecu_config_egt_ctx[ECU_SENSOR_EGT_2],
         },
         {
-            .type = ECU_SENSOR_TYPE_IAT,
-            .instance = ECU_SENSOR_IAT_1,
-            .ctx = &ecu_config_iat_ctx[ECU_SENSOR_IAT_1],
-        },
-        {
-            .type = ECU_SENSOR_TYPE_IAT,
-            .instance = ECU_SENSOR_IAT_2,
-            .ctx = &ecu_config_iat_ctx[ECU_SENSOR_IAT_2],
-        },
-        {
             .type = ECU_SENSOR_TYPE_MAF,
             .instance = ECU_SENSOR_MAF_1,
             .ctx = &ecu_config_maf_ctx[ECU_SENSOR_MAF_1],
@@ -231,26 +185,6 @@ static const ecu_config_sensors_config_t ecu_config_sensors = {
             .type = ECU_SENSOR_TYPE_MAF,
             .instance = ECU_SENSOR_MAF_2,
             .ctx = &ecu_config_maf_ctx[ECU_SENSOR_MAF_2],
-        },
-        {
-            .type = ECU_SENSOR_TYPE_MAP,
-            .instance = ECU_SENSOR_MAP_1,
-            .ctx = &ecu_config_map_ctx[ECU_SENSOR_MAP_1],
-        },
-        {
-            .type = ECU_SENSOR_TYPE_MAP,
-            .instance = ECU_SENSOR_MAP_2,
-            .ctx = &ecu_config_map_ctx[ECU_SENSOR_MAP_2],
-        },
-        {
-            .type = ECU_SENSOR_TYPE_MAP,
-            .instance = ECU_SENSOR_MAP_3,
-            .ctx = &ecu_config_map_ctx[ECU_SENSOR_MAP_3],
-        },
-        {
-            .type = ECU_SENSOR_TYPE_MAP,
-            .instance = ECU_SENSOR_MAP_4,
-            .ctx = &ecu_config_map_ctx[ECU_SENSOR_MAP_4],
         },
         {
             .type = ECU_SENSOR_TYPE_TPS,
@@ -273,24 +207,64 @@ static const ecu_config_sensors_config_t ecu_config_sensors = {
             .ctx = &ecu_config_aps_ctx[ECU_SENSOR_APS_1],
         },
         {
-            .type = ECU_SENSOR_TYPE_OTS,
-            .instance = ECU_SENSOR_OTS_1,
-            .ctx = &ecu_config_ots_ctx[ECU_SENSOR_OTS_1],
+            .type = ECU_SENSOR_TYPE_PRESSURE,
+            .instance = ECU_SENSOR_PRESSURE_1,
+            .ctx = &ecu_config_pressure_ctx[ECU_SENSOR_PRESSURE_1],
         },
         {
-            .type = ECU_SENSOR_TYPE_OTS,
-            .instance = ECU_SENSOR_OTS_2,
-            .ctx = &ecu_config_ots_ctx[ECU_SENSOR_OTS_2],
+            .type = ECU_SENSOR_TYPE_PRESSURE,
+            .instance = ECU_SENSOR_PRESSURE_2,
+            .ctx = &ecu_config_pressure_ctx[ECU_SENSOR_PRESSURE_2],
         },
         {
-            .type = ECU_SENSOR_TYPE_OPS,
-            .instance = ECU_SENSOR_OPS_1,
-            .ctx = &ecu_config_ops_ctx[ECU_SENSOR_OPS_1],
+            .type = ECU_SENSOR_TYPE_PRESSURE,
+            .instance = ECU_SENSOR_PRESSURE_3,
+            .ctx = &ecu_config_pressure_ctx[ECU_SENSOR_PRESSURE_3],
         },
         {
-            .type = ECU_SENSOR_TYPE_OPS,
-            .instance = ECU_SENSOR_OPS_2,
-            .ctx = &ecu_config_ops_ctx[ECU_SENSOR_OPS_2],
+            .type = ECU_SENSOR_TYPE_PRESSURE,
+            .instance = ECU_SENSOR_PRESSURE_4,
+            .ctx = &ecu_config_pressure_ctx[ECU_SENSOR_PRESSURE_4],
+        },
+        {
+            .type = ECU_SENSOR_TYPE_PRESSURE,
+            .instance = ECU_SENSOR_PRESSURE_5,
+            .ctx = &ecu_config_pressure_ctx[ECU_SENSOR_PRESSURE_5],
+        },
+        {
+            .type = ECU_SENSOR_TYPE_PRESSURE,
+            .instance = ECU_SENSOR_PRESSURE_6,
+            .ctx = &ecu_config_pressure_ctx[ECU_SENSOR_PRESSURE_6],
+        },
+        {
+            .type = ECU_SENSOR_TYPE_TEMPERATURE,
+            .instance = ECU_SENSOR_TEMPERATURE_1,
+            .ctx = &ecu_config_temperature_ctx[ECU_SENSOR_TEMPERATURE_1],
+        },
+        {
+            .type = ECU_SENSOR_TYPE_TEMPERATURE,
+            .instance = ECU_SENSOR_TEMPERATURE_2,
+            .ctx = &ecu_config_temperature_ctx[ECU_SENSOR_TEMPERATURE_2],
+        },
+        {
+            .type = ECU_SENSOR_TYPE_TEMPERATURE,
+            .instance = ECU_SENSOR_TEMPERATURE_3,
+            .ctx = &ecu_config_temperature_ctx[ECU_SENSOR_TEMPERATURE_3],
+        },
+        {
+            .type = ECU_SENSOR_TYPE_TEMPERATURE,
+            .instance = ECU_SENSOR_TEMPERATURE_4,
+            .ctx = &ecu_config_temperature_ctx[ECU_SENSOR_TEMPERATURE_4],
+        },
+        {
+            .type = ECU_SENSOR_TYPE_TEMPERATURE,
+            .instance = ECU_SENSOR_TEMPERATURE_5,
+            .ctx = &ecu_config_temperature_ctx[ECU_SENSOR_TEMPERATURE_5],
+        },
+        {
+            .type = ECU_SENSOR_TYPE_TEMPERATURE,
+            .instance = ECU_SENSOR_TEMPERATURE_6,
+            .ctx = &ecu_config_temperature_ctx[ECU_SENSOR_TEMPERATURE_6],
         },
     },
 };
@@ -622,29 +596,14 @@ error_t ecu_sensors_get_cmp_ctx(ecu_sensor_cmp_t instance, cmp_ctx_t **ctx)
   return ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_CMP, instance, (void**)ctx);
 }
 
-error_t ecu_sensors_get_ect_ctx(ecu_sensor_ect_t instance, ect_ctx_t **ctx)
-{
-  return ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_ECT, instance, (void**)ctx);
-}
-
 error_t ecu_sensors_get_egt_ctx(ecu_sensor_egt_t instance, egt_ctx_t **ctx)
 {
   return ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_EGT, instance, (void**)ctx);
 }
 
-error_t ecu_sensors_get_iat_ctx(ecu_sensor_iat_t instance, iat_ctx_t **ctx)
-{
-  return ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_IAT, instance, (void**)ctx);
-}
-
 error_t ecu_sensors_get_maf_ctx(ecu_sensor_maf_t instance, maf_ctx_t **ctx)
 {
   return ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_MAF, instance, (void**)ctx);
-}
-
-error_t ecu_sensors_get_map_ctx(ecu_sensor_map_t instance, map_ctx_t **ctx)
-{
-  return ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_MAP, instance, (void**)ctx);
 }
 
 error_t ecu_sensors_get_tps_ctx(ecu_sensor_tps_t instance, tps_ctx_t **ctx)
@@ -660,14 +619,4 @@ error_t ecu_sensors_get_vss_ctx(ecu_sensor_vss_t instance, vss_ctx_t **ctx)
 error_t ecu_sensors_get_aps_ctx(ecu_sensor_aps_t instance, aps_ctx_t **ctx)
 {
   return ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_APS, instance, (void**)ctx);
-}
-
-error_t ecu_sensors_get_ots_ctx(ecu_sensor_ots_t instance, ots_ctx_t **ctx)
-{
-  return ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_OTS, instance, (void**)ctx);
-}
-
-error_t ecu_sensors_get_ops_ctx(ecu_sensor_ops_t instance, ops_ctx_t **ctx)
-{
-  return ecu_sensors_get_sensor_ctx(ECU_SENSOR_TYPE_OPS, instance, (void**)ctx);
 }
