@@ -192,6 +192,7 @@ void calcdata_inputs_calc_iat_manifold(ecu_core_ctx_t *ctx)
   const ecu_core_runtime_global_instance_parameters_ctx_t *iat_sensdata[ECU_BANK_MAX];
   const ecu_core_runtime_value_ctx_t *ect_value[ECU_BANK_MAX];
   const ecu_core_runtime_value_ctx_t *iat_value[ECU_BANK_MAX];
+  const ecu_core_runtime_value_ctx_t *iat_trusted[ECU_BANK_MAX];
   ecu_config_io_iat_t iat_type[ECU_BANK_MAX];
   ecu_config_calcdata_output_varianted_index_t calc_variant;
   timing_base_data_crankshaft_t crankshaft_data;
@@ -215,11 +216,16 @@ void calcdata_inputs_calc_iat_manifold(ecu_core_ctx_t *ctx)
     iat_sensdata[b] = ctx->runtime.banked.raw.banks[b].sensors_iat[iat_type[b]];
     if(iat_sensdata[b] != NULL) {
       iat_value[b] = &iat_sensdata[b]->params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE];
+      iat_trusted[b] = &iat_sensdata[b]->params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TRUSTED];
     } else {
       iat_value[b] = NULL;
+      iat_trusted[b] = NULL;
     }
     iat_config[b] = &iat_config_base->sensors[iat_type[b]];
   }
+
+  //TODO: implement the usage
+  UNUSED(iat_trusted);
 
   for(ecu_bank_t b = 0; b < banks_count; b++) {
     data_iat_valid = false;
