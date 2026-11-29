@@ -97,6 +97,20 @@ typedef struct {
     float output[INJECTION_RELATION_ITEMS_MAX];
 }injection_config_relation_t;
 
+typedef enum {
+  INJECTION_CONFIG_GROUP_PERF_DYNAMIC_MODE_1D = 0,
+  INJECTION_CONFIG_GROUP_PERF_DYNAMIC_MODE_2D,
+  INJECTION_CONFIG_GROUP_PERF_DYNAMIC_MODE_MAX,
+}injection_config_perf_dynamic_mode_t;
+
+typedef struct {
+    uint32_t items_x;
+    uint32_t items_y;
+    float input_x[INJECTION_RELATION_ITEMS_MAX];
+    float input_y[INJECTION_RELATION_ITEMS_MAX];
+    float output[INJECTION_RELATION_ITEMS_MAX][INJECTION_RELATION_ITEMS_MAX];
+}injection_config_relation_2d_t;
+
 typedef struct {
     bool disabled;
     ecu_gpio_output_pin_t output_pin;
@@ -153,6 +167,9 @@ typedef struct {
     float dutycycle_warning;
     float dutycycle_limit;
     injection_config_dutycycle_limit_mode_t dutycycle_limit_mode;
+
+    injection_config_perf_dynamic_mode_t performance_dynamic_mode;
+    injection_config_relation_2d_t voltage_pressure_to_performance_dynamic;
 }injection_config_group_setup_t;
 
 typedef struct {
