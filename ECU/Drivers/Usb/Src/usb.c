@@ -34,7 +34,7 @@ error_t usb_init(usb_ctx_t *ctx, const usb_init_ctx_t *init_ctx)
 
   do {
     BREAK_IF_ACTION(ctx == NULL || init_ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(init_ctx->vid == 0u || init_ctx->pid == 0u || init_ctx->pid_winusb == 0u || init_ctx->pid_vcp == 0u, err = E_PARAM);
+    BREAK_IF_ACTION(init_ctx->vid == 0u || init_ctx->pid_composite == 0u || init_ctx->pid_winusb == 0u || init_ctx->pid_vcp == 0u, err = E_PARAM);
     BREAK_IF_ACTION(init_ctx->langid == 0u || !usb_string_valid(init_ctx->manufacturer_string) ||
         !usb_string_valid(init_ctx->product_string) || !usb_string_valid(init_ctx->product_string_winusb) ||
         !usb_string_valid(init_ctx->product_string_vcp) || !usb_string_valid(init_ctx->configuration_string) ||

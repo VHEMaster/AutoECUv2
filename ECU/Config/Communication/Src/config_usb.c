@@ -85,7 +85,7 @@ static RAM_SECTION ecu_comm_usb_ctx_t ecu_comm_usb_ctx[ECU_COMM_USB_MAX] = {
 #ifdef CORE_CM4
         .init = {
             .vid = 0x0483u,
-            .pid = 0x5743u,
+            .pid_composite = 0x5743u,
             .pid_winusb = 0x5744u,
             .pid_vcp = 0x5745u,
 

@@ -24,7 +24,7 @@ typedef struct {
     uint32_t winusb_tx_buffer_size;
 
     uint16_t vid;
-    uint16_t pid;
+    uint16_t pid_composite;
     uint16_t pid_winusb;
     uint16_t pid_vcp;
 
