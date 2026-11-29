@@ -115,3 +115,14 @@ error_t usb_vcp_rx_release(usb_ctx_t *ctx, uint32_t length)
 
   return err;
 }
+
+void usb_vcp_rx_discard(usb_ctx_t *ctx)
+{
+  uint32_t prim;
+
+  if(ctx != NULL) {
+    prim = EnterCritical();
+    ctx->vcp.rx_read_pointer = ctx->vcp.rx_write_pointer;
+    ExitCritical(prim);
+  }
+}

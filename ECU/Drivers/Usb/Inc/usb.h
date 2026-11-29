@@ -67,6 +67,7 @@ typedef struct usb_ctx_tag {
     usb_fsm_t fsm;
     bool request_init;
     bool request_reset;
+    bool request_reconnect;
     error_t request_errcode;
 
     bool initialized;
@@ -95,6 +96,7 @@ typedef struct usb_ctx_tag {
 error_t usb_init(usb_ctx_t *ctx, const usb_init_ctx_t *init_ctx);
 error_t usb_configure(usb_ctx_t *ctx, const usb_config_t *config, const uint32_t uid[3]);
 error_t usb_reset(usb_ctx_t *ctx);
+error_t usb_reconnect(usb_ctx_t *ctx);
 
 void usb_loop_main(usb_ctx_t *ctx);
 
@@ -112,6 +114,7 @@ error_t usb_vcp_tx(usb_ctx_t *ctx, const void *buffer, uint32_t length);
 error_t usb_vcp_rx(usb_ctx_t *ctx, void *buffer, uint32_t *p_length);
 error_t usb_vcp_rx_nocopy(usb_ctx_t *ctx, const void **p_buffer, uint32_t *p_length);
 error_t usb_vcp_rx_release(usb_ctx_t *ctx, uint32_t length);
+void usb_vcp_rx_discard(usb_ctx_t *ctx);
 bool usb_vcp_is_connected(const usb_ctx_t *ctx);
 uint32_t usb_vcp_get_generation(const usb_ctx_t *ctx);
 

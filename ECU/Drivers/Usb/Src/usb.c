@@ -59,6 +59,7 @@ error_t usb_configure(usb_ctx_t *ctx, const usb_config_t *config, const uint32_t
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->initialized == false, err = E_INVALACT);
+    BREAK_IF_ACTION(ctx->request_reconnect, err = E_AGAIN);
     BREAK_IF_ACTION(config == NULL || uid == NULL, err = E_PARAM);
     BREAK_IF_ACTION(config->enabled && !config->vcp_enabled && !config->winusb_enabled, err = E_PARAM);
 
@@ -97,6 +98,7 @@ error_t usb_reset(usb_ctx_t *ctx)
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->initialized == false, err = E_INVALACT);
+    BREAK_IF_ACTION(ctx->request_reconnect, err = E_AGAIN);
 
     if(ATOMIC_LOAD(ctx->request_init)) {
       err = ATOMIC_LOAD(ctx->request_errcode);
@@ -119,12 +121,39 @@ error_t usb_reset(usb_ctx_t *ctx)
   return err;
 }
 
+error_t usb_reconnect(usb_ctx_t *ctx)
+{
+  error_t err = E_OK;
+  uint32_t prim;
+
+  RETURN_IF(ctx == NULL || !ctx->initialized, E_PARAM);
+
+  prim = EnterCritical();
+  do {
+    BREAK_IF_ACTION(!ctx->configured, err = E_INVALACT);
+    BREAK_IF_ACTION(ATOMIC_LOAD(ctx->request_init), err = E_AGAIN);
+
+    ctx->request_reconnect = true;
+    ctx->request_reset = false;
+    ATOMIC_STORE(ctx->request_errcode, E_AGAIN);
+    ATOMIC_STORE(ctx->request_init, true);
+
+  } while(0);
+  ExitCritical(prim);
+
+  return err;
+}
+
 void usb_loop_main(usb_ctx_t *ctx)
 {
   do {
     BREAK_IF(ctx == NULL || ctx->initialized == false);
 
     usb_fsm(ctx);
+    if(ctx->request_reconnect && ATOMIC_LOAD(ctx->request_errcode) != E_AGAIN) {
+      ATOMIC_STORE(ctx->request_init, false);
+      ctx->request_reconnect = false;
+    }
     usb_sync_rings(ctx);
     usb_vcp_loop(ctx, &hUsbDeviceFS);
 

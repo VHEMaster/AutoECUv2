@@ -11,6 +11,8 @@
 #include "time.h"
 #include "usbd_winusb_requests.h"
 
+#define LWIPDRV_SWITCH_TIMEOUT (500u * TIME_US_IN_MS)
+
 static uint32_t lwipdrv_ppp_output_cb(ppp_pcb *pcb, const void *data, uint32_t len, void *arg)
 {
   uint32_t ret = 0u;
@@ -245,6 +247,7 @@ static void lwipdrv_rs422_select(lwipdrv_ctx_t *ctx)
   if(reserved != ctx->lwip.rs422_reserved) {
     ctx->lwip.rs422_reserved = reserved;
     ctx->lwip.rs422_switch_pending = true;
+    ctx->lwip.rs422_switch_time = time_now_us();
 
     if(reserved && lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_RS422) {
       ctx->lwip.no_carrier = true;
@@ -265,9 +268,15 @@ static void lwipdrv_rs422_switch(lwipdrv_ctx_t *ctx)
         lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_RS422);
 
     /* Do not interleave previously queued TX with the new transport. */
-    BREAK_IF(rs422_ctx->configured && (rs422_ctx->tx_busy ||
-        ATOMIC_LOAD(rs422_ctx->tx_read_pointer) != ATOMIC_LOAD(rs422_ctx->tx_write_pointer)));
+    if(rs422_ctx->configured && (rs422_ctx->tx_busy ||
+        ATOMIC_LOAD(rs422_ctx->tx_read_pointer) != ATOMIC_LOAD(rs422_ctx->tx_write_pointer))) {
+      BREAK_IF(time_diff(time_now_us(), ctx->lwip.rs422_switch_time) < LWIPDRV_SWITCH_TIMEOUT);
+      ctx->lwip.rs422_switch_timeouts++;
+      ctx->lwip.rs422_switch_time = time_now_us();
+      BREAK_IF(rs422_reset(rs422_ctx) != E_OK);
+    }
 
+    rs422_rx_discard(rs422_ctx);
     ctx->lwip.rs422_switch_pending = false;
 
   } while(0);
@@ -284,6 +293,7 @@ static void lwipdrv_vcp_select(lwipdrv_ctx_t *ctx)
   if(reserved != ctx->lwip.vcp_reserved) {
     ctx->lwip.vcp_reserved = reserved;
     ctx->lwip.vcp_switch_pending = true;
+    ctx->lwip.vcp_switch_time = time_now_us();
 
     if(reserved && lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_VCP) {
       ctx->lwip.no_carrier = true;
@@ -301,9 +311,18 @@ static void lwipdrv_vcp_switch(lwipdrv_ctx_t *ctx)
     BREAK_IF(ctx->lwip.vcp_reserved &&
         lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_VCP);
 
-    BREAK_IF(usb_vcp_is_connected(usb_ctx) && (usb_ctx->vcp.tx_busy ||
-        ATOMIC_LOAD(usb_ctx->vcp.tx_read_pointer) != ATOMIC_LOAD(usb_ctx->vcp.tx_write_pointer)));
+    if(usb_ctx->configured && ATOMIC_LOAD(usb_ctx->vcp.attached) && (usb_ctx->vcp.tx_busy ||
+        ATOMIC_LOAD(usb_ctx->vcp.tx_read_pointer) != ATOMIC_LOAD(usb_ctx->vcp.tx_write_pointer))) {
+      BREAK_IF(time_diff(time_now_us(), ctx->lwip.vcp_switch_time) < LWIPDRV_SWITCH_TIMEOUT);
+      /* A stalled endpoint cannot be safely reused without stopping USB. */
+      if(usb_reconnect(usb_ctx) == E_OK) {
+        ctx->lwip.vcp_switch_timeouts++;
+        ctx->lwip.vcp_switch_time = time_now_us();
+      }
+      break;
+    }
 
+    usb_vcp_rx_discard(usb_ctx);
     ctx->lwip.vcp_switch_pending = false;
 
   } while(0);

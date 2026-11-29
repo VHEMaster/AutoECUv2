@@ -49,10 +49,14 @@ typedef struct {
     bool no_carrier;
     bool rs422_reserved;
     bool rs422_switch_pending;
+    time_us_t rs422_switch_time;
+    uint32_t rs422_switch_timeouts;
     uint32_t winusb_generation;
     uint32_t vcp_generation;
     bool vcp_reserved;
     bool vcp_switch_pending;
+    time_us_t vcp_switch_time;
+    uint32_t vcp_switch_timeouts;
     lwipdrv_arbiter_t arbiter;
 
 }lwipdrv_lwip_ctx_t;
