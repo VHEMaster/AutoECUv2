@@ -147,6 +147,11 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
   float input_injection_mass_b[ECU_BANK_MAX];
 
   float lag_time_gr;
+  float lag_time_gr_b[ECU_BANK_MAX];
+  float lag_time_gr_mean;
+  sMathInterpolateInput performance_dynamic_input_x;
+  sMathInterpolateInput performance_dynamic_input_y;
+  const injection_config_relation_2d_t *performance_dynamic_table;
   float lag_time_cy;
   float pulse_time_cy;
   float degrees_per_cycle;
@@ -296,10 +301,6 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
 
           if(process_update_trigger == true)
           {
-            lag_time_gr = math_interpolate_1d_direct(power_voltage, group_config->voltage_to_performance_dynamic.input,
-                group_config->voltage_to_performance_dynamic.output, group_config->voltage_to_performance_dynamic.items);
-            runtime_gr->lag_time = lag_time_gr;
-
             if(group_config->rpm_to_phase_add.items > 0) {
               injection_phase_gr_add_rpm = math_interpolate_1d_direct(crankshaft_rpm, group_config->rpm_to_phase_add.input,
                   group_config->rpm_to_phase_add.output, group_config->rpm_to_phase_add.items);
@@ -512,6 +513,32 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
             injector_output_pressure_gr_mean *= banks_count_r;
             injector_pressure_diff_gr_mean *= banks_count_r;
 
+            performance_dynamic_table = &group_config->voltage_pressure_to_performance_dynamic;
+            if(group_config->performance_dynamic_mode == INJECTION_CONFIG_GROUP_PERF_DYNAMIC_MODE_2D) {
+              performance_dynamic_input_x = math_interpolate_input(power_voltage, performance_dynamic_table->input_x,
+                  performance_dynamic_table->items_x);
+              for(ecu_bank_t b = 0; b < banks_count; b++) {
+                performance_dynamic_input_y = math_interpolate_input(runtime_gr->injector_pressure_diff[b],
+                    performance_dynamic_table->input_y, performance_dynamic_table->items_y);
+                performance_dynamic_input_y.mult = CLAMPF(performance_dynamic_input_y.mult, 0.0f, 1.0f);
+                lag_time_gr_b[b] = math_interpolate_2d(&performance_dynamic_input_x, &performance_dynamic_input_y,
+                    INJECTION_RELATION_ITEMS_MAX, performance_dynamic_table->output);
+              }
+            } else {
+              lag_time_gr = math_interpolate_1d_direct(power_voltage, group_config->voltage_to_performance_dynamic.input,
+                  group_config->voltage_to_performance_dynamic.output, group_config->voltage_to_performance_dynamic.items);
+              for(ecu_bank_t b = 0; b < banks_count; b++) {
+                lag_time_gr_b[b] = lag_time_gr;
+              }
+            }
+
+            lag_time_gr_mean = lag_time_gr_b[ECU_BANK_1];
+            for(ecu_bank_t b = ECU_BANK_2; b < banks_count; b++) {
+              lag_time_gr_mean += lag_time_gr_b[b];
+            }
+            lag_time_gr_mean *= banks_count_r;
+
+            runtime_gr->lag_time = lag_time_gr_mean;
             runtime_gr->time_inject_mean = injection_time_gr_mean;
             runtime_gr->phase_mean = injection_phase_gr_mean;
             runtime_gr->injector_input_pressure_mean = injector_input_pressure_gr_mean;
@@ -597,7 +624,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                       ignition_acceptance_cy = NULL;
                     }
 
-                    lag_time_cy = lag_time_gr;
+                    lag_time_cy = lag_time_gr_b[bank_cy];
                     lag_time_cy *= cy_config->performance_dynamic_mul;
                     lag_time_cy += cy_config->performance_dynamic_add;
 
