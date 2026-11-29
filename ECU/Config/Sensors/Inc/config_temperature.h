@@ -1,7 +1,7 @@
 /*
- * config_ect.h
+ * config_temperature.h
  *
- *  Created on: May 14, 2024
+ *  Created on: Nov 29, 2026
  *      Author: VHEMaster
  */
 
