@@ -10,7 +10,8 @@
 
 bool usb_vcp_is_connected(const usb_ctx_t *ctx)
 {
-  return ctx != NULL && ctx->configured && ATOMIC_LOAD(ctx->vcp.attached) &&
+  return ctx != NULL && ctx->configured && !ATOMIC_LOAD(ctx->bus_suspend_pending) &&
+      ATOMIC_LOAD(ctx->vcp.attached) && ATOMIC_LOAD(ctx->vcp.connected) &&
       ctx->vcp.ring_generation == ATOMIC_LOAD(ctx->vcp.generation) &&
       ctx->vcp.dtr_ring_generation == ATOMIC_LOAD(ctx->vcp.dtr_generation);
 }
@@ -110,6 +111,7 @@ error_t usb_vcp_rx_release(usb_ctx_t *ctx, uint32_t length)
   RETURN_IF(ctx == NULL, E_PARAM);
 
   do {
+    BREAK_IF_ACTION(!usb_vcp_is_connected(ctx), err = E_INVALACT);
     position = ctx->vcp.rx_read_pointer & (ctx->init.vcp_rx_buffer_size - 1u);
     available = MIN(ctx->vcp.rx_write_pointer - ctx->vcp.rx_read_pointer, ctx->init.vcp_rx_buffer_size - position);
     BREAK_IF_ACTION(length == 0u || length > available, err = E_PARAM);

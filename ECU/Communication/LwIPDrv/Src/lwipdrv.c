@@ -163,6 +163,7 @@ static void lwipdrv_ppp_restart(lwipdrv_ctx_t *ctx)
       ctx->lwip.link_up = false;
       lwipdrv_arbiter_close(&ctx->lwip.arbiter);
       doip_lwip_stop(&ctx->doip);
+      (void)doip_reset(ctx->init.doip_ctx);
       tunerstudio_lwip_stop(&ctx->tunerstudio);
     }
     BREAK_IF(!ctx->lwip.restart_pending);

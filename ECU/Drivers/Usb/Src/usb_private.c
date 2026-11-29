@@ -198,7 +198,9 @@ static int8_t usb_vcp_open(void)
     return -1;
   }
 
+  ATOMIC_STORE(ctx->vcp.connected, false);
   ctx->vcp.dtr = false;
+  ctx->vcp.dtr_seen = false;
   ATOMIC_POST_INCREMENT(ctx->vcp.generation, 1u);
   ATOMIC_STORE(ctx->vcp.attached, true);
 
@@ -209,10 +211,45 @@ static int8_t usb_vcp_close(void)
 {
   usb_ctx_t *ctx = usb_device_ctx;
   if(ctx != NULL && ATOMIC_LOAD(ctx->vcp.attached)) {
+    ATOMIC_STORE(ctx->vcp.connected, false);
+    ctx->vcp.dtr = false;
+    ctx->vcp.dtr_seen = false;
     ATOMIC_STORE(ctx->vcp.attached, false);
     ATOMIC_POST_INCREMENT(ctx->vcp.generation, 1u);
   }
   return 0;
+}
+
+void usb_device_disconnected_irq(void)
+{
+  usb_ctx_t *ctx = usb_device_ctx;
+
+  if(ctx != NULL) {
+    /* Class DeInit normally did this already; both close hooks are idempotent. */
+    USBD_WINUSB_Closed(&hUsbDeviceFS);
+    (void)usb_vcp_close();
+    ATOMIC_STORE(ctx->bus_suspend_pending, false);
+  }
+}
+
+void usb_device_suspended_irq(void)
+{
+  usb_ctx_t *ctx = usb_device_ctx;
+
+  if(ctx != NULL && (ATOMIC_LOAD(ctx->attached) || ATOMIC_LOAD(ctx->vcp.attached))) {
+    /* With VBUS sensing disabled, cable removal may only signal suspend.
+     * Stop exposing either stream immediately; tear down endpoints in main.
+     */
+    ATOMIC_STORE(ctx->bus_suspend_pending, true);
+  }
+}
+
+static bool usb_vcp_ready(const usb_ctx_t *ctx)
+{
+  return ctx != NULL && ctx->configured && !ATOMIC_LOAD(ctx->bus_suspend_pending) &&
+      ATOMIC_LOAD(ctx->vcp.attached) &&
+      ctx->vcp.ring_generation == ATOMIC_LOAD(ctx->vcp.generation) &&
+      ctx->vcp.dtr_ring_generation == ATOMIC_LOAD(ctx->vcp.dtr_generation);
 }
 
 static int8_t usb_vcp_control(uint8_t command, uint8_t *buffer, uint16_t length)
@@ -226,7 +263,11 @@ static int8_t usb_vcp_control(uint8_t command, uint8_t *buffer, uint16_t length)
     const USBD_SetupReqTypedef *req = (const USBD_SetupReqTypedef *)buffer;
     if(ctx != NULL) {
       bool dtr = (req->wValue & 1u) != 0u;
-      if(ctx->vcp.dtr && !dtr) {
+      if(dtr) {
+        ctx->vcp.dtr_seen = true;
+        ATOMIC_STORE(ctx->vcp.connected, true);
+      } else if(ctx->vcp.dtr) {
+        ATOMIC_STORE(ctx->vcp.connected, false);
         ATOMIC_POST_INCREMENT(ctx->vcp.dtr_generation, 1u);
       }
       ctx->vcp.dtr = dtr;
@@ -245,7 +286,8 @@ static int8_t usb_vcp_received(uint8_t *buffer, uint32_t *length)
     BREAK_IF(ctx == NULL || !ctx->vcp.rx_armed);
 
     ctx->vcp.rx_armed = false;
-    BREAK_IF(usb_vcp_is_connected(ctx) == false);
+    BREAK_IF(!usb_vcp_ready(ctx));
+    BREAK_IF(ctx->vcp.dtr_seen && !ATOMIC_LOAD(ctx->vcp.connected));
     used = ctx->vcp.rx_write_pointer - ctx->vcp.rx_read_pointer;
     BREAK_IF(*length == 0u);
     if(*length > ctx->init.vcp_rx_packet_size || *length > ctx->init.vcp_rx_buffer_size - used) {
@@ -255,6 +297,8 @@ static int8_t usb_vcp_received(uint8_t *buffer, uint32_t *length)
 
     usb_ring_write(ctx->init.vcp_rx_buffer, ctx->init.vcp_rx_buffer_size, ctx->vcp.rx_write_pointer, buffer, *length);
     ctx->vcp.rx_write_pointer += *length;
+    /* Legacy hosts that do not assert DTR start a session with their first OUT. */
+    ATOMIC_STORE(ctx->vcp.connected, true);
 
   } while(0);
 
@@ -312,16 +356,17 @@ void usb_vcp_loop(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev)
       ctx->vcp.tx_write_pointer = ctx->vcp.tx_read_pointer + ctx->vcp.tx_length;
       ctx->vcp.dtr_ring_generation = ATOMIC_LOAD(ctx->vcp.dtr_generation);
     }
-    BREAK_IF(usb_vcp_is_connected(ctx) == false || pdev->dev_state != USBD_STATE_CONFIGURED);
+    BREAK_IF(!usb_vcp_ready(ctx) || pdev->dev_state != USBD_STATE_CONFIGURED);
 
     used = ctx->vcp.rx_write_pointer - ctx->vcp.rx_read_pointer;
-    if(ctx->vcp.rx_armed == false && ctx->init.vcp_rx_buffer_size - used >= ctx->init.vcp_rx_packet_size) {
+    if(ctx->vcp.rx_armed == false && (!ctx->vcp.dtr_seen || ATOMIC_LOAD(ctx->vcp.connected)) &&
+        ctx->init.vcp_rx_buffer_size - used >= ctx->init.vcp_rx_packet_size) {
       if(USBD_CDC_ReceivePacket(pdev) == USBD_OK) {
         ctx->vcp.rx_armed = true;
       }
     }
 
-    BREAK_IF(ctx->vcp.tx_busy);
+    BREAK_IF(!usb_vcp_is_connected(ctx) || ctx->vcp.tx_busy);
     length = MIN(ctx->vcp.tx_write_pointer - ctx->vcp.tx_read_pointer, ctx->init.vcp_tx_packet_size);
     BREAK_IF(length == 0u);
 

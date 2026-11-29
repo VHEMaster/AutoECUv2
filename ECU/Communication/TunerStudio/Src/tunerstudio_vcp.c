@@ -87,6 +87,7 @@ void tunerstudio_vcp_loop(tunerstudio_ctx_t *ctx)
       if(serial->usb_generation != usb_vcp_get_generation(ctx->init.usb_ctx)) {
         serial->usb_generation = usb_vcp_get_generation(ctx->init.usb_ctx);
         tunerstudio_arbiter_channel_reset(&ctx->arbiter, TUNERSTUDIO_TRANSPORT_VCP);
+        serial->error_code = E_OK;
       }
       if(serial->available && usb_vcp_is_connected(ctx->init.usb_ctx)) {
         tunerstudio_vcp_stream_loop(ctx);

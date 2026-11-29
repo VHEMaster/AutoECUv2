@@ -168,6 +168,11 @@ void usb_loop_main(usb_ctx_t *ctx)
   do {
     BREAK_IF(ctx == NULL || ctx->initialized == false);
 
+    if(ATOMIC_LOAD(ctx->bus_suspend_pending)) {
+      if(usb_reconnect(ctx) == E_OK) {
+        ATOMIC_STORE(ctx->bus_suspend_pending, false);
+      }
+    }
     usb_fsm(ctx);
     if(ctx->request_reconnect && ATOMIC_LOAD(ctx->request_errcode) != E_AGAIN) {
       ATOMIC_STORE(ctx->request_init, false);

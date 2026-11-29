@@ -59,7 +59,9 @@ typedef struct {
     uint32_t tx_read_pointer;
     uint32_t tx_write_pointer;
     uint32_t tx_length;
+    bool connected;
     bool dtr;
+    bool dtr_seen;
     uint32_t dtr_generation;
     uint32_t dtr_ring_generation;
     uint32_t tx_overflows;
@@ -74,6 +76,7 @@ typedef struct usb_ctx_tag {
     bool request_init;
     bool request_reset;
     bool request_reconnect;
+    bool bus_suspend_pending;
     error_t request_errcode;
 
     bool initialized;

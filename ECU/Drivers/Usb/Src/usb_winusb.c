@@ -10,7 +10,7 @@
 
 bool usb_winusb_is_connected(const usb_ctx_t *ctx)
 {
-  return ctx != NULL && ctx->configured && ATOMIC_LOAD(ctx->attached) &&
+  return ctx != NULL && ctx->configured && !ATOMIC_LOAD(ctx->bus_suspend_pending) && ATOMIC_LOAD(ctx->attached) &&
       ctx->ring_generation == ATOMIC_LOAD(ctx->generation);
 }
 
