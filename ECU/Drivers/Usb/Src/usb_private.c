@@ -7,7 +7,7 @@
 
 #include "compiler.h"
 #include "usb_private.h"
-#include "usbd_vendor.h"
+#include "usbd_winusb.h"
 
 static usb_ctx_t *usb_device_ctx;
 
@@ -71,7 +71,7 @@ void usb_arm_rx(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev)
 
     used = ctx->rx_write_pointer - ctx->rx_read_pointer;
     BREAK_IF(ctx->init.winusb_rx_buffer_size - used < ctx->init.winusb_rx_packet_size);
-    BREAK_IF(USBD_VENDOR_Receive(pdev, ctx->init.winusb_rx_packet, ctx->init.winusb_rx_packet_size) != USBD_OK);
+    BREAK_IF(USBD_WINUSB_ReceivePacket(pdev, ctx->init.winusb_rx_packet, ctx->init.winusb_rx_packet_size) != USBD_OK);
 
     ctx->rx_armed = true;
 
@@ -97,7 +97,7 @@ void usb_start_tx(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev)
       usb_ring_read(ctx->init.winusb_tx_buffer, ctx->init.winusb_tx_buffer_size, ctx->tx_read_pointer, ctx->init.winusb_tx_packet, length);
     }
 
-    BREAK_IF(USBD_VENDOR_Transmit(pdev, ctx->init.winusb_tx_packet, length) != USBD_OK);
+    BREAK_IF(USBD_WINUSB_TransmitPacket(pdev, ctx->init.winusb_tx_packet, length) != USBD_OK);
 
     ctx->tx_length = length;
     ctx->tx_busy = true;
@@ -117,7 +117,7 @@ bool usb_config_matches(const usb_ctx_t *ctx, const usb_config_t *config, const 
 }
 
 
-void USBD_VENDOR_Opened(USBD_HandleTypeDef *pdev)
+void USBD_WINUSB_Opened(USBD_HandleTypeDef *pdev)
 {
   usb_ctx_t *ctx = usb_device_ctx;
 
@@ -132,7 +132,7 @@ void USBD_VENDOR_Opened(USBD_HandleTypeDef *pdev)
   } while(0);
 }
 
-void USBD_VENDOR_Closed(USBD_HandleTypeDef *pdev)
+void USBD_WINUSB_Closed(USBD_HandleTypeDef *pdev)
 {
   usb_ctx_t *ctx = usb_device_ctx;
 
@@ -147,7 +147,7 @@ void USBD_VENDOR_Closed(USBD_HandleTypeDef *pdev)
   } while(0);
 }
 
-void USBD_VENDOR_Received(USBD_HandleTypeDef *pdev, uint32_t length)
+void USBD_WINUSB_Received(USBD_HandleTypeDef *pdev, uint32_t length)
 {
   usb_ctx_t *ctx = usb_device_ctx;
   uint32_t used;
@@ -167,7 +167,7 @@ void USBD_VENDOR_Received(USBD_HandleTypeDef *pdev, uint32_t length)
   } while(0);
 }
 
-void USBD_VENDOR_Transmitted(USBD_HandleTypeDef *pdev)
+void USBD_WINUSB_Transmitted(USBD_HandleTypeDef *pdev)
 {
   usb_ctx_t *ctx = usb_device_ctx;
 

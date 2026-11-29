@@ -9,7 +9,7 @@
 #include "tunerstudio_rs422.h"
 #include "tunerstudio_vcp.h"
 #include "time.h"
-#include "usbd_vendor_requests.h"
+#include "usbd_winusb_requests.h"
 
 static uint32_t lwipdrv_ppp_output_cb(ppp_pcb *pcb, const void *data, uint32_t len, void *arg)
 {
@@ -346,7 +346,7 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
         }
       }
 
-      if((USBD_VENDOR_TakeRequests() & 1u) && ctx->lwip.arbiter.owner == LWIPDRV_TRANSPORT_USB &&
+      if((USBD_WINUSB_TakeRequests() & 1u) && ctx->lwip.arbiter.owner == LWIPDRV_TRANSPORT_USB &&
           ctx->lwip.link_up && !ctx->lwip.restart_pending) {
         ctx->reset_trigger = true;
       }
@@ -415,7 +415,7 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
         netif_is_link_up(&ctx->lwip.ppp_netif) && !ctx->lwip.restart_pending;
     doip_lwip_loop(&ctx->doip, link_up);
     tunerstudio_lwip_loop(&ctx->tunerstudio, link_up);
-    USBD_VENDOR_SetLinkStatus(ctx->lwip.arbiter.owner, link_up,
+    USBD_WINUSB_SetLinkStatus(ctx->lwip.arbiter.owner, link_up,
         ctx->init.usb_ctx != NULL && ctx->configured && ctx->config.usb_enabled &&
         !ctx->lwip.restart_pending && usb_winusb_is_connected(ctx->init.usb_ctx));
     ATOMIC_RELEASE(ctx->lock);

@@ -7,7 +7,7 @@
 
 #include "usb.h"
 #include "usb_device.h"
-#include "usbd_vendor.h"
+#include "usbd_winusb.h"
 #include "usb_private.h"
 
 static bool usb_string_valid(const char *string)

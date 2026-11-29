@@ -22,7 +22,7 @@
 #include "usbd_core.h"
 #include "usbd_desc.h"
 #include "usbd_conf.h"
-#include "usbd_vendor_requests.h"
+#include "usbd_winusb_requests.h"
 
 /* USER CODE BEGIN INCLUDE */
 
@@ -138,7 +138,7 @@ USBD_DescriptorsTypeDef FS_Desc =
 , USBD_FS_ConfigStrDescriptor
 , USBD_FS_InterfaceStrDescriptor
 , USBD_FS_UserStrDescriptor
-, USBD_VENDOR_BOS
+, USBD_WINUSB_BOS
 };
 
 #if defined ( __ICCARM__ ) /* IAR Compiler */
@@ -344,7 +344,7 @@ void USBD_FS_SetMode(uint8_t vcp_enabled, uint8_t winusb_enabled)
   USBD_FS_DeviceDesc[4] = vcp_enabled ? (winusb_enabled ? 0xEFu : 0x02u) : 0u;
   USBD_FS_DeviceDesc[5] = vcp_enabled ? 0x02u : 0u;
   USBD_FS_DeviceDesc[6] = vcp_enabled && winusb_enabled ? 0x01u : 0u;
-  USBD_VENDOR_SetMode(vcp_enabled, winusb_enabled);
+  USBD_WINUSB_SetMode(vcp_enabled, winusb_enabled);
 }
 
 void USBD_FS_SetIdentity(uint16_t vid, uint16_t pid, const uint32_t uid[3])
