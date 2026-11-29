@@ -31,7 +31,11 @@ error_t usb_winusb_tx(usb_ctx_t *ctx, const void *buffer, uint32_t length)
     BREAK_IF_ACTION(usb_winusb_is_connected(ctx) == false, err = E_INVALACT);
 
     used = ctx->tx_write_pointer - ctx->tx_read_pointer;
-    BREAK_IF_ACTION(length > ctx->init.winusb_tx_buffer_size - used, err = E_AGAIN);
+    if(length > ctx->init.winusb_tx_buffer_size - used) {
+      ctx->tx_overflows++;
+      err = E_AGAIN;
+      break;
+    }
     BREAK_IF(length == 0u);
 
     usb_ring_write(ctx->init.winusb_tx_buffer, ctx->init.winusb_tx_buffer_size, ctx->tx_write_pointer, buffer, length);

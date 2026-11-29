@@ -59,6 +59,12 @@ typedef struct {
     uint32_t tx_read_pointer;
     uint32_t tx_write_pointer;
     uint32_t tx_length;
+    bool dtr;
+    uint32_t dtr_generation;
+    uint32_t dtr_ring_generation;
+    uint32_t tx_overflows;
+    uint32_t rx_drops;
+    uint32_t reset_count;
 }usb_vcp_ctx_t;
 
 typedef struct usb_ctx_tag {
@@ -87,6 +93,10 @@ typedef struct usb_ctx_tag {
     uint32_t tx_read_pointer;
     uint32_t tx_write_pointer;
     uint32_t tx_length;
+
+    uint32_t tx_overflows;
+    uint32_t rx_drops;
+    uint32_t reset_count;
 
     usb_vcp_ctx_t vcp;
     time_us_t disconnect_time;

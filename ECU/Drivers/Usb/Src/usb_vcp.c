@@ -11,12 +11,13 @@
 bool usb_vcp_is_connected(const usb_ctx_t *ctx)
 {
   return ctx != NULL && ctx->configured && ATOMIC_LOAD(ctx->vcp.attached) &&
-      ctx->vcp.ring_generation == ATOMIC_LOAD(ctx->vcp.generation);
+      ctx->vcp.ring_generation == ATOMIC_LOAD(ctx->vcp.generation) &&
+      ctx->vcp.dtr_ring_generation == ATOMIC_LOAD(ctx->vcp.dtr_generation);
 }
 
 uint32_t usb_vcp_get_generation(const usb_ctx_t *ctx)
 {
-  return ctx != NULL ? ATOMIC_LOAD(ctx->vcp.generation) : 0u;
+  return ctx != NULL ? ATOMIC_LOAD(ctx->vcp.generation) + ATOMIC_LOAD(ctx->vcp.dtr_generation) : 0u;
 }
 
 error_t usb_vcp_tx(usb_ctx_t *ctx, const void *buffer, uint32_t length)
@@ -31,7 +32,11 @@ error_t usb_vcp_tx(usb_ctx_t *ctx, const void *buffer, uint32_t length)
     BREAK_IF_ACTION(usb_vcp_is_connected(ctx) == false, err = E_INVALACT);
 
     used = ctx->vcp.tx_write_pointer - ctx->vcp.tx_read_pointer;
-    BREAK_IF_ACTION(length > ctx->init.vcp_tx_buffer_size - used, err = E_AGAIN);
+    if(length > ctx->init.vcp_tx_buffer_size - used) {
+      ctx->vcp.tx_overflows++;
+      err = E_AGAIN;
+      break;
+    }
     BREAK_IF(length == 0u);
 
     usb_ring_write(ctx->init.vcp_tx_buffer, ctx->init.vcp_tx_buffer_size, ctx->vcp.tx_write_pointer, buffer, length);

@@ -28,6 +28,12 @@ static bool usb_string_valid(const char *string)
   return false;
 }
 
+static bool usb_ring_valid(const uint8_t *buffer, uint32_t size, uint32_t packet_size)
+{
+  return buffer != NULL && size >= packet_size && packet_size != 0u &&
+      (size & (size - 1u)) == 0u;
+}
+
 error_t usb_init(usb_ctx_t *ctx, const usb_init_ctx_t *init_ctx)
 {
   error_t err = E_OK;
@@ -35,6 +41,19 @@ error_t usb_init(usb_ctx_t *ctx, const usb_init_ctx_t *init_ctx)
   do {
     BREAK_IF_ACTION(ctx == NULL || init_ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(init_ctx->vid == 0u || init_ctx->pid_composite == 0u || init_ctx->pid_winusb == 0u || init_ctx->pid_vcp == 0u, err = E_PARAM);
+    BREAK_IF_ACTION(init_ctx->pid_composite == init_ctx->pid_winusb || init_ctx->pid_composite == init_ctx->pid_vcp ||
+        init_ctx->pid_winusb == init_ctx->pid_vcp, err = E_PARAM);
+    BREAK_IF_ACTION(init_ctx->winusb_rx_packet == NULL || init_ctx->winusb_tx_packet == NULL ||
+        init_ctx->vcp_rx_packet == NULL || init_ctx->vcp_tx_packet == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(init_ctx->winusb_rx_packet_size != WINUSB_DATA_FS_MAX_PACKET_SIZE ||
+        init_ctx->vcp_rx_packet_size != CDC_DATA_FS_MAX_PACKET_SIZE ||
+        init_ctx->winusb_tx_packet_size < WINUSB_DATA_FS_MAX_PACKET_SIZE ||
+        init_ctx->vcp_tx_packet_size < CDC_DATA_FS_MAX_PACKET_SIZE ||
+        init_ctx->winusb_tx_packet_size > UINT16_MAX || init_ctx->vcp_tx_packet_size > UINT16_MAX, err = E_PARAM);
+    BREAK_IF_ACTION(!usb_ring_valid(init_ctx->winusb_rx_buffer, init_ctx->winusb_rx_buffer_size, init_ctx->winusb_rx_packet_size) ||
+        !usb_ring_valid(init_ctx->winusb_tx_buffer, init_ctx->winusb_tx_buffer_size, init_ctx->winusb_tx_packet_size) ||
+        !usb_ring_valid(init_ctx->vcp_rx_buffer, init_ctx->vcp_rx_buffer_size, init_ctx->vcp_rx_packet_size) ||
+        !usb_ring_valid(init_ctx->vcp_tx_buffer, init_ctx->vcp_tx_buffer_size, init_ctx->vcp_tx_packet_size), err = E_PARAM);
     BREAK_IF_ACTION(init_ctx->langid == 0u || !usb_string_valid(init_ctx->manufacturer_string) ||
         !usb_string_valid(init_ctx->product_string) || !usb_string_valid(init_ctx->product_string_winusb) ||
         !usb_string_valid(init_ctx->product_string_vcp) || !usb_string_valid(init_ctx->configuration_string) ||

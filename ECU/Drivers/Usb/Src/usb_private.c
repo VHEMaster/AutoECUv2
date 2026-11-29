@@ -34,6 +34,7 @@ void usb_sync_rings(usb_ctx_t *ctx)
   ctx->tx_zlp = false;
   ctx->tx_length = 0u;
   ctx->ring_generation = ATOMIC_LOAD(ctx->generation);
+  ctx->reset_count++;
   ExitCritical(prim);
 }
 
@@ -159,7 +160,11 @@ void USBD_WINUSB_Received(USBD_HandleTypeDef *pdev, uint32_t length)
 
     ctx->rx_armed = false;
     used = ctx->rx_write_pointer - ctx->rx_read_pointer;
-    BREAK_IF(length == 0u || length > ctx->init.winusb_rx_packet_size || length > ctx->init.winusb_rx_buffer_size - used);
+    BREAK_IF(length == 0u);
+    if(length > ctx->init.winusb_rx_packet_size || length > ctx->init.winusb_rx_buffer_size - used) {
+      ctx->rx_drops++;
+      break;
+    }
 
     usb_ring_write(ctx->init.winusb_rx_buffer, ctx->init.winusb_rx_buffer_size, ctx->rx_write_pointer, ctx->init.winusb_rx_packet, length);
     ctx->rx_write_pointer += length;
@@ -193,6 +198,7 @@ static int8_t usb_vcp_open(void)
     return -1;
   }
 
+  ctx->vcp.dtr = false;
   ATOMIC_POST_INCREMENT(ctx->vcp.generation, 1u);
   ATOMIC_STORE(ctx->vcp.attached, true);
 
@@ -215,6 +221,16 @@ static int8_t usb_vcp_control(uint8_t command, uint8_t *buffer, uint16_t length)
     memcpy(vcp_line_coding, buffer, length);
   } else if(command == CDC_GET_LINE_CODING && length == sizeof(vcp_line_coding)) {
     memcpy(buffer, vcp_line_coding, length);
+  } else if(command == CDC_SET_CONTROL_LINE_STATE && length == 0u && buffer != NULL) {
+    usb_ctx_t *ctx = usb_device_ctx;
+    const USBD_SetupReqTypedef *req = (const USBD_SetupReqTypedef *)buffer;
+    if(ctx != NULL) {
+      bool dtr = (req->wValue & 1u) != 0u;
+      if(ctx->vcp.dtr && !dtr) {
+        ATOMIC_POST_INCREMENT(ctx->vcp.dtr_generation, 1u);
+      }
+      ctx->vcp.dtr = dtr;
+    }
   }
   /* Line coding is stored for host compatibility; no physical UART exists. */
   return 0;
@@ -226,12 +242,16 @@ static int8_t usb_vcp_received(uint8_t *buffer, uint32_t *length)
   uint32_t used;
 
   do {
-    BREAK_IF(usb_vcp_is_connected(ctx) == false || ctx->vcp.rx_armed == false);
+    BREAK_IF(ctx == NULL || !ctx->vcp.rx_armed);
 
     ctx->vcp.rx_armed = false;
+    BREAK_IF(usb_vcp_is_connected(ctx) == false);
     used = ctx->vcp.rx_write_pointer - ctx->vcp.rx_read_pointer;
-    BREAK_IF(*length == 0u || *length > ctx->init.vcp_rx_packet_size ||
-        *length > ctx->init.vcp_rx_buffer_size - used);
+    BREAK_IF(*length == 0u);
+    if(*length > ctx->init.vcp_rx_packet_size || *length > ctx->init.vcp_rx_buffer_size - used) {
+      ctx->vcp.rx_drops++;
+      break;
+    }
 
     usb_ring_write(ctx->init.vcp_rx_buffer, ctx->init.vcp_rx_buffer_size, ctx->vcp.rx_write_pointer, buffer, *length);
     ctx->vcp.rx_write_pointer += *length;
@@ -249,7 +269,8 @@ static int8_t usb_vcp_transmitted(uint8_t *buffer, uint32_t *length, uint8_t epn
   UNUSED(length);
   UNUSED(epnum);
 
-  if(usb_vcp_is_connected(ctx) && ctx->vcp.tx_busy) {
+  if(ctx != NULL && ctx->configured && ATOMIC_LOAD(ctx->vcp.attached) &&
+      ctx->vcp.ring_generation == ATOMIC_LOAD(ctx->vcp.generation) && ctx->vcp.tx_busy) {
     ctx->vcp.tx_read_pointer += ctx->vcp.tx_length;
     ctx->vcp.tx_length = 0u;
     ctx->vcp.tx_busy = false;
@@ -283,6 +304,13 @@ void usb_vcp_loop(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev)
       ctx->vcp.tx_busy = false;
       ctx->vcp.tx_length = 0u;
       ctx->vcp.ring_generation = ATOMIC_LOAD(ctx->vcp.generation);
+      ctx->vcp.reset_count++;
+    }
+    if(ctx->vcp.dtr_ring_generation != ATOMIC_LOAD(ctx->vcp.dtr_generation)) {
+      /* Preserve an active transfer until its completion callback. */
+      ctx->vcp.rx_read_pointer = ctx->vcp.rx_write_pointer;
+      ctx->vcp.tx_write_pointer = ctx->vcp.tx_read_pointer + ctx->vcp.tx_length;
+      ctx->vcp.dtr_ring_generation = ATOMIC_LOAD(ctx->vcp.dtr_generation);
     }
     BREAK_IF(usb_vcp_is_connected(ctx) == false || pdev->dev_state != USBD_STATE_CONFIGURED);
 
