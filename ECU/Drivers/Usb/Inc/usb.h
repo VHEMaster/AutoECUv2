@@ -25,8 +25,8 @@ typedef struct {
 
     uint16_t vid;
     uint16_t pid;
+    uint16_t pid_winusb;
     uint16_t pid_vcp;
-    uint16_t pid_composite;
 
     uint8_t *vcp_rx_packet;
     uint8_t *vcp_tx_packet;

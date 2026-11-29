@@ -16,7 +16,7 @@ error_t usb_init(usb_ctx_t *ctx, const usb_init_ctx_t *init_ctx)
 
   do {
     BREAK_IF_ACTION(ctx == NULL || init_ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(init_ctx->vid == 0u || init_ctx->pid == 0u || init_ctx->pid_vcp == 0u || init_ctx->pid_composite == 0u, err = E_PARAM);
+    BREAK_IF_ACTION(init_ctx->vid == 0u || init_ctx->pid == 0u || init_ctx->pid_winusb == 0u || init_ctx->pid_vcp == 0u, err = E_PARAM);
 
     memset(ctx, 0u, sizeof(usb_ctx_t));
     memcpy(&ctx->init, init_ctx, sizeof(usb_init_ctx_t));

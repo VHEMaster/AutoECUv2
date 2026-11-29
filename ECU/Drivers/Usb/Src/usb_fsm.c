@@ -62,7 +62,7 @@ void usb_fsm(usb_ctx_t *ctx)
         }
         USBD_FS_SetMode(ctx->config.vcp_enabled, ctx->config.winusb_enabled);
         USBD_FS_SetIdentity(ctx->init.vid,
-            ctx->config.vcp_enabled ? (ctx->config.winusb_enabled ? ctx->init.pid_composite : ctx->init.pid_vcp) : ctx->init.pid,
+            ctx->config.vcp_enabled ? (ctx->config.winusb_enabled ? ctx->init.pid : ctx->init.pid_vcp) : ctx->init.pid_winusb,
             ctx->uid);
 
         ctx->fsm = USB_FSM_INIT;
