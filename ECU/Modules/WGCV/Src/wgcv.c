@@ -140,8 +140,8 @@ void wgcv_loop_slow(wgcv_ctx_t *ctx)
         ctx->data.force_input_dutycycle = input_dutycycle;
       }
 
-      if(ctx->config.sensor_map < ECU_SENSOR_MAP_MAX) {
-        err = ecu_sensors_map_get_value(ctx->config.sensor_map, &ctx->map_data);
+      if(ctx->config.sensor_map < ECU_SENSOR_PRESSURE_MAX) {
+        err = ecu_sensors_pressure_get_value(ctx->config.sensor_map, &ctx->map_data);
         if(err != E_OK && err != E_AGAIN) {
           ctx->diag.bits.map_handle_error = true;
         } else if(err == E_OK) {
@@ -149,7 +149,7 @@ void wgcv_loop_slow(wgcv_ctx_t *ctx)
           ctx->actual_boost_updated = true;
         }
 
-        err = ecu_sensors_map_get_diag(ctx->config.sensor_map, &ctx->map_diag);
+        err = ecu_sensors_pressure_get_diag(ctx->config.sensor_map, &ctx->map_diag);
         if(err != E_OK && err != E_AGAIN) {
           ctx->diag.bits.map_handle_error = true;
         }

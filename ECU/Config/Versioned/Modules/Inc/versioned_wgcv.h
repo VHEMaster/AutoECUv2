@@ -36,7 +36,7 @@ typedef struct {
 typedef struct {
     bool enabled;
     ecu_gpio_input_pin_t power_voltage_pin;
-    ecu_sensor_map_t sensor_map;
+    ecu_sensor_pressure_t sensor_map;
     ecu_gpio_output_pin_t output_pwm_pin;
     uint16_t pwm_freq;
 

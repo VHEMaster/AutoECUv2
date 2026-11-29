@@ -88,9 +88,9 @@ static const ecu_gpio_output_pin_t ecu_sensors_wgcv_output_pwm_pin_default[ECU_M
     ECU_OUT_PORT1_PIN2,
 };
 
-static const ecu_sensor_map_t ecu_sensors_wgcv_sensor_map_default[ECU_MODULE_WGCV_MAX] = {
-    ECU_SENSOR_MAP_1,
-    ECU_SENSOR_MAP_2,
+static const ecu_sensor_pressure_t ecu_sensors_wgcv_sensor_map_default[ECU_MODULE_WGCV_MAX] = {
+    ECU_SENSOR_PRESSURE_1,
+    ECU_SENSOR_PRESSURE_2,
 };
 
 error_t ecu_modules_wgcv_init(ecu_module_wgcv_t instance, wgcv_ctx_t *ctx)

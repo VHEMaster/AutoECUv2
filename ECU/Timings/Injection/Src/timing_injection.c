@@ -11,7 +11,7 @@
 #include "config_hw.h"
 #include "common.h"
 #include "interpolation.h"
-#include "config_map.h"
+#include "config_pressure.h"
 
 error_t injection_init(injection_ctx_t *ctx, const injection_init_ctx_t *init_ctx)
 {
@@ -136,8 +136,8 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
   ecu_cylinder_t cy_opposite;
   ecu_config_io_map_t map_type_manifold;
   ecu_config_io_map_t map_type_fuelramp;
-  ecu_sensor_map_t map_instances_manifold[ECU_BANK_MAX];
-  ecu_sensor_map_t map_instances_fuelramp[ECU_BANK_MAX];
+  ecu_sensor_pressure_t map_instances_manifold[ECU_BANK_MAX];
+  ecu_sensor_pressure_t map_instances_fuelramp[ECU_BANK_MAX];
   ecu_bank_t bank_cy;
 
   bool input_valid;
@@ -196,8 +196,8 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
   time_us_t time_to_inject;
   int32_t delta_us;
 
-  map_data_t map_data_manifold_b[ECU_BANK_MAX];
-  map_data_t map_data_fuelramp_b[ECU_BANK_MAX];
+  pressure_data_t map_data_manifold_b[ECU_BANK_MAX];
+  pressure_data_t map_data_fuelramp_b[ECU_BANK_MAX];
   float ramp_pressure_gr;
   float performance_mult_gr;
   float performance_initial_us_gr;
@@ -377,11 +377,11 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
             if(group_config->performance_fuel_pressure_manifold_source == INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_RELATIVE_MAP) {
               map_type_manifold = group_config->performance_fuel_pressure_manifold_io_type;
               map_instances_manifold[ECU_BANK_1] = banked_config->global.common.sensor_map[map_type_manifold];
-              if(map_instances_manifold[ECU_BANK_1] >= ECU_SENSOR_MAP_MAX) {
+              if(map_instances_manifold[ECU_BANK_1] >= ECU_SENSOR_PRESSURE_MAX) {
                 for(ecu_bank_t b = 0; b < banks_count; b++) {
                   map_instances_manifold[b] = banked_config->banks[b].common.sensor_map[map_type_manifold];
-                  if(map_instances_manifold[b] < ECU_SENSOR_MAP_MAX) {
-                    err = ecu_sensors_map_get_value(map_instances_manifold[b], &map_data_manifold_b[b]);
+                  if(map_instances_manifold[b] < ECU_SENSOR_PRESSURE_MAX) {
+                    err = ecu_sensors_pressure_get_value(map_instances_manifold[b], &map_data_manifold_b[b]);
                     if(err != E_OK) {
                       // TODO: error flag
                     }
@@ -390,8 +390,8 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                   }
                 }
               } else {
-                if(map_instances_manifold[ECU_BANK_1] < ECU_SENSOR_MAP_MAX) {
-                  err = ecu_sensors_map_get_value(map_instances_manifold[ECU_BANK_1], &map_data_manifold_b[ECU_BANK_1]);
+                if(map_instances_manifold[ECU_BANK_1] < ECU_SENSOR_PRESSURE_MAX) {
+                  err = ecu_sensors_pressure_get_value(map_instances_manifold[ECU_BANK_1], &map_data_manifold_b[ECU_BANK_1]);
                   if(err == E_OK) {
                     for(ecu_bank_t b = ECU_BANK_2; b < banks_count; b++) {
                       map_instances_manifold[b] = map_instances_manifold[ECU_BANK_1];
@@ -409,11 +409,11 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
             if(group_config->performance_fuel_pressure_fuelramp_source == INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_RELATIVE_MAP) {
               map_type_fuelramp = group_config->performance_fuel_pressure_fuelramp_io_type;
               map_instances_fuelramp[ECU_BANK_1] = banked_config->global.common.sensor_map[map_type_fuelramp];
-              if(map_instances_fuelramp[ECU_BANK_1] >= ECU_SENSOR_MAP_MAX) {
+              if(map_instances_fuelramp[ECU_BANK_1] >= ECU_SENSOR_PRESSURE_MAX) {
                 for(ecu_bank_t b = 0; b < banks_count; b++) {
                   map_instances_fuelramp[b] = banked_config->banks[b].common.sensor_map[map_type_fuelramp];
-                  if(map_instances_fuelramp[b] < ECU_SENSOR_MAP_MAX) {
-                    err = ecu_sensors_map_get_value(map_instances_fuelramp[b], &map_data_fuelramp_b[b]);
+                  if(map_instances_fuelramp[b] < ECU_SENSOR_PRESSURE_MAX) {
+                    err = ecu_sensors_pressure_get_value(map_instances_fuelramp[b], &map_data_fuelramp_b[b]);
                     if(err != E_OK) {
                       // TODO: error flag
                     }
@@ -422,8 +422,8 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                   }
                 }
               } else {
-                if(map_instances_fuelramp[ECU_BANK_1] < ECU_SENSOR_MAP_MAX) {
-                  err = ecu_sensors_map_get_value(map_instances_fuelramp[ECU_BANK_1], &map_data_fuelramp_b[ECU_BANK_1]);
+                if(map_instances_fuelramp[ECU_BANK_1] < ECU_SENSOR_PRESSURE_MAX) {
+                  err = ecu_sensors_pressure_get_value(map_instances_fuelramp[ECU_BANK_1], &map_data_fuelramp_b[ECU_BANK_1]);
                   if(err == E_OK) {
                     for(ecu_bank_t b = ECU_BANK_2; b < banks_count; b++) {
                       map_instances_fuelramp[b] = map_instances_fuelramp[ECU_BANK_1];

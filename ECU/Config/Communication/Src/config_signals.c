@@ -16,6 +16,7 @@
 #include "config_extern.h"
 #ifdef CORE_CM7
 #include "config_global.h"
+#include "config_pressure.h"
 #endif /* CORE_CM7 */
 #include "common.h"
 
@@ -111,8 +112,8 @@ static const signals_config_t ecu_comm_signals_default_config[ECU_COMM_SIGNALS_M
                   },
                   .parameter_id = { .bitfield = {
                       .supported = true, .entity = ECU_COMMON_ENTITY_SENSOR,
-                      .type = ECU_SENSOR_TYPE_MAP, .instance = ECU_SENSOR_MAP_1,
-                      .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_MAP_READ_PARAM_PRESSURE,
+                      .type = ECU_SENSOR_TYPE_PRESSURE, .instance = ECU_SENSOR_PRESSURE_1,
+                      .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_PRESSURE_READ_PARAM_PRESSURE,
                   }},
               },
               {

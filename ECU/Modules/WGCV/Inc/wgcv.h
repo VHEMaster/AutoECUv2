@@ -11,7 +11,7 @@
 #include "common.h"
 #include "versioned_wgcv.h"
 #include "config_gpio.h"
-#include "config_map.h"
+#include "config_pressure.h"
 #include "time.h"
 
 #define ECU_WGCV_PWM_PERIOD    (250)
@@ -55,8 +55,8 @@ typedef struct {
     wgcv_diag_t diag;
     wgcv_data_t data;
 
-    map_data_t map_data;
-    map_diag_t map_diag;
+    pressure_data_t map_data;
+    pressure_diag_t map_diag;
 
     float pwm_dutycycle_prev;
     float power_voltage;
