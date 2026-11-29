@@ -59,6 +59,12 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_banked(ecu_core_ctx_t *c
   core_calcdata_inputs_process_sensors_banked_tps(ctx, bank);
 }
 
+STATIC_INLINE bool core_calcdata_inputs_sensor_is_trusted(const ecu_core_runtime_value_ctx_t *src_read,
+    const ecu_core_runtime_value_ctx_t *src_trusted)
+{
+  return src_read->valid && src_trusted->valid && src_trusted->value == ECU_RUNTIME_PARAMETER_TRUE;
+}
+
 STATIC_INLINE void core_calcdata_inputs_process_sensors_global_aps(ecu_core_ctx_t *ctx, ecu_bank_t bank)
 {
   const ecu_core_runtime_global_instance_parameters_ctx_t *src;
@@ -75,7 +81,7 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_global_aps(ecu_core_ctx_
     src_trusted = &src->params[ECU_COMMON_READ][ECU_SENSOR_APS_READ_PARAM_TRUSTED];
     src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_APS_READ_PARAM_PEDAL_POSITION];
     dest_ptr->value = src_read->value;
-    dest_ptr->valid = src_read->valid && src_trusted->valid && src_trusted->value == ECU_RUNTIME_PARAMETER_TRUE;
+    dest_ptr->valid = core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted);
   } else {
     memset(dest_ptr, 0, sizeof(*dest_ptr));
   }
@@ -103,6 +109,7 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_global_ckp(ecu_core_ctx_
 STATIC_INLINE void core_calcdata_inputs_process_sensors_global_ect(ecu_core_ctx_t *ctx, ecu_bank_t bank)
 {
   const ecu_core_runtime_global_instance_parameters_ctx_t *src;
+  const ecu_core_runtime_value_ctx_t *src_trusted;
   const ecu_core_runtime_value_ctx_t *src_read;
   ecu_core_runtime_value_ctx_t *dest_ptr;
   ecu_core_runtime_value_ctx_t dest_value;
@@ -121,8 +128,9 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_global_ect(ecu_core_ctx_
   for(ecu_config_io_ect_t instance = 0; instance < instances_count; instance++) {
     src = ctx->runtime.banked.raw.global.sensors_ect[instance];
     if(src != NULL) {
+      src_trusted = &src->params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TRUSTED];
       src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE];
-      if(src_read->valid) {
+      if(core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted)) {
         dest_value.valid = true;
         if(calc_model == CALCDATA_ECT_CALC_MODEL_MAXIMAL) {
           if(dest_value.value > src_read->value || value_count == 0) {
@@ -156,6 +164,7 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_global_ect(ecu_core_ctx_
 STATIC_INLINE void core_calcdata_inputs_process_sensors_global_ops(ecu_core_ctx_t *ctx, ecu_bank_t bank)
 {
   const ecu_core_runtime_global_instance_parameters_ctx_t *src;
+  const ecu_core_runtime_value_ctx_t *src_trusted;
   const ecu_core_runtime_value_ctx_t *src_read;
   ecu_core_runtime_value_ctx_t *dest_ptr;
 
@@ -165,8 +174,10 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_global_ops(ecu_core_ctx_
   src = ctx->runtime.banked.raw.global.sensors_ops[instance];
   dest_ptr = &ctx->runtime.banked.source.banks[bank].inputs[dest_index].value;
   if(src != NULL) {
+    src_trusted = &src->params[ECU_COMMON_READ][ECU_SENSOR_PRESSURE_READ_PARAM_TRUSTED];
     src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_PRESSURE_READ_PARAM_PRESSURE];
-    *dest_ptr = *src_read;
+    dest_ptr->value = src_read->value;
+    dest_ptr->valid = core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted);
   } else {
     memset(dest_ptr, 0, sizeof(*dest_ptr));
   }
@@ -175,6 +186,7 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_global_ops(ecu_core_ctx_
 STATIC_INLINE void core_calcdata_inputs_process_sensors_global_ots(ecu_core_ctx_t *ctx, ecu_bank_t bank)
 {
   const ecu_core_runtime_global_instance_parameters_ctx_t *src;
+  const ecu_core_runtime_value_ctx_t *src_trusted;
   const ecu_core_runtime_value_ctx_t *src_read;
   ecu_core_runtime_value_ctx_t *dest_ptr;
 
@@ -184,8 +196,10 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_global_ots(ecu_core_ctx_
   src = ctx->runtime.banked.raw.global.sensors_ots[instance];
   dest_ptr = &ctx->runtime.banked.source.banks[bank].inputs[dest_index].value;
   if(src != NULL) {
+    src_trusted = &src->params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TRUSTED];
     src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE];
-    *dest_ptr = *src_read;
+    dest_ptr->value = src_read->value;
+    dest_ptr->valid = core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted);
   } else {
     memset(dest_ptr, 0, sizeof(*dest_ptr));
   }
@@ -194,6 +208,7 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_global_ots(ecu_core_ctx_
 STATIC_INLINE void core_calcdata_inputs_process_sensors_global_vss(ecu_core_ctx_t *ctx, ecu_bank_t bank)
 {
   const ecu_core_runtime_global_instance_parameters_ctx_t *src;
+  const ecu_core_runtime_value_ctx_t *src_trusted;
   const ecu_core_runtime_value_ctx_t *src_read;
   ecu_core_runtime_value_ctx_t *dest_ptr;
 
@@ -203,8 +218,10 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_global_vss(ecu_core_ctx_
   src = ctx->runtime.banked.raw.global.sensors_vss[instance];
   dest_ptr = &ctx->runtime.banked.source.banks[bank].inputs[dest_index].value;
   if(src != NULL) {
+    src_trusted = &src->params[ECU_COMMON_READ][ECU_SENSOR_VSS_READ_PARAM_TRUSTED];
     src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_VSS_READ_PARAM_SPEED];
-    *dest_ptr = *src_read;
+    dest_ptr->value = src_read->value;
+    dest_ptr->valid = core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted);
   } else {
     memset(dest_ptr, 0, sizeof(*dest_ptr));
   }
@@ -260,7 +277,8 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_cmp(ecu_core_ctx_
 STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_egt(ecu_core_ctx_t *ctx, ecu_bank_t bank)
 {
   const ecu_core_runtime_global_instance_parameters_ctx_t *src;
-  const ecu_core_runtime_value_ctx_t *src_read = NULL;
+  const ecu_core_runtime_value_ctx_t *src_trusted;
+  const ecu_core_runtime_value_ctx_t *src_read;
   ecu_core_runtime_value_ctx_t *dest_ptr;
 
   ecu_config_io_instance_t instance = ECU_CONFIG_IO_EGT_PRIMARY;
@@ -270,8 +288,10 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_egt(ecu_core_ctx_
   dest_ptr = &ctx->runtime.banked.source.banks[bank].inputs[dest_index].value;
 
   if(src != NULL) {
+    src_trusted = &src->params[ECU_COMMON_READ][ECU_SENSOR_EGT_READ_PARAM_TRUSTED];
     src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_EGT_READ_PARAM_TEMPERATURE];
-    *dest_ptr = *src_read;
+    dest_ptr->value = src_read->value;
+    dest_ptr->valid = core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted);
   } else {
     memset(dest_ptr, 0, sizeof(*dest_ptr));
   }
@@ -280,7 +300,8 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_egt(ecu_core_ctx_
 STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_iat(ecu_core_ctx_t *ctx, ecu_bank_t bank)
 {
   const ecu_core_runtime_global_instance_parameters_ctx_t *src;
-  const ecu_core_runtime_value_ctx_t *src_read = NULL;
+  const ecu_core_runtime_value_ctx_t *src_trusted;
+  const ecu_core_runtime_value_ctx_t *src_read;
   ecu_core_runtime_value_ctx_t *dest_ptr;
   ecu_config_io_iat_t type;
 
@@ -291,25 +312,25 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_iat(ecu_core_ctx_
   for(type = 0; type < ECU_CONFIG_IO_IAT_MAX; type++) {
     src = ctx->runtime.banked.raw.banks[bank].sensors_iat[type];
     if(src != NULL) {
+      src_trusted = &src->params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TRUSTED];
       src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE];
-      if(src_read->valid) {
+      dest_ptr->value = src_read->value;
+      dest_ptr->valid = core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted);
+      if(dest_ptr->valid) {
         ctx->runtime.banked.source.banks[bank].data_iat.active_type = type;
       }
-      break;
+      return;
     }
   }
 
-  if(type < ECU_CONFIG_IO_IAT_MAX && src_read != NULL) {
-    *dest_ptr = *src_read;
-  } else {
-    memset(dest_ptr, 0, sizeof(*dest_ptr));
-  }
+  memset(dest_ptr, 0, sizeof(*dest_ptr));
 }
 
 STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_maf(ecu_core_ctx_t *ctx, ecu_bank_t bank)
 {
   const uint32_t banks_count = ctx->runtime.global.banks_count;
   const ecu_core_runtime_global_instance_parameters_ctx_t *src;
+  const ecu_core_runtime_value_ctx_t *src_trusted;
   const ecu_core_runtime_value_ctx_t *src_read;
   ecu_core_runtime_value_ctx_t *dest_ptr;
 
@@ -339,9 +360,10 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_maf(ecu_core_ctx_
   src = ctx->runtime.banked.raw.banks[bank].sensors_maf[instance];
   dest_ptr = &ctx->runtime.banked.source.banks[bank].inputs[dest_index].value;
   if(src != NULL) {
+    src_trusted = &src->params[ECU_COMMON_READ][ECU_SENSOR_MAF_READ_PARAM_TRUSTED];
     src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_MAF_READ_PARAM_MASSAIRFLOW];
     dest_ptr->value = src_read->value / banks_per_maf;
-    dest_ptr->valid = src_read->valid;
+    dest_ptr->valid = core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted);
   } else {
     memset(dest_ptr, 0, sizeof(*dest_ptr));
   }
@@ -350,6 +372,7 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_maf(ecu_core_ctx_
 STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_map(ecu_core_ctx_t *ctx, ecu_bank_t bank)
 {
   const ecu_core_runtime_global_instance_parameters_ctx_t *src;
+  const ecu_core_runtime_value_ctx_t *src_trusted;
   const ecu_core_runtime_value_ctx_t *src_read;
   ecu_core_runtime_value_ctx_t *dest_ptr;
 
@@ -359,8 +382,10 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_map(ecu_core_ctx_
   src = ctx->runtime.banked.raw.banks[bank].sensors_map[instance];
   dest_ptr = &ctx->runtime.banked.source.banks[bank].inputs[dest_index].value;
   if(src != NULL) {
+    src_trusted = &src->params[ECU_COMMON_READ][ECU_SENSOR_PRESSURE_READ_PARAM_TRUSTED];
     src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_PRESSURE_READ_PARAM_PRESSURE];
-    *dest_ptr = *src_read;
+    dest_ptr->value = src_read->value;
+    dest_ptr->valid = core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted);
   } else {
     memset(dest_ptr, 0, sizeof(*dest_ptr));
   }
@@ -369,6 +394,7 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_map(ecu_core_ctx_
 STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_tps(ecu_core_ctx_t *ctx, ecu_bank_t bank)
 {
   const ecu_core_runtime_global_instance_parameters_ctx_t *src;
+  const ecu_core_runtime_value_ctx_t *src_trusted;
   const ecu_core_runtime_value_ctx_t *src_read;
   ecu_core_runtime_value_ctx_t *dest_ptr;
 
@@ -378,8 +404,10 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_tps(ecu_core_ctx_
   src = ctx->runtime.banked.raw.banks[bank].sensors_tps[instance];
   dest_ptr = &ctx->runtime.banked.source.banks[bank].inputs[dest_index].value;
   if(src != NULL) {
+    src_trusted = &src->params[ECU_COMMON_READ][ECU_SENSOR_TPS_READ_PARAM_TRUSTED];
     src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_TPS_READ_PARAM_THROTTLE_POSITION];
-    *dest_ptr = *src_read;
+    dest_ptr->value = src_read->value;
+    dest_ptr->valid = core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted);
   } else {
     memset(dest_ptr, 0, sizeof(*dest_ptr));
   }
