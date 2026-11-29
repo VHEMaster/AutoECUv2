@@ -67,7 +67,7 @@ void usb_arm_rx(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev)
   prim = EnterCritical();
 
   do {
-    BREAK_IF(ctx->rx_armed || usb_is_connected(ctx) == false);
+    BREAK_IF(ctx->rx_armed || usb_winusb_is_connected(ctx) == false);
 
     used = ctx->rx_write_pointer - ctx->rx_read_pointer;
     BREAK_IF(ctx->init.winusb_rx_buffer_size - used < ctx->init.winusb_rx_packet_size);
@@ -87,7 +87,7 @@ void usb_start_tx(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev)
 
   prim = EnterCritical();
   do {
-    BREAK_IF(ctx->tx_busy || usb_is_connected(ctx) == false);
+    BREAK_IF(ctx->tx_busy || usb_winusb_is_connected(ctx) == false);
     BREAK_IF(pdev->dev_state != USBD_STATE_CONFIGURED);
 
     length = MIN(ctx->tx_write_pointer - ctx->tx_read_pointer, ctx->init.winusb_tx_packet_size);
@@ -155,7 +155,7 @@ void USBD_VENDOR_Received(USBD_HandleTypeDef *pdev, uint32_t length)
   UNUSED(pdev);
 
   do {
-    BREAK_IF(usb_is_connected(ctx) == false || ctx->rx_armed == false);
+    BREAK_IF(usb_winusb_is_connected(ctx) == false || ctx->rx_armed == false);
 
     ctx->rx_armed = false;
     used = ctx->rx_write_pointer - ctx->rx_read_pointer;
@@ -174,7 +174,7 @@ void USBD_VENDOR_Transmitted(USBD_HandleTypeDef *pdev)
   UNUSED(pdev);
 
   do {
-    BREAK_IF(usb_is_connected(ctx) == false || ctx->tx_busy == false);
+    BREAK_IF(usb_winusb_is_connected(ctx) == false || ctx->tx_busy == false);
 
     ctx->tx_read_pointer += ctx->tx_length;
     ctx->tx_zlp = ctx->tx_length != 0u && (ctx->tx_length % ctx->init.winusb_rx_packet_size) == 0u;
