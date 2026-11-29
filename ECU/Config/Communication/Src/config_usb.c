@@ -25,15 +25,15 @@ typedef struct {
 
 #ifdef CORE_CM4
 
-#define ECU_COMM_USB_WINUSB_RX_BUFFER_SIZE     (4096u)
-#define ECU_COMM_USB_WINUSB_TX_BUFFER_SIZE     (4096u)
-#define ECU_COMM_USB_WINUSB_RX_PACKET_SIZE     (64u)
-#define ECU_COMM_USB_WINUSB_TX_TRANSFER_SIZE   (256u)
+#define ECU_COMM_USB_WINUSB_RX_BUFFER_SIZE      (1024u)
+#define ECU_COMM_USB_WINUSB_TX_BUFFER_SIZE      (4096u)
+#define ECU_COMM_USB_WINUSB_RX_PACKET_SIZE      (64u)
+#define ECU_COMM_USB_WINUSB_TX_TRANSFER_SIZE    (256u)
 
-#define ECU_COMM_USB_VCP_RX_BUFFER_SIZE     (4096u)
-#define ECU_COMM_USB_VCP_TX_BUFFER_SIZE     (4096u)
-#define ECU_COMM_USB_VCP_RX_PACKET_SIZE     (64u)
-#define ECU_COMM_USB_VCP_TX_TRANSFER_SIZE   (256u)
+#define ECU_COMM_USB_VCP_RX_BUFFER_SIZE         (1024u)
+#define ECU_COMM_USB_VCP_TX_BUFFER_SIZE         (4096u)
+#define ECU_COMM_USB_VCP_RX_PACKET_SIZE         (64u)
+#define ECU_COMM_USB_VCP_TX_TRANSFER_SIZE       (256u)
 
 static uint8_t ecu_comm_usb_winusb_rx_packet[ECU_COMM_USB_WINUSB_RX_PACKET_SIZE];
 static uint8_t ecu_comm_usb_winusb_tx_packet[ECU_COMM_USB_WINUSB_TX_TRANSFER_SIZE];
@@ -84,22 +84,26 @@ static RAM_SECTION ecu_comm_usb_ctx_t ecu_comm_usb_ctx[ECU_COMM_USB_MAX] = {
     {
 #ifdef CORE_CM4
         .init = {
+            .vid = 0x0483u,
+            .pid = 0x5743u,
+            .pid_winusb = 0x5744u,
+            .pid_vcp = 0x5745u,
+
             .winusb_rx_packet = ecu_comm_usb_winusb_rx_packet,
             .winusb_tx_packet = ecu_comm_usb_winusb_tx_packet,
             .winusb_rx_buffer = ecu_comm_usb_winusb_rx_buffer,
             .winusb_tx_buffer = ecu_comm_usb_winusb_tx_buffer,
+
             .winusb_rx_packet_size = sizeof(ecu_comm_usb_winusb_rx_packet),
             .winusb_tx_packet_size = sizeof(ecu_comm_usb_winusb_tx_packet),
             .winusb_rx_buffer_size = sizeof(ecu_comm_usb_winusb_rx_buffer),
             .winusb_tx_buffer_size = sizeof(ecu_comm_usb_winusb_tx_buffer),
-            .vid = 0x0483u,
-            .pid = 0x5742u,
-            .pid_winusb = 0x5740u,
-            .pid_vcp = 0x5741u,
+
             .vcp_rx_packet = ecu_comm_usb_vcp_rx_packet,
             .vcp_tx_packet = ecu_comm_usb_vcp_tx_packet,
             .vcp_rx_buffer = ecu_comm_usb_vcp_rx_buffer,
             .vcp_tx_buffer = ecu_comm_usb_vcp_tx_buffer,
+
             .vcp_rx_packet_size = sizeof(ecu_comm_usb_vcp_rx_packet),
             .vcp_tx_packet_size = sizeof(ecu_comm_usb_vcp_tx_packet),
             .vcp_rx_buffer_size = sizeof(ecu_comm_usb_vcp_rx_buffer),
