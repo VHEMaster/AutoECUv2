@@ -22,7 +22,7 @@ static const ecu_config_io_t ecu_calibration_io_config_default = {
               ECU_SENSOR_APS_1, //ECU_CONFIG_IO_APS_ACCELERATOR
           },
           .sensor_ect = {
-              ECU_SENSOR_ECT_1, //ECU_CONFIG_IO_ECT_PRIMARY
+              ECU_SENSOR_TEMPERATURE_1, //ECU_CONFIG_IO_ECT_PRIMARY
               ECU_SENSOR_NONE, //ECU_CONFIG_IO_ECT_SECONDARY
           },
           .sensor_ots = {
@@ -60,15 +60,15 @@ static const ecu_config_io_t ecu_calibration_io_config_default = {
                   ECU_SENSOR_NONE, //ECU_CONFIG_IO_EGT_PRIMARY
               },
               .sensor_iat = {
-                  ECU_SENSOR_IAT_1, //ECU_CONFIG_IO_IAT_MANIFOLD
+                  ECU_SENSOR_TEMPERATURE_3, //ECU_CONFIG_IO_IAT_MANIFOLD
                   ECU_SENSOR_NONE, //ECU_CONFIG_IO_IAT_THROTTLE
-                  ECU_SENSOR_IAT_2, //ECU_CONFIG_IO_IAT_INLET
+                  ECU_SENSOR_TEMPERATURE_4, //ECU_CONFIG_IO_IAT_INLET
               },
               .sensor_maf = {
                   ECU_SENSOR_MAF_1, //ECU_CONFIG_IO_MAF_PRIMARY
               },
               .sensor_map = {
-                  ECU_SENSOR_MAP_1, //ECU_CONFIG_IO_MAP_MANIFOLD
+                  ECU_SENSOR_PRESSURE_1, //ECU_CONFIG_IO_MAP_MANIFOLD
                   ECU_SENSOR_NONE, //ECU_CONFIG_IO_MAP_THROTTLE
               },
               .sensor_tps = {
