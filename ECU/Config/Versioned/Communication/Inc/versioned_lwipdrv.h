@@ -26,7 +26,7 @@ typedef struct {
     uint8_t lcp_echo_fails;
 
     bool rs422_enabled;
-    bool usb_enabled;
+    bool winusb_enabled;
     bool vcp_enabled;
 
     uint32_t align ALIGNED_CACHE;

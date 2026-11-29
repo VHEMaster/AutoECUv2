@@ -27,8 +27,8 @@ static uint32_t lwipdrv_ppp_output_cb(ppp_pcb *pcb, const void *data, uint32_t l
       }
       err = rs422_tx(ctx->init.rs422_ctx, data, len);
       break;
-    case LWIPDRV_TRANSPORT_USB:
-      if(ctx->init.usb_ctx == NULL || ctx->config.usb_enabled == false) {
+    case LWIPDRV_TRANSPORT_WINUSB:
+      if(ctx->init.usb_ctx == NULL || ctx->config.winusb_enabled == false) {
         return 0u;
       }
       err = usb_winusb_tx(ctx->init.usb_ctx, data, len);
@@ -105,7 +105,7 @@ error_t lwipdrv_init(lwipdrv_ctx_t *ctx, const lwipdrv_init_ctx_t *init)
 
     lwipdrv_arbiter_reset(&ctx->lwip.arbiter);
     if(ctx->init.usb_ctx != NULL) {
-      ctx->lwip.usb_generation = usb_winusb_get_generation(ctx->init.usb_ctx);
+      ctx->lwip.winusb_generation = usb_winusb_get_generation(ctx->init.usb_ctx);
       ctx->lwip.vcp_generation = usb_vcp_get_generation(ctx->init.usb_ctx);
     }
 
@@ -136,7 +136,7 @@ error_t lwipdrv_configure(lwipdrv_ctx_t *ctx, const lwipdrv_config_t *config)
 
     BREAK_IF_ACTION(config->lcp_echo_enabled && config->lcp_echo_interval == 0u, err = E_PARAM);
     BREAK_IF_ACTION(config->rs422_enabled && ctx->init.rs422_ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION((config->usb_enabled || config->vcp_enabled) && ctx->init.usb_ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION((config->winusb_enabled || config->vcp_enabled) && ctx->init.usb_ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(!ATOMIC_TRY_LOCK(ctx->lock), err = E_AGAIN);
 
     memcpy(&ctx->config, config, sizeof(lwipdrv_config_t));
@@ -176,7 +176,7 @@ static void lwipdrv_ppp_restart(lwipdrv_ctx_t *ctx)
     ctx->lwip.no_carrier = false;
     lwipdrv_arbiter_reset(&ctx->lwip.arbiter);
     ctx->lwip.link_up = false;
-    if(!ctx->configured || (!ctx->config.rs422_enabled && !ctx->config.usb_enabled && !ctx->config.vcp_enabled)) {
+    if(!ctx->configured || (!ctx->config.rs422_enabled && !ctx->config.winusb_enabled && !ctx->config.vcp_enabled)) {
       ctx->lwip.restart_pending = false;
       break;
     }
@@ -314,8 +314,10 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
   error_t err = E_OK;
   uint32_t bytes;
   const void *buffer;
-  uint32_t usb_generation;
-  bool usb_changed;
+  uint32_t winusb_generation;
+  bool winusb_changed;
+  uint32_t vcp_generation;
+  bool vcp_changed;
   bool link_up;
 
   do {
@@ -324,29 +326,29 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
     BREAK_IF(!ATOMIC_TRY_LOCK(ctx->lock));
 
     if(ctx->init.usb_ctx != NULL) {
-      usb_generation = usb_winusb_get_generation(ctx->init.usb_ctx);
-      usb_changed = usb_generation != ctx->lwip.usb_generation;
-      ctx->lwip.usb_generation = usb_generation;
-      if(lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_USB &&
-          (usb_changed || usb_winusb_is_connected(ctx->init.usb_ctx) == false)) {
+      winusb_generation = usb_winusb_get_generation(ctx->init.usb_ctx);
+      winusb_changed = winusb_generation != ctx->lwip.winusb_generation;
+      ctx->lwip.winusb_generation = winusb_generation;
+      if(lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_WINUSB &&
+          (winusb_changed || usb_winusb_is_connected(ctx->init.usb_ctx) == false)) {
         ctx->lwip.no_carrier = true;
         if(ctx->lwip.restart_pending == false) {
           ctx->reset_trigger = true;
         }
       }
 
-      usb_generation = usb_vcp_get_generation(ctx->init.usb_ctx);
-      usb_changed = usb_generation != ctx->lwip.vcp_generation;
-      ctx->lwip.vcp_generation = usb_generation;
+      vcp_generation = usb_vcp_get_generation(ctx->init.usb_ctx);
+      vcp_changed = vcp_generation != ctx->lwip.vcp_generation;
+      ctx->lwip.vcp_generation = vcp_generation;
       if(lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_VCP &&
-          (usb_changed || usb_vcp_is_connected(ctx->init.usb_ctx) == false)) {
+          (vcp_changed || usb_vcp_is_connected(ctx->init.usb_ctx) == false)) {
         ctx->lwip.no_carrier = true;
         if(ctx->lwip.restart_pending == false) {
           ctx->reset_trigger = true;
         }
       }
 
-      if((USBD_WINUSB_TakeRequests() & 1u) && ctx->lwip.arbiter.owner == LWIPDRV_TRANSPORT_USB &&
+      if((USBD_WINUSB_TakeRequests() & 1u) && ctx->lwip.arbiter.owner == LWIPDRV_TRANSPORT_WINUSB &&
           ctx->lwip.link_up && !ctx->lwip.restart_pending) {
         ctx->reset_trigger = true;
       }
@@ -355,7 +357,7 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
     lwipdrv_rs422_select(ctx);
     lwipdrv_vcp_select(ctx);
     if((lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_RS422 && ctx->config.rs422_enabled == false) ||
-        (lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_USB && ctx->config.usb_enabled == false) ||
+        (lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_WINUSB && ctx->config.winusb_enabled == false) ||
         (lwipdrv_arbiter_tx(&ctx->lwip.arbiter) == LWIPDRV_TRANSPORT_VCP && ctx->config.vcp_enabled == false)) {
       ctx->lwip.no_carrier = true;
       if(ctx->lwip.restart_pending == false) {
@@ -383,12 +385,12 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
     ctx->init.tunerstudio_ctx->rs422.available = ctx->init.tunerstudio_ctx->rs422.requested &&
         (ctx->init.tunerstudio_ctx->init.rs422_ctx != ctx->init.rs422_ctx || ctx->lwip.rs422_switch_pending == false);
 
-    if(ctx->init.usb_ctx != NULL && ctx->config.usb_enabled) {
+    if(ctx->init.usb_ctx != NULL && ctx->config.winusb_enabled) {
       bytes = 256u;
       err = usb_winusb_rx_nocopy(ctx->init.usb_ctx, &buffer, &bytes);
       if(err == E_OK && bytes > 0u) {
         if(ctx->lwip.ppp->phase != PPP_PHASE_DEAD && (ctx->configured || ctx->lwip.close_pending) &&
-            lwipdrv_arbiter_rx(&ctx->lwip.arbiter, LWIPDRV_TRANSPORT_USB)) {
+            lwipdrv_arbiter_rx(&ctx->lwip.arbiter, LWIPDRV_TRANSPORT_WINUSB)) {
           pppos_input(ctx->lwip.ppp, buffer, bytes);
         }
         (void)usb_winusb_rx_release(ctx->init.usb_ctx, bytes);
@@ -416,7 +418,7 @@ void lwipdrv_loop_main(lwipdrv_ctx_t *ctx)
     doip_lwip_loop(&ctx->doip, link_up);
     tunerstudio_lwip_loop(&ctx->tunerstudio, link_up);
     USBD_WINUSB_SetLinkStatus(ctx->lwip.arbiter.owner, link_up,
-        ctx->init.usb_ctx != NULL && ctx->configured && ctx->config.usb_enabled &&
+        ctx->init.usb_ctx != NULL && ctx->configured && ctx->config.winusb_enabled &&
         !ctx->lwip.restart_pending && usb_winusb_is_connected(ctx->init.usb_ctx));
     ATOMIC_RELEASE(ctx->lock);
 
