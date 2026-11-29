@@ -60,6 +60,9 @@ void usb_fsm(usb_ctx_t *ctx)
           ATOMIC_STORE(ctx->request_errcode, E_PARAM);
           break;
         }
+        USBD_FS_SetStrings(ctx->init.langid, ctx->init.manufacturer_string,
+            ctx->config.vcp_enabled ? (ctx->config.winusb_enabled ? ctx->init.product_string : ctx->init.product_string_vcp) : ctx->init.product_string_winusb,
+            ctx->init.configuration_string, ctx->init.interface_string_winusb, ctx->init.interface_string_vcp);
         USBD_FS_SetMode(ctx->config.vcp_enabled, ctx->config.winusb_enabled);
         USBD_FS_SetIdentity(ctx->init.vid,
             ctx->config.vcp_enabled ? (ctx->config.winusb_enabled ? ctx->init.pid : ctx->init.pid_vcp) : ctx->init.pid_winusb,

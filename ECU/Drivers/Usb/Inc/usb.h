@@ -28,6 +28,16 @@ typedef struct {
     uint16_t pid_winusb;
     uint16_t pid_vcp;
 
+    uint16_t langid;
+    /* NUL-terminated ASCII strings must remain valid for the USB instance lifetime. */
+    const char *manufacturer_string;
+    const char *product_string;
+    const char *product_string_winusb;
+    const char *product_string_vcp;
+    const char *configuration_string;
+    const char *interface_string_winusb;
+    const char *interface_string_vcp;
+
     uint8_t *vcp_rx_packet;
     uint8_t *vcp_tx_packet;
     uint8_t *vcp_rx_buffer;

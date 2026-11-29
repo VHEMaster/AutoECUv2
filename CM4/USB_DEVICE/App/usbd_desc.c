@@ -34,6 +34,11 @@
 
 /* USER CODE BEGIN PV */
 /* Private variables ---------------------------------------------------------*/
+static const char *manufacturer_string;
+static const char *product_string;
+static const char *configuration_string;
+static const char *interface_string_winusb;
+static const char *interface_string_vcp;
 
 /* USER CODE END PV */
 
@@ -62,19 +67,6 @@
   * @brief Private defines.
   * @{
   */
-
-#define USBD_VID     1155
-#define USBD_LANGID_STRING     1033
-#define USBD_MANUFACTURER_STRING     "VHEMaster"
-#define USBD_PID_FS     22336
-#define USBD_PRODUCT_STRING_FS     "AutoECUv2"
-#define USBD_PRODUCT_STRING_WINUSB     "AutoECUv2 WinUSB"
-#define USBD_PRODUCT_STRING_VCP     "AutoECUv2 VCP"
-#define USBD_CONFIGURATION_STRING_FS     "AutoECU USB"
-#define USBD_INTERFACE_STRING_WINUSB     "AutoECUv2 WinUSB"
-#define USBD_INTERFACE_STRING_VCP     "AutoECUv2 VCP"
-
-static const char *product_string = USBD_PRODUCT_STRING_FS;
 
 /* USER CODE BEGIN PRIVATE_DEFINES */
 
@@ -162,10 +154,8 @@ __ALIGN_BEGIN uint8_t USBD_FS_DeviceDesc[USB_LEN_DEV_DESC] __ALIGN_END =
   0x00,                        /* bDeviceSubClass: zero for interface-level class. */
   0x00,                        /* bDeviceProtocol: zero for interface-level class. */
   USB_MAX_EP0_SIZE,            /* bMaxPacketSize0: EP0 maximum packet size in bytes. */
-  LOBYTE(USBD_VID),            /* idVendor: low byte of default VID from USBD_VID. */
-  HIBYTE(USBD_VID),            /* idVendor: high byte, both bytes set by USBD_FS_SetIdentity. */
-  LOBYTE(USBD_PID_FS),         /* idProduct: low byte of default PID from USBD_PID_FS. */
-  HIBYTE(USBD_PID_FS),         /* idProduct: high byte, both bytes set by USBD_FS_SetIdentity. */
+  0, 0,                        /* idVendor: set by USBD_FS_SetIdentity before enumeration. */
+  0, 0,                        /* idProduct: set by USBD_FS_SetIdentity before enumeration. */
   0x02, 0x02,                  /* bcdDevice: device release 2.02 in BCD. */
   USBD_IDX_MFC_STR,            /* iManufacturer: manufacturer string index. */
   USBD_IDX_PRODUCT_STR,        /* iProduct: product string index. */
@@ -193,14 +183,13 @@ __ALIGN_BEGIN uint8_t USBD_LangIDDesc[USB_LEN_LANGID_STR_DESC] __ALIGN_END =
 {
   USB_LEN_LANGID_STR_DESC,      /* bLength: header and one 16-bit language ID. */
   USB_DESC_TYPE_STRING,        /* bDescriptorType: String (index zero lists language IDs). */
-  LOBYTE(USBD_LANGID_STRING),   /* wLANGID: low byte of 0x0409 (English, United States). */
-  HIBYTE(USBD_LANGID_STRING)    /* wLANGID: high byte. */
+  0, 0                         /* wLANGID: set by USBD_FS_SetStrings before enumeration. */
 };
 
 #if defined ( __ICCARM__ ) /* IAR Compiler */
   #pragma data_alignment=4
 #endif /* defined ( __ICCARM__ ) */
-/* USBD_GetString writes the length, type and UTF-16LE text from the USBD_*_STRING* defines. */
+/* USBD_GetString writes the length, type and UTF-16LE text from the configured ASCII strings. */
 __ALIGN_BEGIN uint8_t USBD_StrDesc[USBD_MAX_STR_DESC_SIZ] __ALIGN_END;
 
 #if defined ( __ICCARM__ ) /*!< IAR Compiler */
@@ -269,7 +258,7 @@ uint8_t * USBD_FS_ProductStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length
 uint8_t * USBD_FS_ManufacturerStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
 {
   UNUSED(speed);
-  USBD_GetString((uint8_t *)USBD_MANUFACTURER_STRING, USBD_StrDesc, length);
+  USBD_GetString((uint8_t *)manufacturer_string, USBD_StrDesc, length);
   return USBD_StrDesc;
 }
 
@@ -301,14 +290,8 @@ uint8_t * USBD_FS_SerialStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
   */
 uint8_t * USBD_FS_ConfigStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
 {
-  if(speed == USBD_SPEED_HIGH)
-  {
-    USBD_GetString((uint8_t *)USBD_CONFIGURATION_STRING_FS, USBD_StrDesc, length);
-  }
-  else
-  {
-    USBD_GetString((uint8_t *)USBD_CONFIGURATION_STRING_FS, USBD_StrDesc, length);
-  }
+  UNUSED(speed);
+  USBD_GetString((uint8_t *)configuration_string, USBD_StrDesc, length);
   return USBD_StrDesc;
 }
 
@@ -321,7 +304,7 @@ uint8_t * USBD_FS_ConfigStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
 uint8_t * USBD_FS_InterfaceStrDescriptor(USBD_SpeedTypeDef speed, uint16_t *length)
 {
   UNUSED(speed);
-  USBD_GetString((uint8_t *)USBD_INTERFACE_STRING_WINUSB, USBD_StrDesc, length);
+  USBD_GetString((uint8_t *)interface_string_winusb, USBD_StrDesc, length);
   return USBD_StrDesc;
 }
 
@@ -330,7 +313,7 @@ static uint8_t *USBD_FS_UserStrDescriptor(USBD_SpeedTypeDef speed, uint8_t idx, 
   UNUSED(speed);
 
   if(idx == USBD_IDX_VCP_STR) {
-    USBD_GetString((uint8_t *)USBD_INTERFACE_STRING_VCP, USBD_StrDesc, length);
+    USBD_GetString((uint8_t *)interface_string_vcp, USBD_StrDesc, length);
     return USBD_StrDesc;
   }
 
@@ -343,10 +326,20 @@ static uint8_t *USBD_FS_UserStrDescriptor(USBD_SpeedTypeDef speed, uint8_t idx, 
   * @param  None
   * @retval None
   */
+void USBD_FS_SetStrings(uint16_t langid, const char *manufacturer, const char *product,
+    const char *configuration, const char *winusb_interface, const char *vcp_interface)
+{
+  USBD_LangIDDesc[2] = LOBYTE(langid);
+  USBD_LangIDDesc[3] = HIBYTE(langid);
+  manufacturer_string = manufacturer;
+  product_string = product;
+  configuration_string = configuration;
+  interface_string_winusb = winusb_interface;
+  interface_string_vcp = vcp_interface;
+}
+
 void USBD_FS_SetMode(uint8_t vcp_enabled, uint8_t winusb_enabled)
 {
-  product_string = vcp_enabled ? (winusb_enabled ? USBD_PRODUCT_STRING_FS : USBD_PRODUCT_STRING_VCP) : USBD_PRODUCT_STRING_WINUSB;
-
   USBD_FS_DeviceDesc[2] = winusb_enabled ? 0x10u : 0x00u;
   USBD_FS_DeviceDesc[4] = vcp_enabled ? (winusb_enabled ? 0xEFu : 0x02u) : 0u;
   USBD_FS_DeviceDesc[5] = vcp_enabled ? 0x02u : 0u;

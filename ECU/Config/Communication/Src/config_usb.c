@@ -89,6 +89,16 @@ static RAM_SECTION ecu_comm_usb_ctx_t ecu_comm_usb_ctx[ECU_COMM_USB_MAX] = {
             .pid_winusb = 0x5744u,
             .pid_vcp = 0x5745u,
 
+            .langid = 0x0409u,
+            .manufacturer_string = "VHEMaster",
+            .product_string = "AutoECUv2",
+
+            .product_string_winusb = "AutoECUv2 WinUSB",
+            .product_string_vcp = "AutoECUv2 VCP",
+            .configuration_string = "AutoECU USB",
+            .interface_string_winusb = "AutoECUv2 WinUSB",
+            .interface_string_vcp = "AutoECUv2 VCP",
+
             .winusb_rx_packet = ecu_comm_usb_winusb_rx_packet,
             .winusb_tx_packet = ecu_comm_usb_winusb_tx_packet,
             .winusb_rx_buffer = ecu_comm_usb_winusb_rx_buffer,

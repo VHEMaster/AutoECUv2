@@ -107,6 +107,8 @@
 extern USBD_DescriptorsTypeDef FS_Desc;
 void USBD_FS_SetIdentity(uint16_t vid, uint16_t pid, const uint32_t uid[3]);
 void USBD_FS_SetMode(uint8_t vcp_enabled, uint8_t winusb_enabled);
+void USBD_FS_SetStrings(uint16_t langid, const char *manufacturer, const char *product,
+    const char *configuration, const char *winusb_interface, const char *vcp_interface);
 
 /* USER CODE BEGIN EXPORTED_VARIABLES */
 
