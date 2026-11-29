@@ -61,18 +61,11 @@ static error_t rs422_rx_update(rs422_ctx_t *ctx, uint32_t *available)
 }
 
 
-error_t rs422_init(rs422_ctx_t *ctx, const rs422_init_ctx_t *init_ctx)
+static error_t rs422_init_validate(const rs422_ctx_t *ctx)
 {
   error_t err = E_OK;
-  HAL_StatusTypeDef status = HAL_OK;
 
   do {
-    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(init_ctx == NULL, err = E_PARAM);
-
-    memset(ctx, 0u, sizeof(rs422_ctx_t));
-    memcpy(&ctx->init, init_ctx, sizeof(rs422_init_ctx_t));
-
     BREAK_IF_ACTION(ctx->init.handle == NULL || ctx->init.buffer_rx == NULL ||
         ctx->init.buffer_tx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->init.buffer_tx_size < 2u || ctx->init.buffer_tx_size > UINT16_MAX,
@@ -80,8 +73,19 @@ error_t rs422_init(rs422_ctx_t *ctx, const rs422_init_ctx_t *init_ctx)
     BREAK_IF_ACTION(ctx->init.buffer_rx_size < 2u || ctx->init.buffer_rx_size > UINT16_MAX,
         err = E_PARAM);
     BREAK_IF_ACTION((ctx->init.buffer_rx_size & 1u) != 0u, err = E_PARAM);
+  } while(0);
+
+  return err;
+}
+
+static error_t rs422_register_callbacks(rs422_ctx_t *ctx)
+{
+  error_t err = E_OK;
 
 #if (USE_HAL_UART_REGISTER_CALLBACKS == 1UL)
+  HAL_StatusTypeDef status = HAL_OK;
+
+  do {
     status = HAL_OK;
     if(ctx->init.tx_cplt_cb != NULL) {
       status |= HAL_UART_RegisterCallback(ctx->init.handle, HAL_UART_TX_COMPLETE_CB_ID, ctx->init.tx_cplt_cb);
@@ -112,7 +116,30 @@ error_t rs422_init(rs422_ctx_t *ctx, const rs422_init_ctx_t *init_ctx)
       err = E_HAL;
       break;
     }
-#endif /* USE_HAL_FDCAN_REGISTER_CALLBACKS */
+  } while(0);
+#else
+  UNUSED(ctx);
+#endif /* USE_HAL_UART_REGISTER_CALLBACKS */
+
+  return err;
+}
+
+error_t rs422_init(rs422_ctx_t *ctx, const rs422_init_ctx_t *init_ctx)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(init_ctx == NULL, err = E_PARAM);
+
+    memset(ctx, 0u, sizeof(rs422_ctx_t));
+    memcpy(&ctx->init, init_ctx, sizeof(rs422_init_ctx_t));
+
+    err = rs422_init_validate(ctx);
+    BREAK_IF(err != E_OK);
+
+    err = rs422_register_callbacks(ctx);
+    BREAK_IF(err != E_OK);
 
     ctx->initialized = true;
 

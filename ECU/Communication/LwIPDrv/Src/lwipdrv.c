@@ -92,6 +92,18 @@ int rand(void)
   return (int)(state & RAND_MAX);
 }
 
+static error_t lwipdrv_init_validate(const lwipdrv_init_ctx_t *init)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(init->rs422_ctx != NULL && init->rs422_instance >= ECU_COMM_RS422_MAX, err = E_PARAM);
+    BREAK_IF_ACTION(init->usb_ctx != NULL && init->usb_instance >= ECU_COMM_USB_MAX, err = E_PARAM);
+  } while(0);
+
+  return err;
+}
+
 error_t lwipdrv_init(lwipdrv_ctx_t *ctx, const lwipdrv_init_ctx_t *init)
 {
   error_t err = E_OK;
@@ -99,8 +111,8 @@ error_t lwipdrv_init(lwipdrv_ctx_t *ctx, const lwipdrv_init_ctx_t *init)
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(init == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(init->rs422_ctx != NULL && init->rs422_instance >= ECU_COMM_RS422_MAX, err = E_PARAM);
-    BREAK_IF_ACTION(init->usb_ctx != NULL && init->usb_instance >= ECU_COMM_USB_MAX, err = E_PARAM);
+    err = lwipdrv_init_validate(init);
+    BREAK_IF(err != E_OK);
 
     memset(ctx, 0u, sizeof(lwipdrv_ctx_t));
     memcpy(&ctx->init, init, sizeof(lwipdrv_init_ctx_t));
@@ -127,6 +139,19 @@ error_t lwipdrv_init(lwipdrv_ctx_t *ctx, const lwipdrv_init_ctx_t *init)
   return err;
 }
 
+static error_t lwipdrv_config_validate(const lwipdrv_ctx_t *ctx, const lwipdrv_config_t *config)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(config->lcp_echo_enabled && config->lcp_echo_interval == 0u, err = E_PARAM);
+    BREAK_IF_ACTION(config->rs422_enabled && ctx->init.rs422_ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION((config->winusb_enabled || config->vcp_enabled) && ctx->init.usb_ctx == NULL, err = E_PARAM);
+  } while(0);
+
+  return err;
+}
+
 error_t lwipdrv_configure(lwipdrv_ctx_t *ctx, const lwipdrv_config_t *config)
 {
   error_t err = E_OK;
@@ -136,9 +161,9 @@ error_t lwipdrv_configure(lwipdrv_ctx_t *ctx, const lwipdrv_config_t *config)
     BREAK_IF_ACTION(ctx->initialized == false, err = E_INVALACT);
     BREAK_IF_ACTION(config == NULL, err = E_PARAM);
 
-    BREAK_IF_ACTION(config->lcp_echo_enabled && config->lcp_echo_interval == 0u, err = E_PARAM);
-    BREAK_IF_ACTION(config->rs422_enabled && ctx->init.rs422_ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION((config->winusb_enabled || config->vcp_enabled) && ctx->init.usb_ctx == NULL, err = E_PARAM);
+    err = lwipdrv_config_validate(ctx, config);
+    BREAK_IF(err != E_OK);
+
     BREAK_IF_ACTION(!ATOMIC_TRY_LOCK(ctx->lock), err = E_AGAIN);
 
     memcpy(&ctx->config, config, sizeof(lwipdrv_config_t));

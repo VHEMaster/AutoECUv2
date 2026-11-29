@@ -27,13 +27,11 @@ error_t doip_init(doip_ctx_t *ctx, const doip_init_ctx_t *init)
   return err;
 }
 
-error_t doip_configure(doip_ctx_t *ctx, const doip_config_t *config)
+static error_t doip_config_validate(const doip_config_t *config)
 {
   error_t err = E_OK;
 
   do {
-    BREAK_IF_ACTION(ctx == NULL || config == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(ctx->initialized == false, err = E_INVALACT);
     BREAK_IF_ACTION(config->protocol_version != 0x02u && config->protocol_version != 0x03u, err = E_PARAM);
     BREAK_IF_ACTION(config->port == 0u || config->logical_address == 0u || config->logical_address > 0x7FFFu, err = E_PARAM);
     BREAK_IF_ACTION(config->logical_address >= 0x0E00u && config->logical_address <= 0x0FFFu, err = E_PARAM);
@@ -43,6 +41,21 @@ error_t doip_configure(doip_ctx_t *ctx, const doip_config_t *config)
     BREAK_IF_ACTION(config->max_connections == 0u || config->max_connections > DOIP_CONNECTIONS_MAX, err = E_PARAM);
     BREAK_IF_ACTION(config->initial_timeout == 0u || config->inactivity_timeout == 0u ||
         config->alive_timeout == 0u || config->receive_timeout == 0u, err = E_PARAM);
+  } while(0);
+
+  return err;
+}
+
+error_t doip_configure(doip_ctx_t *ctx, const doip_config_t *config)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL || config == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(ctx->initialized == false, err = E_INVALACT);
+    err = doip_config_validate(config);
+    BREAK_IF(err != E_OK);
+
     BREAK_IF_ACTION(ATOMIC_ISLOCKED(ctx->lock), err = E_AGAIN);
 
     ctx->configured = false;
