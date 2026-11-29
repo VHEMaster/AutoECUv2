@@ -13,8 +13,8 @@
 #include "usbd_cdc.h"
 #include "usbd_winusb.h"
 
-extern USBD_CDC_ItfTypeDef usb_vcp_interface;
-extern USBD_WINUSB_ItfTypeDef usb_winusb_interface;
+USBD_StatusTypeDef usb_register_bus_interface(USBD_HandleTypeDef *pdev);
+USBD_StatusTypeDef usb_register_interfaces(USBD_HandleTypeDef *pdev);
 void usb_vcp_loop(usb_ctx_t *ctx, USBD_HandleTypeDef *pdev);
 bool usb_vcp_fsm_can_receive(const usb_ctx_t *ctx);
 bool usb_vcp_fsm_connected(const usb_ctx_t *ctx);
@@ -24,8 +24,6 @@ void usb_vcp_fsm_dtr(usb_ctx_t *ctx, bool dtr);
 void usb_vcp_fsm_received(usb_ctx_t *ctx);
 
 void usb_set_device_ctx(usb_ctx_t *ctx);
-void usb_device_disconnected_irq(void);
-void usb_device_suspended_irq(void);
 void usb_sync_rings(usb_ctx_t *ctx);
 void usb_ring_write(uint8_t *ring, uint32_t capacity, uint32_t offset, const void *data, uint32_t length);
 void usb_ring_read(const uint8_t *ring, uint32_t capacity, uint32_t offset, void *data, uint32_t length);

@@ -71,7 +71,7 @@ void usb_fsm(usb_ctx_t *ctx)
         ctx->fsm = USB_FSM_INIT;
         continue;
       case USB_FSM_INIT:
-        if(USB_DEVICE_Init() == USBD_OK) {
+        if(usb_register_bus_interface(&hUsbDeviceFS) == USBD_OK && USB_DEVICE_Init() == USBD_OK) {
           ctx->fsm = USB_FSM_REGISTER_CLASS;
         } else {
           err = E_FAULT;
@@ -79,7 +79,7 @@ void usb_fsm(usb_ctx_t *ctx)
         }
         continue;
       case USB_FSM_REGISTER_CLASS:
-        if(USBD_COMPOSITE_Register(&hUsbDeviceFS, &usb_vcp_interface, &usb_winusb_interface) == USBD_OK) {
+        if(usb_register_interfaces(&hUsbDeviceFS) == USBD_OK) {
           ctx->fsm = USB_FSM_START;
         } else {
           err = E_FAULT;

@@ -9,8 +9,57 @@
 #include "usb_private.h"
 #include "usbd_winusb.h"
 #include "usbd_winusb_requests.h"
+#include "usbd_composite.h"
+#include "usbd_bus.h"
+
+static int8_t usb_winusb_open(void);
+static int8_t usb_winusb_close(void);
+static int8_t usb_winusb_received(uint8_t *buffer, uint32_t *length);
+static int8_t usb_winusb_transmitted(uint8_t *buffer, uint32_t *length, uint8_t epnum);
+static int8_t usb_vcp_open(void);
+static int8_t usb_vcp_close(void);
+static int8_t usb_vcp_control(uint8_t command, uint8_t *buffer, uint16_t length);
+static int8_t usb_vcp_received(uint8_t *buffer, uint32_t *length);
+static int8_t usb_vcp_transmitted(uint8_t *buffer, uint32_t *length, uint8_t epnum);
+static void usb_device_disconnected_irq(void);
+static void usb_device_suspended_irq(void);
+
+static USBD_WINUSB_ItfTypeDef usb_winusb_interface = {
+  .Init = usb_winusb_open,
+  .DeInit = usb_winusb_close,
+  .Control = USBD_WINUSB_Control,
+  .Receive = usb_winusb_received,
+  .TransmitCplt = usb_winusb_transmitted,
+};
+
+static USBD_CDC_ItfTypeDef usb_vcp_interface = {
+  .Init = usb_vcp_open,
+  .DeInit = usb_vcp_close,
+  .Control = usb_vcp_control,
+  .Receive = usb_vcp_received,
+  .TransmitCplt = usb_vcp_transmitted,
+};
+
+static const USBD_BusItfTypeDef usb_bus_interface = {
+  .Reset = usb_device_disconnected_irq,
+  .Suspend = usb_device_suspended_irq,
+  .Resume = NULL,
+  .Connect = NULL,
+  .Disconnect = usb_device_disconnected_irq,
+};
 
 static usb_ctx_t *usb_device_ctx;
+static uint8_t vcp_line_coding[7] = { 0x00u, 0xC2u, 0x01u, 0x00u, 0u, 0u, 8u };
+
+USBD_StatusTypeDef usb_register_bus_interface(USBD_HandleTypeDef *pdev)
+{
+  return USBD_LL_RegisterBusInterface(pdev, &usb_bus_interface);
+}
+
+USBD_StatusTypeDef usb_register_interfaces(USBD_HandleTypeDef *pdev)
+{
+  return USBD_COMPOSITE_Register(pdev, &usb_vcp_interface, &usb_winusb_interface);
+}
 
 void usb_set_device_ctx(usb_ctx_t *ctx)
 {
@@ -191,16 +240,6 @@ static int8_t usb_winusb_transmitted(uint8_t *buffer, uint32_t *length, uint8_t 
   return 0;
 }
 
-USBD_WINUSB_ItfTypeDef usb_winusb_interface = {
-  .Init = usb_winusb_open,
-  .DeInit = usb_winusb_close,
-  .Control = USBD_WINUSB_Control,
-  .Receive = usb_winusb_received,
-  .TransmitCplt = usb_winusb_transmitted,
-};
-
-static uint8_t vcp_line_coding[7] = { 0x00u, 0xC2u, 0x01u, 0x00u, 0u, 0u, 8u };
-
 static int8_t usb_vcp_open(void)
 {
   usb_ctx_t *ctx = usb_device_ctx;
@@ -222,7 +261,7 @@ static int8_t usb_vcp_close(void)
   return 0;
 }
 
-void usb_device_disconnected_irq(void)
+static void usb_device_disconnected_irq(void)
 {
   usb_ctx_t *ctx = usb_device_ctx;
 
@@ -234,7 +273,7 @@ void usb_device_disconnected_irq(void)
   }
 }
 
-void usb_device_suspended_irq(void)
+static void usb_device_suspended_irq(void)
 {
   usb_ctx_t *ctx = usb_device_ctx;
 
@@ -317,14 +356,6 @@ static int8_t usb_vcp_transmitted(uint8_t *buffer, uint32_t *length, uint8_t epn
 
   return 0;
 }
-
-USBD_CDC_ItfTypeDef usb_vcp_interface = {
-  .Init = usb_vcp_open,
-  .DeInit = usb_vcp_close,
-  .Control = usb_vcp_control,
-  .Receive = usb_vcp_received,
-  .TransmitCplt = usb_vcp_transmitted,
-};
 
 static void usb_vcp_sync_rings(usb_ctx_t *ctx)
 {

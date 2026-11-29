@@ -25,7 +25,7 @@
 #include "usbd_composite.h"
 
 /* USER CODE BEGIN Includes */
-#include "usb_private.h"
+#include "usbd_bus.h"
 
 /* USER CODE END Includes */
 
@@ -35,6 +35,8 @@
 
 /* USER CODE BEGIN PV */
 /* Private variables ---------------------------------------------------------*/
+static USBD_HandleTypeDef *BusDevice;
+static const USBD_BusItfTypeDef *BusInterface;
 
 /* USER CODE END PV */
 
@@ -56,6 +58,18 @@ USBD_StatusTypeDef USBD_Get_USB_Status(HAL_StatusTypeDef hal_status);
 /* Private functions ---------------------------------------------------------*/
 
 /* USER CODE BEGIN 1 */
+USBD_StatusTypeDef USBD_LL_RegisterBusInterface(USBD_HandleTypeDef *pdev, const USBD_BusItfTypeDef *fops)
+{
+  if (pdev == NULL || fops == NULL)
+  {
+    return USBD_FAIL;
+  }
+
+  BusDevice = pdev;
+  BusInterface = fops;
+
+  return USBD_OK;
+}
 /* USER CODE END 1 */
 
 /*******************************************************************************
@@ -221,7 +235,10 @@ void HAL_PCD_ResetCallback(PCD_HandleTypeDef *hpcd)
 
   /* Reset Device. */
   USBD_LL_Reset((USBD_HandleTypeDef*)hpcd->pData);
-  usb_device_disconnected_irq();
+  if (BusInterface != NULL && BusDevice == hpcd->pData && BusInterface->Reset != NULL)
+  {
+    BusInterface->Reset();
+  }
 }
 
 /**
@@ -238,7 +255,10 @@ void HAL_PCD_SuspendCallback(PCD_HandleTypeDef *hpcd)
 {
   /* Inform USB library that core enters in suspend Mode. */
   USBD_LL_Suspend((USBD_HandleTypeDef*)hpcd->pData);
-  usb_device_suspended_irq();
+  if (BusInterface != NULL && BusDevice == hpcd->pData && BusInterface->Suspend != NULL)
+  {
+    BusInterface->Suspend();
+  }
   /* Enter in STOP mode. */
   /* USER CODE BEGIN 2 */
   if (hpcd->Init.low_power_enable)
@@ -266,6 +286,10 @@ void HAL_PCD_ResumeCallback(PCD_HandleTypeDef *hpcd)
 
   /* USER CODE END 3 */
   USBD_LL_Resume((USBD_HandleTypeDef*)hpcd->pData);
+  if (BusInterface != NULL && BusDevice == hpcd->pData && BusInterface->Resume != NULL)
+  {
+    BusInterface->Resume();
+  }
 }
 
 /**
@@ -310,6 +334,10 @@ void HAL_PCD_ConnectCallback(PCD_HandleTypeDef *hpcd)
 #endif /* USE_HAL_PCD_REGISTER_CALLBACKS */
 {
   USBD_LL_DevConnected((USBD_HandleTypeDef*)hpcd->pData);
+  if (BusInterface != NULL && BusDevice == hpcd->pData && BusInterface->Connect != NULL)
+  {
+    BusInterface->Connect();
+  }
 }
 
 /**
@@ -324,7 +352,10 @@ void HAL_PCD_DisconnectCallback(PCD_HandleTypeDef *hpcd)
 #endif /* USE_HAL_PCD_REGISTER_CALLBACKS */
 {
   USBD_LL_DevDisconnected((USBD_HandleTypeDef*)hpcd->pData);
-  usb_device_disconnected_irq();
+  if (BusInterface != NULL && BusDevice == hpcd->pData && BusInterface->Disconnect != NULL)
+  {
+    BusInterface->Disconnect();
+  }
 }
 
 /*******************************************************************************
