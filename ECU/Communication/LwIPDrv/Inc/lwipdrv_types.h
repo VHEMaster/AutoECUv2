@@ -50,6 +50,9 @@ typedef struct {
     bool rs422_reserved;
     bool rs422_switch_pending;
     uint32_t usb_generation;
+    uint32_t vcp_generation;
+    bool vcp_reserved;
+    bool vcp_switch_pending;
     lwipdrv_arbiter_t arbiter;
 
 }lwipdrv_lwip_ctx_t;

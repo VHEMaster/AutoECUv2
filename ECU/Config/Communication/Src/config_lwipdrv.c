@@ -50,6 +50,7 @@ static const lwipdrv_config_t ecu_comm_lwipdrv_default_config[ECU_COMM_LWIPDRV_M
       .lcp_echo_fails = 3u,
       .rs422_enabled = true,
       .usb_enabled = true,
+      .vcp_enabled = false,
   }, //ECU_LWIPDRV_IF_1
 };
 

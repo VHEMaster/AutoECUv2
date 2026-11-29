@@ -7,6 +7,7 @@
 
 #include "tunerstudio.h"
 #include "tunerstudio_rs422.h"
+#include "tunerstudio_vcp.h"
 #include "tunerstudio_protocol.h"
 
 error_t tunerstudio_init(tunerstudio_ctx_t *ctx, const tunerstudio_init_ctx_t *init)
@@ -16,6 +17,7 @@ error_t tunerstudio_init(tunerstudio_ctx_t *ctx, const tunerstudio_init_ctx_t *i
   do {
     BREAK_IF_ACTION(ctx == NULL || init == NULL, err = E_PARAM);
     BREAK_IF_ACTION(init->rs422_ctx != NULL && init->rs422_instance >= ECU_COMM_RS422_MAX, err = E_PARAM);
+    BREAK_IF_ACTION(init->usb_ctx != NULL && init->usb_instance >= ECU_COMM_USB_MAX, err = E_PARAM);
 
     memset(ctx, 0u, sizeof(tunerstudio_ctx_t));
     memcpy(&ctx->init, init, sizeof(tunerstudio_init_ctx_t));
@@ -34,9 +36,10 @@ error_t tunerstudio_configure(tunerstudio_ctx_t *ctx, const tunerstudio_config_t
   do {
     BREAK_IF_ACTION(ctx == NULL || config == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->initialized == false, err = E_INVALACT);
-    BREAK_IF_ACTION(config->enabled && !config->lwip_enabled && !config->rs422_enabled, err = E_PARAM);
+    BREAK_IF_ACTION(config->enabled && !config->lwip_enabled && !config->rs422_enabled && !config->vcp_enabled, err = E_PARAM);
     BREAK_IF_ACTION(config->lwip_enabled && config->port == 0u, err = E_PARAM);
     BREAK_IF_ACTION(config->rs422_enabled && ctx->init.rs422_ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(config->vcp_enabled && ctx->init.usb_ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(!ATOMIC_TRY_LOCK(ctx->lock), err = E_AGAIN);
 
     ctx->configured = false;
@@ -74,6 +77,7 @@ void tunerstudio_loop_main(tunerstudio_ctx_t *ctx)
     BREAK_IF(ctx == NULL || ctx->initialized == false);
 
     tunerstudio_rs422_loop(ctx);
+    tunerstudio_vcp_loop(ctx);
 
     BREAK_IF(!ATOMIC_TRY_LOCK(ctx->lock));
     tunerstudio_arbiter_sync(&ctx->arbiter, ctx->generation);

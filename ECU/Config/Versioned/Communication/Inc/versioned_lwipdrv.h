@@ -27,6 +27,7 @@ typedef struct {
 
     bool rs422_enabled;
     bool usb_enabled;
+    bool vcp_enabled;
 
     uint32_t align ALIGNED_CACHE;
 }lwipdrv_config_v1_t ALIGNED_CACHE;

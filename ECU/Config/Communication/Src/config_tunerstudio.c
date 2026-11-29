@@ -45,6 +45,7 @@ static const tunerstudio_config_t ecu_comm_tunerstudio_default_config[ECU_COMM_T
   {
       .lwip_enabled = true,
       .rs422_enabled = false,
+      .vcp_enabled = true,
       .port = 2000,
   }, //ECU_COMM_TUNERSTUDIO_1
 };
@@ -59,6 +60,7 @@ static RAM_SECTION ecu_comm_tunerstudio_ctx_t ecu_comm_tunerstudio_ctx[ECU_COMM_
 #ifdef CORE_CM4
       .init = {
           .rs422_instance = ECU_COMM_RS422_1,
+          .usb_instance = ECU_COMM_USB_1,
           .error_callback = NULL,
       },
 #endif /* CORE_CM4 */
@@ -83,6 +85,12 @@ error_t ecu_comm_tunerstudio_init(ecu_comm_tunerstudio_t instance, tunerstudio_c
     tunerstudio_ctx->init.rs422_ctx = NULL;
     if(tunerstudio_ctx->init.rs422_instance != ECU_COMM_NONE) {
       err = ecu_comm_get_rs422_ctx(tunerstudio_ctx->init.rs422_instance, &tunerstudio_ctx->init.rs422_ctx);
+      BREAK_IF(err != E_OK);
+    }
+
+    tunerstudio_ctx->init.usb_ctx = NULL;
+    if(tunerstudio_ctx->init.usb_instance != ECU_COMM_NONE) {
+      err = ecu_comm_get_usb_ctx(tunerstudio_ctx->init.usb_instance, &tunerstudio_ctx->init.usb_ctx);
       BREAK_IF(err != E_OK);
     }
 

@@ -19,6 +19,7 @@ typedef struct {
     bool enabled;
     bool lwip_enabled;
     bool rs422_enabled;
+    bool vcp_enabled;
     uint16_t port;
 
     uint32_t align ALIGNED_CACHE;

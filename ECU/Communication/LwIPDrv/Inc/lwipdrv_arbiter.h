@@ -1,7 +1,7 @@
 /*
  * lwipdrv_arbiter.h
  *
- * Both transports can feed PPP negotiation until link-up.
+ * Enabled transports can feed PPP negotiation until link-up.
  */
 
 #ifndef COMMUNICATION_LWIPDRV_INC_LWIPDRV_ARBITER_H_
@@ -13,6 +13,7 @@ typedef enum {
   LWIPDRV_TRANSPORT_NONE = 0,
   LWIPDRV_TRANSPORT_RS422,
   LWIPDRV_TRANSPORT_USB,
+  LWIPDRV_TRANSPORT_VCP,
 }lwipdrv_transport_t;
 
 typedef enum {

@@ -13,7 +13,8 @@ void lwipdrv_arbiter_reset(lwipdrv_arbiter_t *ctx)
 
 bool lwipdrv_arbiter_rx(lwipdrv_arbiter_t *ctx, lwipdrv_transport_t transport)
 {
-  if(transport != LWIPDRV_TRANSPORT_RS422 && transport != LWIPDRV_TRANSPORT_USB) {
+  if(transport != LWIPDRV_TRANSPORT_RS422 && transport != LWIPDRV_TRANSPORT_USB &&
+      transport != LWIPDRV_TRANSPORT_VCP) {
     return false;
   }
 
