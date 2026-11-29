@@ -48,6 +48,13 @@ typedef struct rs422_ctx_tag {
     uint32_t rx_read_pointer;
     uint32_t rx_write_pointer;
     uint32_t rx_half_size;
+    uint32_t rx_wrap_count;
+    uint32_t rx_read_total;
+    uint32_t rx_generation;
+    uint32_t rx_borrow_generation;
+    uint32_t rx_borrow_length;
+    uint32_t rx_overruns;
+    uint32_t rx_high_watermark;
 
     uint32_t tx_read_pointer;
     uint32_t tx_write_pointer;
@@ -78,5 +85,6 @@ error_t rs422_tx(rs422_ctx_t *ctx, const void *buffer, uint32_t length);
 error_t rs422_rx(rs422_ctx_t *ctx, void *buffer, uint32_t *p_length);
 error_t rs422_rx_nocopy(rs422_ctx_t *ctx, const void **p_buffer, uint32_t *p_length);
 error_t rs422_rx_release(rs422_ctx_t *ctx, uint32_t length);
+void rs422_rx_discard(rs422_ctx_t *ctx);
 
 #endif /* DRIVERS_RS422_INC_RS422_H_ */

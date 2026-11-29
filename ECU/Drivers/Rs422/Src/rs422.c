@@ -7,6 +7,59 @@
 
 #include "rs422.h"
 #include "rs422_private.h"
+#include "compiler.h"
+
+/* Called with interrupts masked; account for TC pending before the DMA IRQ runs. */
+static uint32_t rs422_rx_snapshot(rs422_ctx_t *ctx, uint32_t *position)
+{
+  DMA_HandleTypeDef *hdma = ctx->init.handle->hdmarx;
+  uint32_t size = ctx->init.buffer_rx_size;
+  uint32_t wraps = ctx->rx_wrap_count;
+  uint32_t remaining;
+  bool pending;
+
+  do {
+    pending = __HAL_DMA_GET_FLAG(hdma, __HAL_DMA_GET_TC_FLAG_INDEX(hdma)) != 0u;
+    remaining = __HAL_DMA_GET_COUNTER(hdma);
+  } while(pending != (__HAL_DMA_GET_FLAG(hdma, __HAL_DMA_GET_TC_FLAG_INDEX(hdma)) != 0u));
+
+  if(pending || remaining == 0u) {
+    wraps++;
+  }
+  *position = remaining == 0u ? 0u : size - remaining;
+  return wraps * size + *position;
+}
+
+static void rs422_rx_reset_state(rs422_ctx_t *ctx)
+{
+  ctx->rx_wrap_count = 0u;
+  ctx->rx_read_total = 0u;
+  ctx->rx_read_pointer = 0u;
+  ctx->rx_write_pointer = 0u;
+  ctx->rx_generation++;
+  ctx->rx_borrow_length = 0u;
+}
+
+static error_t rs422_rx_update(rs422_ctx_t *ctx, uint32_t *available)
+{
+  uint32_t position;
+  uint32_t total = rs422_rx_snapshot(ctx, &position);
+
+  ctx->rx_write_pointer = position;
+  *available = total - ctx->rx_read_total;
+  ctx->rx_high_watermark = MAX(ctx->rx_high_watermark, MIN(*available, ctx->init.buffer_rx_size));
+  if(*available > ctx->init.buffer_rx_size) {
+    ctx->rx_overruns++;
+    ctx->rx_errors++;
+    ctx->rx_read_total = total;
+    ctx->rx_read_pointer = position;
+    ctx->rx_borrow_length = 0u;
+    *available = 0u;
+    return E_OVERFLOW;
+  }
+  return E_OK;
+}
+
 
 error_t rs422_init(rs422_ctx_t *ctx, const rs422_init_ctx_t *init_ctx)
 {
@@ -93,8 +146,9 @@ error_t rs422_configure(rs422_ctx_t *ctx, const rs422_config_t *config)
 
       ctx->rx_half_size = ctx->init.buffer_rx_size >> 1;
 
-      ATOMIC_STORE_RELAXED(ctx->rx_write_pointer, 0u);
-      ATOMIC_STORE_RELAXED(ctx->rx_read_pointer, 0u);
+      rs422_rx_reset_state(ctx);
+      ctx->rx_overruns = 0u;
+      ctx->rx_high_watermark = 0u;
       ATOMIC_STORE_RELAXED(ctx->tx_read_pointer, 0u);
       ATOMIC_STORE_RELAXED(ctx->tx_write_pointer, 0u);
       ATOMIC_STORE(ctx->tx_errcode, E_OK);
@@ -124,8 +178,9 @@ error_t rs422_reset(rs422_ctx_t *ctx)
 
     (void)HAL_UART_Abort(ctx->init.handle);
 
-    ATOMIC_STORE_RELAXED(ctx->rx_write_pointer, 0u);
-    ATOMIC_STORE_RELAXED(ctx->rx_read_pointer, 0u);
+    rs422_rx_reset_state(ctx);
+    ctx->rx_overruns = 0u;
+    ctx->rx_high_watermark = 0u;
     ATOMIC_STORE_RELAXED(ctx->tx_read_pointer, 0u);
     ATOMIC_STORE_RELAXED(ctx->tx_write_pointer, 0u);
     ATOMIC_STORE(ctx->tx_errcode, E_OK);
@@ -176,7 +231,7 @@ void rs422_rx_cplt_irq(rs422_ctx_t *ctx)
   do {
     BREAK_IF(ctx == NULL);
 
-    // TODO: implement RX overflow handling
+    ctx->rx_wrap_count++;
 
   } while(0);
 }
@@ -186,7 +241,7 @@ void rs422_rx_halfcplt_irq(rs422_ctx_t *ctx)
   do {
     BREAK_IF(ctx == NULL);
 
-    // TODO: implement RX overflow handling
+    /* TC counts full wraps; half-complete requires no bookkeeping. */
 
   } while(0);
 }
@@ -207,8 +262,7 @@ void rs422_error_irq(rs422_ctx_t *ctx)
 
     ctx->rx_errors++;
 
-    ATOMIC_STORE(ctx->rx_write_pointer, 0u);
-    ATOMIC_STORE(ctx->rx_read_pointer, 0u);
+    rs422_rx_reset_state(ctx);
     (void)HAL_UART_Receive_DMA(ctx->init.handle, ctx->init.buffer_rx, ctx->init.buffer_rx_size);
 
   } while(0);
@@ -222,55 +276,28 @@ error_t rs422_tx(rs422_ctx_t *ctx, const void *buffer, uint32_t length)
 error_t rs422_rx(rs422_ctx_t *ctx, void *buffer, uint32_t *p_length)
 {
   error_t err = E_OK;
-  uint32_t buffer_size;
-  uint32_t write_checkup;
-  uint32_t write_pointer;
-  uint32_t write_original;
-  uint32_t read_pointer;
-  uint32_t read_checkup;
-  uint32_t read_original;
+  const void *span;
   uint32_t capacity;
-  uint32_t read;
+  uint32_t length;
+  uint32_t copied = 0u;
 
-  do {
-    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(buffer == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(p_length == NULL, err = E_PARAM);
+  RETURN_IF(ctx == NULL || p_length == NULL, E_PARAM);
+  RETURN_IF(*p_length > 0u && buffer == NULL, E_PARAM);
 
-    capacity = *p_length;
-
-    buffer_size = ctx->init.buffer_rx_size;
-    write_pointer = ATOMIC_LOAD(ctx->rx_write_pointer);
-    read_pointer = ATOMIC_LOAD(ctx->rx_read_pointer);
-    write_original = write_pointer;
-    read_original = read_pointer;
-
-    write_pointer = buffer_size - __HAL_DMA_GET_COUNTER(ctx->init.handle->hdmarx);
-
-    read = GetUsedToRead(ctx->init.buffer_rx_size, read_pointer, write_pointer);
-    if(read > capacity) {
-      read = capacity;
-    }
-
-    for(uint32_t i = 0; i < read; i++) {
-      ((uint8_t *)buffer)[i] = ((uint8_t *)ctx->init.buffer_rx)[read_pointer];
-      if(++read_pointer >= buffer_size) {
-        read_pointer = 0u;
-      }
-    }
-
-    write_checkup = ATOMIC_EXCHANGE_RELEASE(ctx->rx_write_pointer, write_pointer);
-    read_checkup = ATOMIC_EXCHANGE_RELEASE(ctx->rx_read_pointer, read_pointer);
-    if(write_original != write_checkup || read_original != read_checkup) {
-      ATOMIC_STORE_RELAXED(ctx->rx_write_pointer, 0u);
-      ATOMIC_STORE(ctx->rx_read_pointer, 0u);
-      err = E_IO;
-      read = 0;
-    }
-
-    *p_length = read;
-
-  } while(0);
+  capacity = *p_length;
+  *p_length = 0u;
+  while(copied < capacity) {
+    length = capacity - copied;
+    err = rs422_rx_nocopy(ctx, &span, &length);
+    BREAK_IF(err != E_OK || length == 0u);
+    memcpy((uint8_t *)buffer + copied, span, length);
+    err = rs422_rx_release(ctx, length);
+    BREAK_IF(err != E_OK);
+    copied += length;
+  }
+  if(err == E_OK) {
+    *p_length = copied;
+  }
 
   return err;
 }
@@ -278,10 +305,9 @@ error_t rs422_rx(rs422_ctx_t *ctx, void *buffer, uint32_t *p_length)
 error_t rs422_rx_nocopy(rs422_ctx_t *ctx, const void **p_buffer, uint32_t *p_length)
 {
   error_t err = E_OK;
+  uint32_t prim;
   uint32_t capacity;
-  uint32_t buffer_size;
-  uint32_t read_pointer;
-  uint32_t write_pointer;
+  uint32_t available;
   uint32_t length;
 
   RETURN_IF(ctx == NULL || p_buffer == NULL || p_length == NULL, E_PARAM);
@@ -290,22 +316,23 @@ error_t rs422_rx_nocopy(rs422_ctx_t *ctx, const void **p_buffer, uint32_t *p_len
   *p_length = 0u;
   *p_buffer = NULL;
 
+  prim = EnterCritical();
   do {
     BREAK_IF_ACTION(ctx->configured == false, err = E_INVALACT);
-
-    buffer_size = ctx->init.buffer_rx_size;
-    read_pointer = ATOMIC_LOAD(ctx->rx_read_pointer);
-    write_pointer = buffer_size - __HAL_DMA_GET_COUNTER(ctx->init.handle->hdmarx);
-    ATOMIC_STORE(ctx->rx_write_pointer, write_pointer);
-
-    length = MIN(GetUsedToRead(buffer_size, read_pointer, write_pointer), capacity);
-    length = MIN(length, buffer_size - read_pointer);
+    ctx->rx_borrow_length = 0u;
+    err = rs422_rx_update(ctx, &available);
+    BREAK_IF(err != E_OK);
+    length = MIN(available, capacity);
+    length = MIN(length, ctx->init.buffer_rx_size - ctx->rx_read_pointer);
     BREAK_IF(length == 0u);
 
-    *p_buffer = (const uint8_t *)ctx->init.buffer_rx + read_pointer;
+    *p_buffer = (const uint8_t *)ctx->init.buffer_rx + ctx->rx_read_pointer;
     *p_length = length;
+    ctx->rx_borrow_length = length;
+    ctx->rx_borrow_generation = ctx->rx_generation;
 
   } while(0);
+  ExitCritical(prim);
 
   return err;
 }
@@ -313,28 +340,42 @@ error_t rs422_rx_nocopy(rs422_ctx_t *ctx, const void **p_buffer, uint32_t *p_len
 error_t rs422_rx_release(rs422_ctx_t *ctx, uint32_t length)
 {
   error_t err = E_OK;
-  uint32_t buffer_size;
-  uint32_t read_pointer;
-  uint32_t write_pointer;
+  uint32_t prim;
   uint32_t available;
 
   RETURN_IF(ctx == NULL, E_PARAM);
 
+  prim = EnterCritical();
   do {
-    buffer_size = ctx->init.buffer_rx_size;
-    read_pointer = ATOMIC_LOAD(ctx->rx_read_pointer);
-    write_pointer = ATOMIC_LOAD(ctx->rx_write_pointer);
+    BREAK_IF_ACTION(ctx->configured == false || ctx->rx_borrow_generation != ctx->rx_generation, err = E_INVALACT);
+    err = rs422_rx_update(ctx, &available);
+    BREAK_IF(err != E_OK);
+    BREAK_IF_ACTION(length > ctx->rx_borrow_length || length > available, err = E_PARAM);
 
-    available = MIN(GetUsedToRead(buffer_size, read_pointer, write_pointer), buffer_size - read_pointer);
-    BREAK_IF_ACTION(length > available, err = E_PARAM);
-
-    read_pointer += length;
-    if(read_pointer >= buffer_size) {
-      read_pointer -= buffer_size;
+    ctx->rx_read_total += length;
+    ctx->rx_read_pointer += length;
+    if(ctx->rx_read_pointer >= ctx->init.buffer_rx_size) {
+      ctx->rx_read_pointer -= ctx->init.buffer_rx_size;
     }
-    ATOMIC_STORE(ctx->rx_read_pointer, read_pointer);
+    ctx->rx_borrow_length -= length;
 
   } while(0);
+  ExitCritical(prim);
 
   return err;
+}
+
+void rs422_rx_discard(rs422_ctx_t *ctx)
+{
+  uint32_t prim;
+  uint32_t position;
+
+  if(ctx != NULL && ctx->configured) {
+    prim = EnterCritical();
+    ctx->rx_read_total = rs422_rx_snapshot(ctx, &position);
+    ctx->rx_read_pointer = position;
+    ctx->rx_write_pointer = position;
+    ctx->rx_borrow_length = 0u;
+    ExitCritical(prim);
+  }
 }
