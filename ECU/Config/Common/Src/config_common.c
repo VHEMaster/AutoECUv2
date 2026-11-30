@@ -567,7 +567,7 @@ error_t ecu_config_common_get_entity_type_instance_params(ecu_config_common_enti
   return err;
 }
 
-static error_t ecu_config_common_get_source_parameter_ptr_by_id(ecu_config_parameter_id_t id,
+error_t ecu_config_common_get_source_parameter_ptr_by_id(ecu_config_parameter_id_t id,
     ecu_config_common_overall_source_t source, ecu_core_runtime_value_ctx_t **ptr)
 {
   error_t err = E_OK;

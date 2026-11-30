@@ -30,6 +30,8 @@ typedef struct {
     uint32_t message_id;
     can_signal_description_t description;
     ecu_config_parameter_id_t parameter_id;
+    bool source_override;
+    ecu_config_common_overall_source_t source;
     bool invalid_raw_value_configured;
     uint32_t invalid_raw_value;
 }signals_config_signal_description_t;
