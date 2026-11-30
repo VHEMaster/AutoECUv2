@@ -9,27 +9,43 @@
 #include "calcdata_virtual.h"
 
 
-STATIC_INLINE const ecu_core_runtime_value_ctx_t *calcdata_virtual_select_value(
-    const ecu_core_runtime_value_ctx_t *diag, const ecu_core_runtime_value_ctx_t *external,
-    const ecu_core_runtime_value_ctx_t *internal, ecu_config_calcdata_source_policy_t policy)
+STATIC_INLINE void calcdata_virtual_select_sources(
+    const ecu_core_runtime_value_ctx_t **primary, const ecu_core_runtime_value_ctx_t **secondary,
+    const ecu_core_runtime_value_ctx_t *external, const ecu_core_runtime_value_ctx_t *internal,
+    ecu_config_calcdata_source_policy_t policy)
 {
-  if(diag->valid) {
-    return diag;
+  switch(policy) {
+    case CALCDATA_SOURCE_INTERNAL_ONLY:
+      *primary = internal;
+      *secondary = NULL;
+      break;
+    case CALCDATA_SOURCE_EXTERNAL_ONLY:
+      *primary = external;
+      *secondary = NULL;
+      break;
+    case CALCDATA_SOURCE_INTERNAL_PREFERRED:
+      *primary = internal;
+      *secondary = external;
+      break;
+    default:
+      *primary = external;
+      *secondary = internal;
+      break;
   }
-  if(policy == CALCDATA_SOURCE_INTERNAL_ONLY) {
-    return internal;
+}
+
+STATIC_INLINE const ecu_core_runtime_value_ctx_t *calcdata_virtual_select_value(
+    const ecu_core_runtime_value_ctx_t *diag, const ecu_core_runtime_value_ctx_t *primary,
+    const ecu_core_runtime_value_ctx_t *secondary, ecu_runtime_param_index_t param)
+{
+  if(diag[param].valid) {
+    return &diag[param];
   }
-  if(policy == CALCDATA_SOURCE_EXTERNAL_ONLY) {
-    return external;
+  if(primary[param].valid || secondary == NULL) {
+    return &primary[param];
   }
-  if(policy == CALCDATA_SOURCE_INTERNAL_PREFERRED && internal->valid) {
-    return internal;
-  }
-  if(external->valid) {
-    return external;
-  }
-  if(internal->valid) {
-    return internal;
+  if(secondary[param].valid) {
+    return &secondary[param];
   }
   return NULL;
 }
@@ -40,12 +56,15 @@ static void calcdata_virtual_read_parameters(ecu_core_runtime_value_ctx_t *dest,
     ecu_runtime_param_index_t count, bool mirror, ecu_config_calcdata_source_policy_t policy)
 {
   const ecu_core_runtime_value_ctx_t *value;
+  const ecu_core_runtime_value_ctx_t *primary, *secondary;
+
+  calcdata_virtual_select_sources(&primary, &secondary, external, internal, policy);
 
   for(ecu_runtime_param_index_t p = 0; p < count; p++) {
     if(simulated[p].valid) {
       dest[p].value = simulated[p].value;
       dest[p].valid = simulated[p].valid;
-    } else if((value = calcdata_virtual_select_value(&diag[p], &external[p], &internal[p], policy)) != NULL) {
+    } else if((value = calcdata_virtual_select_value(diag, primary, secondary, p)) != NULL) {
       dest[p].value = value->value;
       dest[p].valid = value->valid;
       if(mirror) {
@@ -81,12 +100,15 @@ static void calcdata_virtual_write_parameters(ecu_core_runtime_value_ctx_t *dest
     ecu_runtime_param_index_t count, ecu_config_calcdata_source_policy_t policy)
 {
   const ecu_core_runtime_value_ctx_t *value;
+  const ecu_core_runtime_value_ctx_t *primary, *secondary;
+
+  calcdata_virtual_select_sources(&primary, &secondary, external, internal, policy);
 
   for(ecu_runtime_param_index_t p = 0; p < count; p++) {
     if(simulated[p].valid) {
       dest[p].value = simulated[p].value;
       dest[p].valid = simulated[p].valid;
-    } else if((value = calcdata_virtual_select_value(&diag[p], &external[p], &internal[p], policy)) != NULL) {
+    } else if((value = calcdata_virtual_select_value(diag, primary, secondary, p)) != NULL) {
       dest[p].value = value->value;
       dest[p].valid = value->valid;
       simulated[p].value = value->value;
