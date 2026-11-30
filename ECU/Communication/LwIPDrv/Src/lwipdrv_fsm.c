@@ -32,7 +32,9 @@ void lwipdrv_ppp_fsm(lwipdrv_ctx_t *ctx)
     lwipdrv_arbiter_close(&ctx->lwip.arbiter);
     doip_lwip_stop(&ctx->doip);
     (void)doip_reset(ctx->init.doip_ctx);
+#ifndef BOOTLOADER
     tunerstudio_lwip_stop(&ctx->tunerstudio);
+#endif /* BOOTLOADER */
   }
 
   while(true) {
@@ -79,10 +81,14 @@ void lwipdrv_ppp_fsm(lwipdrv_ctx_t *ctx)
 static void lwipdrv_rs422_select(lwipdrv_ctx_t *ctx)
 {
   bool reserved;
+#ifdef BOOTLOADER
+  reserved = false;
+#else
   tunerstudio_ctx_t *tunerstudio_ctx = ctx->init.tunerstudio_ctx;
 
   reserved = tunerstudio_rs422_select(tunerstudio_ctx) && ctx->init.rs422_ctx != NULL &&
       tunerstudio_ctx->init.rs422_ctx == ctx->init.rs422_ctx;
+#endif /* BOOTLOADER */
 
   if(reserved != ctx->lwip.rs422_reserved) {
     ctx->lwip.rs422_reserved = reserved;
@@ -150,10 +156,14 @@ static void lwipdrv_rs422_switch(lwipdrv_ctx_t *ctx)
 static void lwipdrv_vcp_select(lwipdrv_ctx_t *ctx)
 {
   bool reserved;
+#ifdef BOOTLOADER
+  reserved = false;
+#else
   tunerstudio_ctx_t *tunerstudio_ctx = ctx->init.tunerstudio_ctx;
 
   reserved = tunerstudio_vcp_select(tunerstudio_ctx) && ctx->init.usb_ctx != NULL &&
       tunerstudio_ctx->init.usb_ctx == ctx->init.usb_ctx;
+#endif /* BOOTLOADER */
 
   if(reserved != ctx->lwip.vcp_reserved) {
     ctx->lwip.vcp_reserved = reserved;

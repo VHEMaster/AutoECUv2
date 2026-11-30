@@ -132,7 +132,9 @@ void lwipdrv_services_poll(lwipdrv_ctx_t *ctx)
   link_up = ctx->configured && ctx->lwip.link_up &&
       netif_is_link_up(&ctx->lwip.ppp_netif) && ctx->lwip.ppp_fsm == LWIPDRV_PPP_FSM_IDLE;
   doip_lwip_loop(&ctx->doip, link_up);
+#ifndef BOOTLOADER
   tunerstudio_lwip_loop(&ctx->tunerstudio, link_up);
+#endif /* BOOTLOADER */
   USBD_WINUSB_SetLinkStatus(ctx->lwip.arbiter.owner, link_up,
       ctx->init.usb_ctx != NULL && ctx->configured && ctx->config.winusb_enabled &&
       ctx->lwip.ppp_fsm == LWIPDRV_PPP_FSM_IDLE && usb_winusb_is_connected(ctx->init.usb_ctx));

@@ -9,7 +9,9 @@
 #include "uds_private.h"
 
 #include "config_comm.h"
+#ifndef BOOTLOADER
 #include "config_global_ipc.h"
+#endif /* BOOTLOADER */
 
 static const uds_setup_did_t uds_setup_data_items[] = {
     { .did = UDS_DID_VIN, .type = UDS_DID_TYPE_STRING, },
@@ -50,9 +52,14 @@ error_t uds_configure(uds_ctx_t *ctx, const uds_config_t *config)
 
     ctx->configured = false;
 
+#ifdef BOOTLOADER
+    memset(&ctx->id, 0u, sizeof(ctx->id));
+    memcpy(ctx->id.vin, "00000000000000000", ECU_CONFIG_ID_VIN_LENGTH);
+#else
     err = ecu_config_global_read(ECU_CONFIG_TYPE_CALIBRATION, ECU_CONFIG_CALIB_TYPE_ID, 0u, 0u, &ctx->id, sizeof(ctx->id));
     BREAK_IF_ACTION(err == E_BUSY, err = E_AGAIN);
     BREAK_IF(err != E_OK);
+#endif /* BOOTLOADER */
 
     for(uint32_t i = 0; i < ITEMSOF(uds_setup_data_items); i++) {
       if(ctx->data_setup[i].did == UDS_DID_VIN) {

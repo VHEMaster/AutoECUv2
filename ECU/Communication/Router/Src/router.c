@@ -42,8 +42,10 @@ error_t router_configure(router_ctx_t *ctx, const router_config_t *config)
       err = router_configure_diag(ctx);
       BREAK_IF(err != E_OK);
 
+#ifndef BOOTLOADER
       err = router_configure_signals(ctx);
       BREAK_IF(err != E_OK);
+#endif /* BOOTLOADER */
     }
 
     ctx->configured = ctx->config.enabled;
@@ -101,7 +103,9 @@ void router_loop_comm(router_ctx_t *ctx)
     BREAK_IF(ctx->configured == false);
 
     router_handle_diag(ctx);
+#ifndef BOOTLOADER
     router_handle_signals(ctx);
+#endif /* BOOTLOADER */
 
   } while(0);
 }
