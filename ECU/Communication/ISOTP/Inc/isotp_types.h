@@ -63,6 +63,7 @@ typedef struct {
 
 typedef struct {
     can_frame_format_t format;
+    uint32_t id;
     uint8_t length;
     uint8_t payload[ISOTP_FRAME_LEN];
 }isotp_frame_t;
@@ -76,6 +77,7 @@ typedef struct {
 typedef struct {
     uint8_t payload[ISOTP_PAYLOAD_LEN_MAX];
     uint32_t length;
+    uint32_t id;
     bool ready;
     uint32_t error_code_counter[ISOTP_MAX];
 }isotp_data_t;

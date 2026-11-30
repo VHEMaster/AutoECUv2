@@ -32,6 +32,7 @@ INLINE error_t isotp_frame_fifo_push(isotp_frame_fifo_t *fifo, const can_message
       dst_frame = &fifo->buffer[cur];
       dst_frame->length = message->len;
       dst_frame->format = message->format;
+      dst_frame->id = message->id;
       memcpy(dst_frame->payload, message->payload, dst_frame->length);
       fifo->write = write;
     }

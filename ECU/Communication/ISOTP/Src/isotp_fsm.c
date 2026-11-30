@@ -132,6 +132,7 @@ static error_t isotp_fsm_rx_sf_ff(isotp_ctx_t *ctx)
     framelen = frame_rx->length;
 
     fcd = frame_rx->payload[0] & ISOTP_MESSAGE_TYPE_MASK;
+    data->id = frame_rx->id;
 
     if(framelen >= 1) {
       if(fcd == ISOTP_MESSAGE_TYPE_SF) {
@@ -412,7 +413,7 @@ static error_t isotp_fsm_rx_cf(isotp_ctx_t *ctx)
 
       if(framelen >= 1) {
         fcd = frame_rx->payload[0] & ISOTP_MESSAGE_TYPE_MASK;
-        if(fcd == ISOTP_MESSAGE_TYPE_CF) {
+        if(fcd == ISOTP_MESSAGE_TYPE_CF && frame_rx->id == data->id) {
           st = fc->separation_time;
           tsgap = ctx->config.upstream_separation_time_gap;
           sn_fc = fc->sn;

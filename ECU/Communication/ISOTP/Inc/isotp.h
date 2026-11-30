@@ -19,6 +19,7 @@ error_t isotp_frame_read_downstream(isotp_ctx_t *ctx, isotp_frame_t *frame);
 
 error_t isotp_data_write_downstream(isotp_ctx_t *ctx, const uint8_t *payload, uint16_t length);
 error_t isotp_data_read_upstream(isotp_ctx_t *ctx, uint8_t *payload, uint16_t *length);
+error_t isotp_data_read_upstream_ex(isotp_ctx_t *ctx, uint8_t *payload, uint16_t *length, uint32_t *id);
 
 error_t isotp_data_get_error(isotp_ctx_t *ctx, isotp_error_code_t *code);
 

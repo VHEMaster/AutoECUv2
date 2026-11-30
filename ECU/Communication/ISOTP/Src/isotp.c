@@ -118,6 +118,11 @@ error_t isotp_data_write_downstream(isotp_ctx_t *ctx, const uint8_t *payload, ui
 
 error_t isotp_data_read_upstream(isotp_ctx_t *ctx, uint8_t *payload, uint16_t *length)
 {
+  return isotp_data_read_upstream_ex(ctx, payload, length, NULL);
+}
+
+error_t isotp_data_read_upstream_ex(isotp_ctx_t *ctx, uint8_t *payload, uint16_t *length, uint32_t *id)
+{
   error_t err = E_OK;
   isotp_data_t *data;
   uint16_t len;
@@ -135,6 +140,9 @@ error_t isotp_data_read_upstream(isotp_ctx_t *ctx, uint8_t *payload, uint16_t *l
 
     *length = len;
     memcpy(payload, data->payload, len);
+    if(id != NULL) {
+      *id = data->id;
+    }
     data->ready = false;
 
 
