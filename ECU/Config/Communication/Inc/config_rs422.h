@@ -11,13 +11,13 @@
 #include "config_comm.h"
 #include "versioned_rs422.h"
 #include "rs422_types.h"
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 #include "rs422.h"
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 error_t ecu_comm_rs422_init(ecu_comm_rs422_t instance, rs422_ctx_t *ctx);
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 error_t ecu_comm_rs422_get_default_config(ecu_comm_rs422_t instance, rs422_config_t *config);
 error_t ecu_comm_rs422_configure(ecu_comm_rs422_t instance, const rs422_config_t *config);
 error_t ecu_comm_rs422_reset(ecu_comm_rs422_t instance);

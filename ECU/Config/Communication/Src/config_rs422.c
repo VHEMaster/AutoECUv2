@@ -9,53 +9,60 @@
 #include "config_extern.h"
 #include "common.h"
 
-#ifdef CORE_CM7
+#ifdef ECU_COMM_RPC_CALLER
 #include "config_comm_rpc.h"
-#endif /* CORE_CM7 */
+#endif /* ECU_COMM_RPC_CALLER */
 #ifdef CORE_CM4
 #include "config_ipc_rpc_executor.h"
 #include "ipc_rpc_pack.h"
 #endif /* CORE_CM4 */
 
 typedef struct ecu_comm_rs422_ctx_tag ecu_comm_rs422_ctx_t;
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 
 #define ECU_COMM_RS422_BUFFER_RX_SIZE   (4096u)
 #define ECU_COMM_RS422_BUFFER_TX_SIZE   (8192u)
 
-static uint8_t ecu_comm_rs422_buffer_rx[ECU_COMM_RS422_BUFFER_RX_SIZE];
-static uint8_t ecu_comm_rs422_buffer_tx[ECU_COMM_RS422_BUFFER_TX_SIZE];
+static BUFFER_DMA ALIGNED_CACHE uint8_t ecu_comm_rs422_buffer_rx[ECU_COMM_RS422_BUFFER_RX_SIZE];
+static BUFFER_DMA ALIGNED_CACHE uint8_t ecu_comm_rs422_buffer_tx[ECU_COMM_RS422_BUFFER_TX_SIZE];
 
+#ifndef BOOTLOADER
 static error_t ecu_comm_rs422_rpc_executor_configure_unpack(uint32_t arg_index, const void *buffer, uint32_t capacity, uint32_t *p_pos, void *usrdata);
 static error_t ecu_comm_rs422_rpc_executor_configure_execute(uint32_t *p_resp_count, error_t *p_result, void *usrdata);
 static error_t ecu_comm_rs422_rpc_executor_reset_unpack(uint32_t arg_index, const void *buffer, uint32_t capacity, uint32_t *p_pos, void *usrdata);
 static error_t ecu_comm_rs422_rpc_executor_reset_execute(uint32_t *p_resp_count, error_t *p_result, void *usrdata);
-
-#endif /* CORE_CM4 */
+#endif /* BOOTLOADER */
+#endif /* ECU_COMM_LOCAL */
 
 typedef struct ecu_comm_rs422_ctx_tag {
 #ifdef CORE_CM7
   const rs422_config_t *config_default;
 #endif /* CORE_CM7 */
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
   rs422_init_ctx_t init;
   rs422_ctx_t *ctx;
 
+#ifndef BOOTLOADER
   ecu_comm_instance_t rpc_instance;
   void *rpc_pointer;
-#endif /* CORE_CM4 */
+#endif /* BOOTLOADER */
+#endif /* ECU_COMM_LOCAL */
 
-#ifdef CORE_CM7
+#ifdef ECU_COMM_RPC_CALLER
   ecu_comm_rpc_ctx_t rpc_configure;
   ecu_comm_rpc_ctx_t rpc_reset;
-#endif /* CORE_CM7 */
+#endif /* ECU_COMM_RPC_CALLER */
 
 }ecu_comm_rs422_ctx_t;
 
 #ifdef CORE_CM7
 static const rs422_config_t ecu_comm_rs422_default_config[ECU_COMM_RS422_MAX] = {
   [ECU_COMM_RS422_1] = {
+#ifdef BOOTLOADER
+    .baudrate = 115200,
+#else
     .baudrate = 3000000,
+#endif /* BOOTLOADER */
   },
 };
 
@@ -66,7 +73,7 @@ static const bool ecu_comm_rs422_enabled_default[ECU_COMM_RS422_MAX] = {
 
 static RAM_SECTION ecu_comm_rs422_ctx_t ecu_comm_rs422_ctx[ECU_COMM_RS422_MAX] = {
     [ECU_COMM_RS422_1] = {
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
       .init = {
           .handle = &huart1,
           .hdma = &hdma_m2m_stream2,
@@ -77,14 +84,14 @@ static RAM_SECTION ecu_comm_rs422_ctx_t ecu_comm_rs422_ctx[ECU_COMM_RS422_MAX] =
           .buffer_tx = ecu_comm_rs422_buffer_tx,
           .buffer_tx_size = ECU_COMM_RS422_BUFFER_TX_SIZE,
       },
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 #ifdef CORE_CM7
       .config_default = &ecu_comm_rs422_default_config[ECU_COMM_RS422_1],
 #endif /* CORE_CM7 */
     },
 };
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 #if (USE_HAL_UART_REGISTER_CALLBACKS == 1UL)
 
 #define ECU_CONFIG_RS422_1ARG_CB(interface, type)  \
@@ -134,9 +141,9 @@ ECU_CONFIG_RS422_CB(TxCplt, tx_cplt);
 ECU_CONFIG_RS422_CB(Error, error);
 
 #endif /* USE_HAL_UART_REGISTER_CALLBACKS */
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 error_t ecu_comm_rs422_init(ecu_comm_rs422_t instance, rs422_ctx_t *ctx)
 {
   error_t err = E_OK;
@@ -165,6 +172,7 @@ error_t ecu_comm_rs422_init(ecu_comm_rs422_t instance, rs422_ctx_t *ctx)
     err = ecu_comm_set_comm_enabled(ECU_COMM_TYPE_RS422, instance, false);
     BREAK_IF(err != E_OK);
 
+#ifndef BOOTLOADER
     err = ecu_ipc_rpc_executor_register_func(ECU_IPC_RPC_EXECUTOR_1, ECU_IPC_RPC_FUNC_RS422_CONFIGURE, 2u,
         ecu_comm_rs422_rpc_executor_configure_unpack, ecu_comm_rs422_rpc_executor_configure_execute, NULL, rs422_ctx);
     BREAK_IF(err != E_OK);
@@ -172,12 +180,12 @@ error_t ecu_comm_rs422_init(ecu_comm_rs422_t instance, rs422_ctx_t *ctx)
     err = ecu_ipc_rpc_executor_register_func(ECU_IPC_RPC_EXECUTOR_1, ECU_IPC_RPC_FUNC_RS422_RESET, 1u,
         ecu_comm_rs422_rpc_executor_reset_unpack, ecu_comm_rs422_rpc_executor_reset_execute, NULL, rs422_ctx);
     BREAK_IF(err != E_OK);
-
+#endif /* BOOTLOADER */
   } while(0);
 
   return err;
 }
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
 #ifdef CORE_CM7
 error_t ecu_comm_rs422_get_default_config(ecu_comm_rs422_t instance, rs422_config_t *config)
@@ -209,18 +217,18 @@ error_t ecu_comm_rs422_configure(ecu_comm_rs422_t instance, const rs422_config_t
 
     rs422_ctx = &ecu_comm_rs422_ctx[instance];
 
-#ifdef CORE_CM7
+#ifdef ECU_COMM_RPC_CALLER
     err = ecu_comm_rpc_call(&rs422_ctx->rpc_configure, ECU_IPC_RPC_FUNC_RS422_CONFIGURE,
         instance, config, sizeof(*config), ALIGNOF(rs422_config_t));
-#endif /* CORE_CM7 */
+#endif /* ECU_COMM_RPC_CALLER */
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
     err = rs422_configure(rs422_ctx->ctx, config);
     BREAK_IF(err != E_OK);
 
     err = ecu_comm_set_comm_enabled(ECU_COMM_TYPE_RS422, instance, rs422_ctx->ctx->config.enabled);
     BREAK_IF(err != E_OK);
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
   } while(0);
 
@@ -237,14 +245,14 @@ error_t ecu_comm_rs422_reset(ecu_comm_rs422_t instance)
 
     rs422_ctx = &ecu_comm_rs422_ctx[instance];
 
-#ifdef CORE_CM7
+#ifdef ECU_COMM_RPC_CALLER
     err = ecu_comm_rpc_call(&rs422_ctx->rpc_reset, ECU_IPC_RPC_FUNC_RS422_RESET,
         instance, NULL, 0u, 1u);
-#endif /* CORE_CM7 */
+#endif /* ECU_COMM_RPC_CALLER */
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
     err = rs422_reset(rs422_ctx->ctx);
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
   } while(0);
 
@@ -262,14 +270,14 @@ error_t ecu_comm_rs422_transmit(ecu_comm_rs422_t instance, const void *buffer, u
 
     rs422_ctx = &ecu_comm_rs422_ctx[instance];
 
-#ifdef CORE_CM7
+#ifdef ECU_COMM_RPC_CALLER
     (void)rs422_ctx;
     err = E_NOTSUPPORT;
-#endif /* CORE_CM7 */
+#endif /* ECU_COMM_RPC_CALLER */
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
     err = rs422_tx(rs422_ctx->ctx, buffer, length);
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
   } while(0);
 
@@ -288,14 +296,14 @@ error_t ecu_comm_rs422_receive(ecu_comm_rs422_t instance, void *buffer, uint32_t
 
     rs422_ctx = &ecu_comm_rs422_ctx[instance];
 
-#ifdef CORE_CM7
+#ifdef ECU_COMM_RPC_CALLER
     (void)rs422_ctx;
     err = E_NOTSUPPORT;
-#endif /* CORE_CM7 */
+#endif /* ECU_COMM_RPC_CALLER */
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
     err = rs422_rx(rs422_ctx->ctx, buffer, p_length);
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
   } while(0);
 
@@ -394,5 +402,4 @@ static error_t ecu_comm_rs422_rpc_executor_reset_execute(uint32_t *p_resp_count,
 
   return err;
 }
-
 #endif /* CORE_CM4 */
