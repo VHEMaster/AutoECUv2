@@ -183,17 +183,19 @@ typedef struct {
     ecu_config_common_shareable_layout_source_ctx_t source;
 }ecu_config_common_shareable_layout_ctx_t;
 
+#pragma pack(push, 1)
 typedef union {
   uint32_t id;
   struct {
-    ecu_config_common_entity_parameter_t parameter : 8;
-    ecu_config_common_entity_instance_t instance : 8;
-    ecu_config_common_entity_type_t type : 8;
+    ecu_config_common_entity_parameter_t parameter : 16;
+    ecu_config_common_entity_instance_t instance : 5;
+    ecu_config_common_entity_type_t type : 5;
     ecu_config_common_read_write_t read_write : 1;
     bool supported : 1;
-    ecu_config_common_entity_t entity : 6;
+    ecu_config_common_entity_t entity : 4;
   }bitfield;
 }ecu_config_parameter_id_t;
+#pragma pack(pop)
 
 typedef struct {
     ecu_config_parameter_id_t id;
