@@ -4,7 +4,7 @@ Windows, PowerShell 5.1 and STM32CubeProgrammer CLI.
 
 ## Installation
 
-Copy all three `.cmd` files and `Flash.ps1` into the `Scripts` directory in the repository root. Keep all `.launch` files there as well:
+Copy all four `.cmd` files and `Flash.ps1` into the `Scripts` directory in the repository root. Keep all `.launch` files there as well:
 
 ```text
 AutoECUv2/
@@ -109,7 +109,8 @@ ELF load addresses are checked against the project linker banks:
 
 | Core | Flash start | Flash end |
 | --- | --- | --- |
-| CM7 | `0x08000000` | `0x080FFFFF` |
+| CM7_BL | `0x08000000` | `0x0803FFFF` |
+| CM7 | `0x08040000` | `0x080FFFFF` |
 | CM4 | `0x08100000` | `0x081FFFFF` |
 
 Only nonempty `PT_LOAD` segments are checked; RAM-only or nonstandard load images are rejected. Flash addresses come from ELF, not from command-line offsets. No mass erase is performed. Normal CubeProgrammer sector erase is used.
@@ -123,3 +124,14 @@ The command returns the programmer's exit code. Input errors return `1`.
 The scripts were written for the standard CubeIDE XML/JSON format. The actual local `.launch` files were not tracked in GitHub during implementation; use `-DryRun` to check resolved images and the generated command before flashing.
 
 Windows PowerShell and STM32CubeProgrammer were not available in the original authoring environment. No live device flash was performed.
+
+## Resident bootloader installation
+
+Import and build `lwip-static-bl`, `usbd-static-bl` and `CM7_BL` in CubeIDE, in the same build configuration. Install the loader first, for example:
+
+```bat
+Flash_CM7_BL.cmd -Image ..\CM7_BL\Build_Release\AutoECUv2_CM7_BL.elf -DryRun
+Flash_CM7_BL.cmd -Image ..\CM7_BL\Build_Release\AutoECUv2_CM7_BL.elf
+```
+
+Use an explicit `-Serial` when bypassing launch lookup with `-Image`. An existing shared CM7_BL launch can also be selected with `-LaunchFile`. The loader and application ranges are checked separately; application updates never erase the loader sectors. On a fresh installation the QSPI validity record is absent, so the loader remains in recovery mode. Install both application HEX files in one UDS programming transaction to establish the validity record. Do not boot a relocated application without a resident loader. Verify BCM4=0, BCM7=1 and the normal boot addresses (CM7 0x08000000, CM4 0x08100000) with CubeProgrammer.
