@@ -1,9 +1,10 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true)]
-    [ValidateSet('CM7', 'CM4', 'DualCore')]
+    [ValidateSet('CM7', 'CM4', 'CM7_BL', 'DualCore')]
     [string]$Target,
     [string]$LaunchFile,
+    [string]$Image,
     [string]$Programmer = $env:CUBEPROGRAMMER_CLI,
     [string]$Serial = $env:STLINK_SN,
     [int]$Frequency = 0,
@@ -15,10 +16,12 @@ Set-StrictMode -Version 2.0
 $scriptDir = $PSScriptRoot
 $root = Split-Path -Parent $scriptDir
 $projectDirs = @{
+    AutoECUv2_CM7_BL = (Join-Path $root 'CM7_BL')
     AutoECUv2_CM7 = (Join-Path $root 'CM7')
     AutoECUv2_CM4 = (Join-Path $root 'CM4')
 }
 $launchNames = @{
+    CM7_BL = 'AutoECUv2_CM7_BL Build_Debug.launch'
     CM7 = 'AutoECUv2_CM7 Build_Debug.launch'
     CM4 = 'AutoECUv2_CM4 Build_Debug.launch'
     DualCore = 'AutoEcuV2_DualCore Debug.launch'
@@ -133,8 +136,12 @@ function Read-Launch([string]$Path, [string[]]$Parents = @()) {
 
 function Test-FlashImage([string]$Path, [string]$Project) {
     if ([IO.Path]::GetExtension($Path) -ne '.elf') { throw "Expected ELF: $Path" }
-    $start = if ($Project -eq 'AutoECUv2_CM7') { 0x08000000 } else { 0x08100000 }
-    $end = $start + 0x100000
+    switch ($Project) {
+        'AutoECUv2_CM7_BL' { $start = 0x08000000; $end = 0x08040000 }
+        'AutoECUv2_CM7' { $start = 0x08040000; $end = 0x08100000 }
+        'AutoECUv2_CM4' { $start = 0x08100000; $end = 0x08200000 }
+        default { throw "Unknown flash range for $Project" }
+    }
     $reader = [IO.BinaryReader]::new([IO.File]::OpenRead($Path))
     try {
         $ident = $reader.ReadBytes(16)
@@ -198,9 +205,20 @@ function Find-Programmer {
 
 try {
     if ($Frequency -lt 0) { throw 'Frequency must be in kHz (positive, or 0 for default).' }
-    if ($LaunchFile) { $launch = Find-Launch $LaunchFile (Get-Location).Path }
-    else { $launch = Find-Launch $launchNames[$Target] $scriptDir }
-    $entries = @(Read-Launch $launch)
+    if ($Image) {
+        if ($Target -eq 'DualCore' -or $LaunchFile) { throw '-Image requires one core and no -LaunchFile.' }
+        $launch = '(explicit ELF)'
+        $entries = @([pscustomobject]@{
+            Project = "AutoECUv2_$Target"
+            Image = (Get-Item -LiteralPath $Image).FullName
+            Serial = ''
+            Launch = $launch
+        })
+    } else {
+        if ($LaunchFile) { $launch = Find-Launch $LaunchFile (Get-Location).Path }
+        else { $launch = Find-Launch $launchNames[$Target] $scriptDir }
+        $entries = @(Read-Launch $launch)
+    }
     $images = @($entries | Group-Object Project | ForEach-Object {
         $unique = @($_.Group.Image | Sort-Object -Unique)
         if ($unique.Count -ne 1) { throw "Multiple different download images for $($_.Name)" }
@@ -228,6 +246,8 @@ try {
         Write-Host "$name : $($entry.Image)"
         $cliArgs += @('-w', $entry.Image, '-v')
     }
+    # CM7 starts CM4 explicitly after clock initialization. Keep CM4 held at reset.
+    $cliArgs += @('-ob', 'BCM4=0', 'BCM7=1')
     $cliArgs += '-rst'
     Write-Host ('Command: "{0}" {1}' -f $cli, (($cliArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -join ' '))
     if ($DryRun) { Write-Host 'Dry run: no device connection or flashing.'; exit 0 }
