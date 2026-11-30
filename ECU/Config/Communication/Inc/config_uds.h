@@ -10,13 +10,13 @@
 
 #include "config_comm.h"
 #include "versioned_uds.h"
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 #include "uds.h"
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 error_t ecu_comm_uds_init(ecu_comm_uds_t instance, uds_ctx_t *ctx);
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 error_t ecu_comm_uds_get_default_config(ecu_comm_uds_t instance, uds_config_t *config);
 error_t ecu_comm_uds_configure(ecu_comm_uds_t instance, const uds_config_t *config);
 error_t ecu_comm_uds_reset(ecu_comm_uds_t instance);
