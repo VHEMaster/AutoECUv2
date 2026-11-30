@@ -176,15 +176,10 @@ void calcdata_virtual_write(ecu_core_ctx_t *ctx)
 static void calcdata_virtual_read_sensors(ecu_core_ctx_t *ctx)
 {
   error_t err;
-  bool valid = false;
-
+  const ecu_core_runtime_global_ctx_t *global = &ctx->runtime.global;
+  const ecu_core_runtime_global_instance_parameters_ctx_t *param_ctx_dst;
   ecu_config_common_entity_type_t type_max;
   ecu_config_common_entity_instance_t instance_max;
-  const ecu_core_runtime_global_instance_parameters_ctx_t *param_ctx_src;
-  const ecu_core_runtime_value_ctx_t *param_value_src;
-
-  ecu_core_runtime_global_instance_parameters_ctx_t *param_ctx_dst;
-  ecu_core_runtime_value_ctx_t *param_value_dst;
 
   do {
     err = ecu_config_common_get_entity_type_max(ECU_COMMON_ENTITY_SENSOR, &type_max);
@@ -194,24 +189,14 @@ static void calcdata_virtual_read_sensors(ecu_core_ctx_t *ctx)
       err = ecu_config_common_get_entity_type_instance_max(ECU_COMMON_ENTITY_SENSOR, t, &instance_max);
       BREAK_IF(err != E_OK);
       for(ecu_config_common_entity_instance_t i = 0; i < instance_max; i++) {
-        param_ctx_dst = &ctx->runtime.global.parameters.sensors[t][i];
-        for(ecu_runtime_param_index_t p = 0; p < param_ctx_dst->count[ECU_COMMON_READ]; p++) {
-          valid = false;
-          param_value_dst = &param_ctx_dst->params[ECU_COMMON_READ][p];
-          for(ecu_core_runtime_parameters_virtual_source_t s = 0; s < ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_MAX; s++) {
-            param_ctx_src = &ctx->runtime.global.parameters_virtual[s].sensors[t][i];
-            param_value_src = &param_ctx_src->params[ECU_COMMON_READ][p];
-            if(param_value_src->valid) {
-              param_value_dst->value = param_value_src->value;
-              param_value_dst->valid = param_value_src->valid;
-              valid = true;
-              break;
-            }
-          }
-          if(valid != true) {
-            param_value_dst->valid = false;
-          }
-        }
+        param_ctx_dst = &global->parameters.sensors[t][i];
+        calcdata_virtual_read_parameters(
+            param_ctx_dst->params[ECU_COMMON_READ],
+            global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_SIMULATED].sensors[t][i].params[ECU_COMMON_READ],
+            global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_DIAG].sensors[t][i].params[ECU_COMMON_READ],
+            global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_EXTERNAL].sensors[t][i].params[ECU_COMMON_READ],
+            global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].sensors[t][i].params[ECU_COMMON_READ],
+            param_ctx_dst->count[ECU_COMMON_READ], false);
       }
     }
   } while(0);
