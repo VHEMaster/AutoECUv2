@@ -231,6 +231,30 @@ void calcdata_virtual_read(ecu_core_ctx_t *ctx)
   calcdata_virtual_read_timings(ctx);
 }
 
+void calcdata_virtual_read_calcdata(ecu_core_ctx_t *ctx, bool banks_only)
+{
+  ecu_core_runtime_global_ctx_t *global = &ctx->runtime.global;
+  ecu_core_runtime_global_instance_parameters_ctx_t *dest;
+  ecu_core_runtime_global_instance_parameters_ctx_t *internal;
+
+  for(ecu_calcdata_type_t t = 0; t < ECU_CALCDATA_TYPE_MAX; t++) {
+    CONTINUE_IF(banks_only && t != ECU_CALCDATA_TYPE_BANK);
+    for(uint32_t i = 0; i < ECU_ENTITY_INSTANCE_MAX; i++) {
+      dest = &global->parameters.calcdata[t][i];
+      internal = &global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].calcdata[t][i];
+      for(ecu_runtime_param_index_t p = 0; p < dest->count[ECU_COMMON_READ]; p++) {
+        internal->params[ECU_COMMON_READ][p].valid = false;
+      }
+      calcdata_virtual_read_parameters(dest->params[ECU_COMMON_READ],
+          global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_SIMULATED].calcdata[t][i].params[ECU_COMMON_READ],
+          global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_DIAG].calcdata[t][i].params[ECU_COMMON_READ],
+          global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_EXTERNAL].calcdata[t][i].params[ECU_COMMON_READ],
+          internal->params[ECU_COMMON_READ], dest->count[ECU_COMMON_READ], false,
+          ctx->calibration->calcdata.source_policies.instances[ECU_COMMON_ENTITY_CALCDATA][t][i][ECU_COMMON_READ]);
+    }
+  }
+}
+
 void calcdata_virtual_write(ecu_core_ctx_t *ctx)
 {
   calcdata_virtual_write_timings(ctx);

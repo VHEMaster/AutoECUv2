@@ -43,9 +43,35 @@ void core_calcdata_loop_slow(ecu_core_ctx_t *ctx)
 
   calcdata_inputs_read(ctx);
 
-  core_calcdata_banked_apply(ctx);
-
-  calcdata_process(ctx);
+  const ecu_config_calcdata_processing_t *processing = &ctx->calibration->calcdata.processing;
+  if(!processing->disable_engine) {
+    if(processing->disable_air || processing->disable_idle || processing->disable_ignition ||
+        processing->disable_injection || processing->disable_etc || processing->disable_stepper ||
+        processing->disable_knockwindow) {
+      calcdata_virtual_read_calcdata(ctx, true);
+    }
+    core_calcdata_banked_apply(ctx);
+    calcdata_process(ctx);
+  } else {
+    calcdata_virtual_read_calcdata(ctx, false);
+    const ecu_core_runtime_value_ctx_t *params =
+        ctx->runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_GLOBAL][0].params[ECU_COMMON_READ];
+    ctx->runtime.global.misc.runup_flag = params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG].valid &&
+        params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
+    ctx->runtime.global.misc.pos_idle_flag = params[ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG].valid &&
+        params[ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
+    ctx->runtime.global.misc.rpm_idle_flag = params[ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG].valid &&
+        params[ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
+    ctx->runtime.global.misc.idle_flag = params[ECU_CALCDATA_GLOBAL_READ_PARAM_IDLE_FLAG].valid &&
+        params[ECU_CALCDATA_GLOBAL_READ_PARAM_IDLE_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
+    ctx->runtime.global.misc.econ_idle_flag = params[ECU_CALCDATA_GLOBAL_READ_PARAM_ECON_IDLE_FLAG].valid &&
+        params[ECU_CALCDATA_GLOBAL_READ_PARAM_ECON_IDLE_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
+    ctx->runtime.global.misc.runned_time_overall = params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL].valid ?
+        params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL].value : 0.0f;
+    ctx->runtime.global.misc.running_time_current = params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT].valid ?
+        params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT].value : 0.0f;
+    ctx->runtime.global.misc.calc_tick_last = time_now_us();
+  }
 
   calcdata_inputs_write(ctx);
 
