@@ -6,10 +6,8 @@
  */
 
 #include "config_ipc_buffer_reader.h"
+#include "config_ipc_buffer.h"
 #include "compiler.h"
-
-#define ECU_IPC_BUFFER_READER_BUFFER_SIZE         (16384u)
-#define ECU_IPC_BUFFER_READER_DESCRIPTORS_COUNT   (64u)
 
 #ifdef CORE_CM7
 #define IPC_BUFFER_READER_HEADER_SECTION        SHARED_SECTION_EX("buffer_cm4_to_cm7_headers")
@@ -26,11 +24,21 @@
 static IPC_BUFFER_READER_HEADER_SECTION
 ipc_buffer_header_ctx_t ecu_config_buffer_reader_headers[ECU_IPC_BUFFER_READER_MAX];
 
+#ifdef CORE_CM7
 static IPC_BUFFER_READER_DESCRIPTORS_SECTION
-ipc_buffer_descriptor_t ecu_config_buffer_reader_descriptors[ECU_IPC_BUFFER_READER_MAX][ECU_IPC_BUFFER_READER_DESCRIPTORS_COUNT];
+ecu_ipc_buffer_cm4_to_cm7_descriptors_t ecu_config_buffer_reader_descriptors;
 
 static IPC_BUFFER_READER_BUFFER_SECTION
-uint8_t ecu_config_buffer_reader_buffers[ECU_IPC_BUFFER_READER_MAX][ECU_IPC_BUFFER_READER_BUFFER_SIZE];
+ecu_ipc_buffer_cm4_to_cm7_buffers_t ecu_config_buffer_reader_buffers;
+#endif /* CORE_CM7 */
+
+#ifdef CORE_CM4
+static IPC_BUFFER_READER_DESCRIPTORS_SECTION
+ecu_ipc_buffer_cm7_to_cm4_descriptors_t ecu_config_buffer_reader_descriptors;
+
+static IPC_BUFFER_READER_BUFFER_SECTION
+ecu_ipc_buffer_cm7_to_cm4_buffers_t ecu_config_buffer_reader_buffers;
+#endif /* CORE_CM4 */
 
 typedef struct {
     struct {
@@ -49,23 +57,23 @@ static RAM_SECTION ecu_ipc_buffer_reader_ctx_t ecu_ipc_buffer_reader_ctx[ECU_IPC
     [ECU_IPC_BUFFER_READER_1] = {
       .init = {
           .instance = ECU_IPC_BUFFER_READER_1,
-          .itemsize = sizeof(ecu_config_buffer_reader_buffers[0][0]),
-          .itemscount = ITEMSOF(ecu_config_buffer_reader_buffers[0]),
-          .descriptorscount = ITEMSOF(ecu_config_buffer_reader_descriptors[0]),
+          .itemsize = sizeof(ecu_config_buffer_reader_buffers.buffer_1[0]),
+          .itemscount = ITEMSOF(ecu_config_buffer_reader_buffers.buffer_1),
+          .descriptorscount = ITEMSOF(ecu_config_buffer_reader_descriptors.descriptors_1),
           .header = &ecu_config_buffer_reader_headers[ECU_IPC_BUFFER_READER_1],
-          .descriptors = ecu_config_buffer_reader_descriptors[ECU_IPC_BUFFER_READER_1],
-          .buffer = ecu_config_buffer_reader_buffers[ECU_IPC_BUFFER_READER_1],
+          .descriptors = ecu_config_buffer_reader_descriptors.descriptors_1,
+          .buffer = ecu_config_buffer_reader_buffers.buffer_1,
       },
     },
     [ECU_IPC_BUFFER_READER_2] = {
       .init = {
           .instance = ECU_IPC_BUFFER_READER_2,
-          .itemsize = sizeof(ecu_config_buffer_reader_buffers[0][0]),
-          .itemscount = ITEMSOF(ecu_config_buffer_reader_buffers[0]),
-          .descriptorscount = ITEMSOF(ecu_config_buffer_reader_descriptors[0]),
+          .itemsize = sizeof(ecu_config_buffer_reader_buffers.buffer_2[0]),
+          .itemscount = ITEMSOF(ecu_config_buffer_reader_buffers.buffer_2),
+          .descriptorscount = ITEMSOF(ecu_config_buffer_reader_descriptors.descriptors_2),
           .header = &ecu_config_buffer_reader_headers[ECU_IPC_BUFFER_READER_2],
-          .descriptors = ecu_config_buffer_reader_descriptors[ECU_IPC_BUFFER_READER_2],
-          .buffer = ecu_config_buffer_reader_buffers[ECU_IPC_BUFFER_READER_2],
+          .descriptors = ecu_config_buffer_reader_descriptors.descriptors_2,
+          .buffer = ecu_config_buffer_reader_buffers.buffer_2,
       },
     },
 };

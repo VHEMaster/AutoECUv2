@@ -6,6 +6,7 @@
  */
 
 #include "config_ipc_transfer_receiver.h"
+#include "config_ipc_transfer.h"
 #include "compiler.h"
 
 #ifdef CORE_CM7
@@ -17,7 +18,7 @@
 #endif /* CORE_CM4 */
 
 static IPC_TRANSFER_RECEIVER_HEADER_SECTION
-ipc_transfer_header_ctx_t ecu_config_transfer_receiver_headers[ECU_IPC_TRANSFER_RECEIVER_MAX];
+ecu_ipc_transfer_headers_t ecu_config_transfer_receiver_headers;
 
 typedef struct {
     struct {
@@ -32,13 +33,13 @@ static RAM_SECTION ecu_ipc_transfer_receiver_ctx_t ecu_ipc_transfer_receiver_ctx
     [ECU_IPC_TRANSFER_RECEIVER_1] = {
       .init = {
           .instance = ECU_IPC_TRANSFER_RECEIVER_1,
-          .header = &ecu_config_transfer_receiver_headers[ECU_IPC_TRANSFER_RECEIVER_1],
+          .header = &ecu_config_transfer_receiver_headers.header_1,
       },
     },
     [ECU_IPC_TRANSFER_RECEIVER_2] = {
       .init = {
           .instance = ECU_IPC_TRANSFER_RECEIVER_2,
-          .header = &ecu_config_transfer_receiver_headers[ECU_IPC_TRANSFER_RECEIVER_2],
+          .header = &ecu_config_transfer_receiver_headers.header_2,
       },
     },
 };

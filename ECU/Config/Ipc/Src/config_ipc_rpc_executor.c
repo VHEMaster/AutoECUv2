@@ -7,9 +7,8 @@
 
 #include "config_global.h"
 #include "config_ipc_rpc_executor.h"
+#include "config_ipc_rpc.h"
 #include "compiler.h"
-
-#define ECU_IPC_RPC_EXECUTOR_BUFFER_SIZE (8192u)
 
 #ifdef CORE_CM7
 #define IPC_RPC_EXECUTOR_HEADER_SECTION SHARED_SECTION_EX("rpc_cm4_to_cm7_headers")
@@ -32,8 +31,15 @@ static void ecu_ipc_rpc_executor_finish(void *usrdata);
 static IPC_RPC_EXECUTOR_HEADER_SECTION
 ipc_rpc_header_ctx_t ecu_config_rpc_executor_headers[ECU_IPC_RPC_EXECUTOR_MAX];
 
+#ifdef CORE_CM7
 static IPC_RPC_EXECUTOR_BUFFER_SECTION
-uint8_t ecu_config_rpc_executor_buffers[ECU_IPC_RPC_EXECUTOR_MAX][ECU_IPC_RPC_EXECUTOR_BUFFER_SIZE];
+ecu_ipc_rpc_cm4_to_cm7_buffers_t ecu_config_rpc_executor_buffers;
+#endif /* CORE_CM7 */
+
+#ifdef CORE_CM4
+static IPC_RPC_EXECUTOR_BUFFER_SECTION
+ecu_ipc_rpc_cm7_to_cm4_buffers_t ecu_config_rpc_executor_buffers;
+#endif /* CORE_CM4 */
 
 typedef struct {
     uint32_t args_count;
@@ -65,9 +71,9 @@ static RAM_SECTION ecu_ipc_rpc_executor_ctx_t ecu_ipc_rpc_executor_ctx[ECU_IPC_R
     [ECU_IPC_RPC_EXECUTOR_1] = {
       .init = {
           .instance = ECU_IPC_RPC_EXECUTOR_1,
-          .buffersize = sizeof(ecu_config_rpc_executor_buffers[0]),
+          .buffersize = sizeof(ecu_config_rpc_executor_buffers.buffer_1),
           .header = &ecu_config_rpc_executor_headers[ECU_IPC_RPC_EXECUTOR_1],
-          .buffer = ecu_config_rpc_executor_buffers[ECU_IPC_RPC_EXECUTOR_1],
+          .buffer = ecu_config_rpc_executor_buffers.buffer_1,
 
       },
     },

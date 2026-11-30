@@ -10,10 +10,8 @@
 
 #define IPC_SHAREDMEMORY_BUFFER_SECTION SHARED_SECTION_EX("sharedmemory")
 
-static IPC_SHAREDMEMORY_BUFFER_SECTION struct {
-    uint8_t buffer_1[ECU_IPC_SHAREDMEMORY_BUFFER_SIZE_1];
-    uint8_t buffer_2[ECU_IPC_SHAREDMEMORY_BUFFER_SIZE_2];
-}ecu_config_sharedmemory_buffers;
+static IPC_SHAREDMEMORY_BUFFER_SECTION
+ecu_ipc_sharedmemory_buffers_t ecu_config_sharedmemory_buffers;
 
 typedef struct {
     ipc_sharedmemory_ctx_t *ctx;

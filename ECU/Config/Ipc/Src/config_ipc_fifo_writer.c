@@ -6,10 +6,8 @@
  */
 
 #include "config_ipc_fifo_writer.h"
+#include "config_ipc_fifo.h"
 #include "compiler.h"
-#include "config_common_types.h"
-
-#define ECU_IPC_FIFO_WRITER_BUFFER_SIZE (128u)
 
 #ifdef CORE_CM7
 #define IPC_FIFO_WRITER_HEADER_SECTION SHARED_SECTION_EX("fifo_cm7_to_cm4_headers")
@@ -24,14 +22,15 @@
 static IPC_FIFO_WRITER_HEADER_SECTION
 ipc_fifo_header_ctx_t ecu_config_fifo_writer_headers[ECU_IPC_FIFO_WRITER_MAX];
 
-static IPC_FIFO_WRITER_BUFFER_SECTION struct {
+#ifdef CORE_CM7
+static IPC_FIFO_WRITER_BUFFER_SECTION
+ecu_ipc_fifo_cm7_to_cm4_buffers_t ecu_config_fifo_writer_buffers;
+#endif /* CORE_CM7 */
+
 #ifdef CORE_CM4
-    ecu_config_common_external_parameter_t buffer_1[ECU_IPC_FIFO_WRITER_BUFFER_SIZE];
-#else
-    uint32_t buffer_1[ECU_IPC_FIFO_WRITER_BUFFER_SIZE];
+static IPC_FIFO_WRITER_BUFFER_SECTION
+ecu_ipc_fifo_cm4_to_cm7_buffers_t ecu_config_fifo_writer_buffers;
 #endif /* CORE_CM4 */
-    uint32_t buffer_2[ECU_IPC_FIFO_WRITER_BUFFER_SIZE];
-}ecu_config_fifo_writer_buffers;
 
 typedef struct {
     struct {
