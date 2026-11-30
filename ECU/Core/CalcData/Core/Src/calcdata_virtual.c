@@ -11,13 +11,23 @@
 
 STATIC_INLINE const ecu_core_runtime_value_ctx_t *calcdata_virtual_select_value(
     const ecu_core_runtime_value_ctx_t *diag, const ecu_core_runtime_value_ctx_t *external,
-    const ecu_core_runtime_value_ctx_t *internal)
+    const ecu_core_runtime_value_ctx_t *internal, ecu_config_calcdata_source_policy_t policy)
 {
   if(diag->valid) {
     return diag;
-  } else if(external->valid) {
+  }
+  if(policy == CALCDATA_SOURCE_INTERNAL_ONLY || policy == CALCDATA_SOURCE_INTERNAL_PREFERRED) {
+    if(internal->valid) {
+      return internal;
+    }
+    if(policy == CALCDATA_SOURCE_INTERNAL_ONLY) {
+      return NULL;
+    }
+  }
+  if(external->valid) {
     return external;
-  } else if(internal->valid) {
+  }
+  if(policy != CALCDATA_SOURCE_EXTERNAL_ONLY && internal->valid) {
     return internal;
   }
   return NULL;
@@ -26,7 +36,7 @@ STATIC_INLINE const ecu_core_runtime_value_ctx_t *calcdata_virtual_select_value(
 static void calcdata_virtual_read_parameters(ecu_core_runtime_value_ctx_t *dest,
     ecu_core_runtime_value_ctx_t *simulated, const ecu_core_runtime_value_ctx_t *diag,
     const ecu_core_runtime_value_ctx_t *external, const ecu_core_runtime_value_ctx_t *internal,
-    ecu_runtime_param_index_t count, bool mirror)
+    ecu_runtime_param_index_t count, bool mirror, ecu_config_calcdata_source_policy_t policy)
 {
   const ecu_core_runtime_value_ctx_t *value;
 
@@ -34,7 +44,7 @@ static void calcdata_virtual_read_parameters(ecu_core_runtime_value_ctx_t *dest,
     if(simulated[p].valid) {
       dest[p].value = simulated[p].value;
       dest[p].valid = simulated[p].valid;
-    } else if((value = calcdata_virtual_select_value(&diag[p], &external[p], &internal[p])) != NULL) {
+    } else if((value = calcdata_virtual_select_value(&diag[p], &external[p], &internal[p], policy)) != NULL) {
       dest[p].value = value->value;
       dest[p].valid = value->valid;
       if(mirror) {
@@ -59,14 +69,15 @@ static void calcdata_virtual_read_parameters(ecu_core_runtime_value_ctx_t *dest,
         global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_DIAG].typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_READ], \
         global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_EXTERNAL].typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_READ], \
         global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_READ], \
-        ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_READ_PARAM_MAX, true); \
+        ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_READ_PARAM_MAX, true, \
+        ctx->calibration->calcdata.source_policies.instances[ECU_COMMON_ENTITY_##TYPEUPPERCASE][ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i][ECU_COMMON_READ]); \
   } \
 }
 
 static void calcdata_virtual_write_parameters(ecu_core_runtime_value_ctx_t *dest,
     ecu_core_runtime_value_ctx_t *simulated, const ecu_core_runtime_value_ctx_t *diag,
     const ecu_core_runtime_value_ctx_t *external, ecu_core_runtime_value_ctx_t *internal,
-    ecu_runtime_param_index_t count)
+    ecu_runtime_param_index_t count, ecu_config_calcdata_source_policy_t policy)
 {
   const ecu_core_runtime_value_ctx_t *value;
 
@@ -74,7 +85,7 @@ static void calcdata_virtual_write_parameters(ecu_core_runtime_value_ctx_t *dest
     if(simulated[p].valid) {
       dest[p].value = simulated[p].value;
       dest[p].valid = simulated[p].valid;
-    } else if((value = calcdata_virtual_select_value(&diag[p], &external[p], &internal[p])) != NULL) {
+    } else if((value = calcdata_virtual_select_value(&diag[p], &external[p], &internal[p], policy)) != NULL) {
       dest[p].value = value->value;
       dest[p].valid = value->valid;
       simulated[p].value = value->value;
@@ -97,7 +108,8 @@ static void calcdata_virtual_write_parameters(ecu_core_runtime_value_ctx_t *dest
         global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_DIAG].typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_WRITE], \
         global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_EXTERNAL].typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_WRITE], \
         global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_WRITE], \
-        ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_WRITE_PARAM_MAX); \
+        ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_WRITE_PARAM_MAX, \
+        ctx->calibration->calcdata.source_policies.instances[ECU_COMMON_ENTITY_##TYPEUPPERCASE][ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i][ECU_COMMON_WRITE]); \
   } \
 }
 
@@ -126,7 +138,8 @@ STATIC_INLINE ecu_core_runtime_value_ctx_t *calcdata_virtual_get_parameter(
 }
 
 STATIC_INLINE const ecu_core_runtime_value_ctx_t *calcdata_virtual_get_override(const ecu_core_runtime_global_ctx_t *global,
-    uintptr_t offset, ecu_runtime_param_index_t param, const ecu_core_runtime_value_ctx_t *fallback)
+    uintptr_t offset, ecu_runtime_param_index_t param, const ecu_core_runtime_value_ctx_t *fallback,
+    ecu_config_calcdata_source_policy_t policy)
 {
   const ecu_core_runtime_value_ctx_t *value;
 
@@ -140,8 +153,13 @@ STATIC_INLINE const ecu_core_runtime_value_ctx_t *calcdata_virtual_get_override(
     return value;
   }
 
+  if(policy == CALCDATA_SOURCE_INTERNAL_ONLY ||
+      (policy == CALCDATA_SOURCE_INTERNAL_PREFERRED && fallback != NULL && fallback->valid)) {
+    return fallback;
+  }
+
   value = calcdata_virtual_get_parameter(&global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_EXTERNAL], offset, param);
-  if(value->valid) {
+  if(value->valid || policy == CALCDATA_SOURCE_EXTERNAL_ONLY) {
     return value;
   }
 
@@ -153,7 +171,12 @@ bool calcdata_virtual_is_overridden(const ecu_core_ctx_t *ctx,
 {
   uintptr_t offset = calcdata_virtual_get_instance_offset(type, instance);
 
-  return calcdata_virtual_get_override(&ctx->runtime.global, offset, param, NULL) != NULL;
+  const ecu_core_runtime_value_ctx_t *internal = calcdata_virtual_get_parameter(
+      &ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL], offset, param);
+  ecu_config_calcdata_source_policy_t policy = ctx->calibration->calcdata.source_policies.instances[ECU_COMMON_ENTITY_CALCDATA][type][instance][ECU_COMMON_READ];
+  const ecu_core_runtime_value_ctx_t *selected = calcdata_virtual_get_override(&ctx->runtime.global, offset, param, internal, policy);
+
+  return selected != internal;
 }
 
 const ecu_core_runtime_value_ctx_t *calcdata_virtual_publish(ecu_core_ctx_t *ctx,
@@ -171,7 +194,8 @@ const ecu_core_runtime_value_ctx_t *calcdata_virtual_publish(ecu_core_ctx_t *ctx
     internal->valid = false;
   }
 
-  *final = *calcdata_virtual_get_override(global, offset, param, internal);
+  *final = *calcdata_virtual_get_override(global, offset, param, internal,
+      ctx->calibration->calcdata.source_policies.instances[ECU_COMMON_ENTITY_CALCDATA][type][instance][ECU_COMMON_READ]);
 
   return final;
 }
@@ -214,7 +238,8 @@ static void calcdata_virtual_read_sensors(ecu_core_ctx_t *ctx)
             global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_DIAG].sensors[t][i].params[ECU_COMMON_READ],
             global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_EXTERNAL].sensors[t][i].params[ECU_COMMON_READ],
             global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].sensors[t][i].params[ECU_COMMON_READ],
-            param_ctx_dst->count[ECU_COMMON_READ], false);
+            param_ctx_dst->count[ECU_COMMON_READ], false,
+            ctx->calibration->calcdata.source_policies.instances[ECU_COMMON_ENTITY_SENSOR][t][i][ECU_COMMON_READ]);
       }
     }
   } while(0);

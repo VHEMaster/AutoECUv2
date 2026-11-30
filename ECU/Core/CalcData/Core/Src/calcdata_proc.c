@@ -580,7 +580,7 @@ error_t core_calcdata_proc_get_output_varianted_ptr(ecu_core_ctx_t *ctx, ecu_ban
     param = calcdata_output_param_mapping[output_data_index];
     final = &ctx->runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_BANK][bank].params[ECU_COMMON_READ][param];
 
-    if(final->valid && calcdata_virtual_is_overridden(ctx, ECU_CALCDATA_TYPE_BANK, bank, param)) {
+    if(calcdata_virtual_is_overridden(ctx, ECU_CALCDATA_TYPE_BANK, bank, param)) {
       *value = final;
     } else {
       *value = &ctx->runtime.banked.source.banks[bank].outputs[output_data_index].variants[variant];

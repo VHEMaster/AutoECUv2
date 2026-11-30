@@ -10,6 +10,7 @@
 
 #include "common.h"
 #include "versioned_tables.h"
+#include "config_common_types.h"
 
 typedef enum {
   ECU_CONFIG_CALCDATA_VERSION_V1 = 0,
@@ -323,7 +324,20 @@ typedef struct {
     float startup_transition_reset;
 }ecu_config_calcdata_setup_t;
 
+typedef enum {
+  CALCDATA_SOURCE_EXTERNAL_PREFERRED = 0,
+  CALCDATA_SOURCE_INTERNAL_ONLY,
+  CALCDATA_SOURCE_EXTERNAL_ONLY,
+  CALCDATA_SOURCE_INTERNAL_PREFERRED,
+  CALCDATA_SOURCE_MAX
+}ecu_config_calcdata_source_policy_t;
+
 typedef struct {
+    ecu_config_calcdata_source_policy_t instances[ECU_COMMON_ENTITY_MAX][ECU_ENTITY_TYPE_MAX][ECU_ENTITY_INSTANCE_MAX][ECU_COMMON_READ_WRITE_MAX];
+}ecu_config_calcdata_source_policies_t;
+
+typedef struct {
+    ecu_config_calcdata_source_policies_t source_policies;
     ecu_config_calcdata_relation_input_varianted_items_t relation_sources;
     ecu_config_calcdata_output_data_varianted_items_t output_data;
     ecu_config_calcdata_setup_t setup;
