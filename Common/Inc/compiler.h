@@ -45,7 +45,11 @@
 #define ALIGNED_CACHE             ALIGNED(ALIGNMENT_CACHE)
 #ifdef CORE_CM7
 #define BUFFER_DMA                __attribute__((section(".dmabss")))
+#ifdef BOOTLOADER
+#define RAM_SECTION
+#else
 #define RAM_SECTION               __attribute__((section(".ramdata")))
+#endif /* BOOTLOADER */
 #define ITCM_FUNC                 __attribute__((section(".itcm_func")))
 #else /* CORE_CM7 */
 #define BUFFER_DMA
