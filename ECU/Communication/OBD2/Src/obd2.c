@@ -26,7 +26,7 @@ static const obd2_mode1_setup_t obd2_mode1_setup[OBD2_PID_01_MAX] = {
   { .type = OBD2_PID_TYPE_SINGLE_BYTE, .gain_offset = { { .gain = 1.0f, .offset = 0.0f } } }, // OBD2_PID_01_VEHICLE_SPEED (0x0D)
   { .type = OBD2_PID_TYPE_SINGLE_BYTE, .gain_offset = { { .gain = 0.5f, .offset = -64.0f } } }, // OBD2_PID_01_TIMING_ADVANCE (0x0E)
   { .type = OBD2_PID_TYPE_SINGLE_BYTE, .gain_offset = { { .gain = 1.0f, .offset = -40.0f } } }, // OBD2_PID_01_INTAKE_AIR_TEMPERATURE (0x0F)
-  { .type = OBD2_PID_TYPE_SINGLE_WORD, .gain_offset = { { .gain = 0.01f, .offset = 0.0f } } }, // OBD2_PID_01_MAF_AIR_FLOW_RATE (0x10)
+  { .type = OBD2_PID_TYPE_SINGLE_WORD, .gain_offset = { { .gain = 0.01f * 3.6f, .offset = 0.0f } } }, // OBD2_PID_01_MAF_AIR_FLOW_RATE (0x10), kg/h to g/s conversion
   { .type = OBD2_PID_TYPE_SINGLE_BYTE, .gain_offset = { { .gain = 100.0f/255.0f, .offset = 0.0f } } }, // OBD2_PID_01_THROTTLE_POSITION (0x11)
   { .type = OBD2_PID_TYPE_RAW_SINGLE_BYTE }, // OBD2_PID_01_COMMANDED_SECONDARY_AIR (0x12)
   { .type = OBD2_PID_TYPE_RAW_SINGLE_BYTE }, // OBD2_PID_01_O2_SENSORS_PRESENT_2BANKS (0x13)

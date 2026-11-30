@@ -145,11 +145,11 @@ static const obd2_config_t ecu_comm_obd2_config_default = {
                     {
                         .bitfield = {
                             .supported = true,
-                            .entity = ECU_COMMON_ENTITY_SENSOR,
+                            .entity = ECU_COMMON_ENTITY_CALCDATA,
                             .read_write = ECU_COMMON_READ,
-                            .type = ECU_SENSOR_TYPE_TEMPERATURE,
-                            .instance = ECU_SENSOR_TEMPERATURE_3,
-                            .parameter = ECU_SENSOR_READ_PARAM_DATA,
+                            .type = ECU_CALCDATA_TYPE_BANK,
+                            .instance = 0,
+                            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_MANIFOLD,
                         },
                     },
                 },
@@ -161,11 +161,11 @@ static const obd2_config_t ecu_comm_obd2_config_default = {
                     {
                         .bitfield = {
                             .supported = true,
-                            .entity = ECU_COMMON_ENTITY_SENSOR,
+                            .entity = ECU_COMMON_ENTITY_CALCDATA,
                             .read_write = ECU_COMMON_READ,
-                            .type = ECU_SENSOR_TYPE_MAF,
-                            .instance = ECU_SENSOR_MAF_1,
-                            .parameter = ECU_SENSOR_READ_PARAM_DATA,
+                            .type = ECU_CALCDATA_TYPE_GLOBAL,
+                            .instance = 0,
+                            .parameter = ECU_CALCDATA_GLOBAL_READ_PARAM_MASS_AIR_FLOW,
                         },
                     },
                 },

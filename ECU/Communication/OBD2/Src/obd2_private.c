@@ -225,17 +225,14 @@ static void obd2_sid_current_data(obd2_ctx_t *ctx)
               ctx->downstream_data_len += dlen;
               break;
             default:
-              BREAK_IF_ACTION(ctx->downstream_data_len + 1 > OBD2_DATA_LENGTH_MAX, response_too_long = true);
-              ctx->downstream_data[ctx->downstream_data_len++] = pid;
-
               if(param_cfg->source == OBD2_CONFIG_MODE_01_LINKAGE_SOURCE_HARD) {
                 // TODO: probably, implement
               } else if(param_cfg->source == OBD2_CONFIG_MODE_01_LINKAGE_SOURCE_COMMON) {
-                md1->prefix_byte = 0;
+                memset(md1, 0, sizeof(*md1));
                 for(int i = 0; i < items_count; i++) {
                   if(param_cfg->common_ids[i].bitfield.supported) {
                     err = ecu_config_common_get_parameter_value_by_id(param_cfg->common_ids[i], &param_value);
-                    if(err == E_OK) {
+                    if(err == E_OK && param_value.valid) {
                       md1->prefix_byte |= 1u << i;
                       md1->value[i].flt = param_value.value;
                       md1->value[i].raw = roundf(param_value.value);
@@ -243,12 +240,22 @@ static void obd2_sid_current_data(obd2_ctx_t *ctx)
                   }
                 }
               }
+              if(param_cfg->source == OBD2_CONFIG_MODE_01_LINKAGE_SOURCE_COMMON &&
+                  !obd2_pid_type_item_has_prefix[dtype] && md1->prefix_byte != ((1u << items_count) - 1u)) {
+                break;
+              }
+
+              BREAK_IF_ACTION(ctx->downstream_data_len + 1 > OBD2_DATA_LENGTH_MAX, response_too_long = true);
+              ctx->downstream_data[ctx->downstream_data_len++] = pid;
+
               if(obd2_pid_type_item_has_prefix[dtype]) {
                 BREAK_IF_ACTION(ctx->downstream_data_len + 1 > OBD2_DATA_LENGTH_MAX, response_too_long = true);
                 ctx->downstream_data[ctx->downstream_data_len++] = md1->prefix_byte;
               }
               for(int i = 0; i < obd2_pid_type_item_count[dtype]; i++) {
-                if(obd2_pid_type_item_isfloat[dtype]) {
+                if(param_cfg->source == OBD2_CONFIG_MODE_01_LINKAGE_SOURCE_COMMON && !(md1->prefix_byte & (1u << i))) {
+                  md1->value[i].raw = 0;
+                } else if(obd2_pid_type_item_isfloat[dtype]) {
                   raw = md1->value[i].flt;
                   raw -= ctx->mode1_setup[pid].gain_offset[i].offset;
                   raw /= ctx->mode1_setup[pid].gain_offset[i].gain;

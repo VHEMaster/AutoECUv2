@@ -63,6 +63,7 @@ static const ecu_calcdata_bank_read_params_t calcdata_output_param_mapping[CALCD
     [CALCDATA_OUTPUT_KNOCK_WINDOW_END] = ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_END,
 };
 
+_Static_assert(ECU_CALCDATA_BANK_READ_PARAM_MAX - ECU_CALCDATA_BANK_READ_PARAM_IAT_ALPHA_BLENDING == CALCDATA_OUTPUT_MAX, "CalcData output count");
 _Static_assert(ECU_CALCDATA_BANK_READ_PARAM_MAX <= UINT8_MAX, "CalcData parameter count");
 
 static const unsigned table_pointers[ECU_CONFIG_TABLE_MAX] = {

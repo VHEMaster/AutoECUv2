@@ -20,9 +20,6 @@ typedef struct {
 }calcdata_simulation_sensor_t;
 
 typedef struct {
-    ecu_calcdata_type_t type;
-    uint32_t instance;
-    ecu_runtime_param_index_t param;
     float value;
     bool enabled;
 }calcdata_simulation_parameter_t;
@@ -102,43 +99,40 @@ static calcdata_simulation_sensor_t simulated_sensors[] = {
     },
 };
 
-static volatile calcdata_simulation_parameter_t simulated_calcdata[] = {
-    {
-        .type = ECU_CALCDATA_TYPE_BANK,
-        .instance = ECU_BANK_1,
-        .param = ECU_CALCDATA_BANK_READ_PARAM_IAT_MANIFOLD,
-        .value = 45.0f,
-        .enabled = false,
+static calcdata_simulation_parameter_t simulated_calcdata_global[ECU_CALCDATA_GLOBAL_READ_PARAM_MAX];
+
+static calcdata_simulation_parameter_t simulated_calcdata_banks[ECU_BANK_MAX][ECU_CALCDATA_BANK_READ_PARAM_MAX] = {
+    [ECU_BANK_1] = {
+        [ECU_CALCDATA_BANK_READ_PARAM_IAT_MANIFOLD] = {.value = 45.0f, .enabled = false},
+        [ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE] = {.value = 400.0f, .enabled = false},
+        [ECU_CALCDATA_BANK_READ_PARAM_MASS_AIR_FLOW] = {.value = 150.0f, .enabled = false},
+        [ECU_CALCDATA_BANK_READ_PARAM_INJECTION_MASS] = {.value = 30.0f, .enabled = false},
+        [ECU_CALCDATA_BANK_READ_PARAM_VOLUMETRIC_EFFICIENCY] = {.value = 1.0f, .enabled = false},
     },
-    {
-        .type = ECU_CALCDATA_TYPE_BANK,
-        .instance = ECU_BANK_1,
-        .param = ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE,
-        .value = 400.0f,
-        .enabled = false,
-    },
-    {
-        .type = ECU_CALCDATA_TYPE_BANK,
-        .instance = ECU_BANK_1,
-        .param = ECU_CALCDATA_BANK_READ_PARAM_MASS_AIR_FLOW,
-        .value = 150.0f,
-        .enabled = false,
-    },
-    {
-        .type = ECU_CALCDATA_TYPE_BANK,
-        .instance = ECU_BANK_1,
-        .param = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_MASS,
-        .value = 30.0f,
-        .enabled = false,
-    },
-    {
-        .type = ECU_CALCDATA_TYPE_BANK,
-        .instance = ECU_BANK_1,
-        .param = ECU_CALCDATA_BANK_READ_PARAM_VOLUMETRIC_EFFICIENCY,
-        .value = 1.0f,
-        .enabled = false,
+    [ECU_BANK_2] = {
+        [ECU_CALCDATA_BANK_READ_PARAM_IAT_MANIFOLD] = {.value = 45.0f, .enabled = false},
+        [ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE] = {.value = 400.0f, .enabled = false},
+        [ECU_CALCDATA_BANK_READ_PARAM_MASS_AIR_FLOW] = {.value = 150.0f, .enabled = false},
+        [ECU_CALCDATA_BANK_READ_PARAM_INJECTION_MASS] = {.value = 30.0f, .enabled = false},
+        [ECU_CALCDATA_BANK_READ_PARAM_VOLUMETRIC_EFFICIENCY] = {.value = 1.0f, .enabled = false},
     },
 };
+
+static void calcdata_simulation_parameters_apply(ecu_core_runtime_global_instance_parameters_ctx_t *instance,
+    const volatile calcdata_simulation_parameter_t *simulation, bool apply)
+{
+  ecu_core_runtime_value_ctx_t *value;
+  bool enabled;
+
+  for(ecu_runtime_param_index_t p = 0; p < instance->count[ECU_COMMON_READ]; p++) {
+    value = &instance->params[ECU_COMMON_READ][p];
+    enabled = apply && simulation[p].enabled;
+    if(enabled) {
+      value->value = simulation[p].value;
+    }
+    value->valid = enabled;
+  }
+}
 
 volatile bool calcdata_simulation_apply = true;
 
@@ -149,8 +143,6 @@ void core_calcdata_simulation(ecu_core_ctx_t *ctx)
 
   const calcdata_simulation_sensor_t *sensor;
   ecu_core_runtime_value_ctx_t *params, *value, *trusted;
-  calcdata_simulation_parameter_t param;
-  ecu_core_runtime_global_instance_parameters_ctx_t *instance;
 
   for(uint32_t i = 0; i < ITEMSOF(simulated_sensors); i++) {
     sensor = &simulated_sensors[i];
@@ -167,13 +159,8 @@ void core_calcdata_simulation(ecu_core_ctx_t *ctx)
     trusted->valid = apply;
   }
 
-  for(uint32_t i = 0; i < ITEMSOF(simulated_calcdata); i++) {
-    param = simulated_calcdata[i];
-    instance = &params_base->calcdata[param.type][param.instance];
-    value = &instance->params[ECU_COMMON_READ][param.param];
-    if(apply && param.enabled) {
-      value->value = param.value;
-    }
-    value->valid = apply && param.enabled;
+  calcdata_simulation_parameters_apply(&params_base->calcdata[ECU_CALCDATA_TYPE_GLOBAL][0], simulated_calcdata_global, apply);
+  for(ecu_bank_t b = 0; b < ECU_BANK_MAX; b++) {
+    calcdata_simulation_parameters_apply(&params_base->calcdata[ECU_CALCDATA_TYPE_BANK][b], simulated_calcdata_banks[b], apply);
   }
 }
