@@ -9,7 +9,7 @@
 
 #include "uds_programming.h"
 
-#define UDS_PROGRAMMING_WORDS_COUNT ((UDS_PROGRAMMING_FLASH_END - UDS_PROGRAMMING_CM7_ADDRESS) / UDS_PROGRAMMING_WORD_SIZE)
+#define UDS_PROGRAMMING_WORDS_COUNT ((BOOTLOADER_FLASH_END - BOOTLOADER_CM7_ADDRESS) / BOOTLOADER_WORD_SIZE)
 
 typedef enum {
   UDS_PROGRAMMING_STATE_IDLE = 0,
@@ -46,9 +46,9 @@ static uds_programming_ctx_t uds_programming_ctx;
 
 static bool uds_programming_range_valid(uint32_t address, uint32_t length)
 {
-  return address >= UDS_PROGRAMMING_CM7_ADDRESS && address < UDS_PROGRAMMING_FLASH_END &&
-      length != 0u && length <= UDS_PROGRAMMING_FLASH_END - address &&
-      (address % UDS_PROGRAMMING_WORD_SIZE) == 0u && (length % UDS_PROGRAMMING_WORD_SIZE) == 0u;
+  return address >= BOOTLOADER_CM7_ADDRESS && address < BOOTLOADER_FLASH_END &&
+      length != 0u && length <= BOOTLOADER_FLASH_END - address &&
+      (address % BOOTLOADER_WORD_SIZE) == 0u && (length % BOOTLOADER_WORD_SIZE) == 0u;
 }
 
 static uint32_t uds_programming_read_u32(const uint8_t *data)
@@ -63,7 +63,7 @@ static void uds_programming_clear_transfer(void)
 
   ctx->address = 0u;
   ctx->remaining = 0u;
-  ctx->next_address = UDS_PROGRAMMING_CM7_ADDRESS;
+  ctx->next_address = BOOTLOADER_CM7_ADDRESS;
   ctx->block_counter = 1u;
   ctx->last_length = 0u;
   ctx->cm7_vector_written = false;
@@ -75,8 +75,8 @@ static void uds_programming_clear_transfer(void)
 static void uds_programming_set_pending(uint32_t address, uint16_t length, bool pending)
 {
   uds_programming_ctx_t *ctx = &uds_programming_ctx;
-  uint32_t index = (address - UDS_PROGRAMMING_CM7_ADDRESS) / UDS_PROGRAMMING_WORD_SIZE;
-  uint32_t count = length / UDS_PROGRAMMING_WORD_SIZE;
+  uint32_t index = (address - BOOTLOADER_CM7_ADDRESS) / BOOTLOADER_WORD_SIZE;
+  uint32_t count = length / BOOTLOADER_WORD_SIZE;
 
   for(uint32_t i = 0u; i < count; i++, index++) {
     uint8_t mask = 1u << (index & 7u);
@@ -264,10 +264,10 @@ static uds_response_code_t uds_programming_transfer(const uint8_t *data, uint16_
     }
 
     uds_programming_set_pending(ctx->address, size, true);
-    if(ctx->address <= UDS_PROGRAMMING_CM7_ADDRESS && ctx->address + size >= UDS_PROGRAMMING_CM7_ADDRESS + 8u) {
+    if(ctx->address <= BOOTLOADER_CM7_ADDRESS && ctx->address + size >= BOOTLOADER_CM7_ADDRESS + 8u) {
       ctx->cm7_vector_written = true;
     }
-    if(ctx->address <= UDS_PROGRAMMING_CM4_ADDRESS && ctx->address + size >= UDS_PROGRAMMING_CM4_ADDRESS + 8u) {
+    if(ctx->address <= BOOTLOADER_CM4_ADDRESS && ctx->address + size >= BOOTLOADER_CM4_ADDRESS + 8u) {
       ctx->cm4_vector_written = true;
     }
 
