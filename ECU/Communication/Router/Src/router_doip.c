@@ -17,9 +17,11 @@ static void router_doip_reset(router_diag_doip_ctx_t *diag_ctx)
   if(diag_ctx->uds_ctx != NULL) {
     (void)uds_reset(diag_ctx->uds_ctx);
   }
+#ifndef BOOTLOADER
   if(diag_ctx->obd2_ctx != NULL) {
     (void)obd2_reset(diag_ctx->obd2_ctx);
   }
+#endif /* BOOTLOADER */
   diag_ctx->state = ROUTER_DOIP_STATE_RESET;
   diag_ctx->response_pending = false;
 }
@@ -54,10 +56,12 @@ error_t router_configure_doip(router_ctx_t *ctx, ecu_comm_doip_t instance)
       BREAK_IF(err != E_OK);
     }
 
+#ifndef BOOTLOADER
     if(config->obd2_instance < ECU_COMM_OBD2_MAX) {
       err = ecu_comm_get_obd2_ctx(config->obd2_instance, &diag_ctx->obd2_ctx);
       BREAK_IF(err != E_OK);
     }
+#endif /* BOOTLOADER */
 
     diag_ctx->active = true;
     diag_ctx->state = ROUTER_DOIP_STATE_RESET;
@@ -93,17 +97,26 @@ static void router_handle_diag_protocol_doip(router_diag_doip_ctx_t *diag_ctx)
           diag_ctx->upstream_data, &diag_ctx->upstream_data_len);
       BREAK_IF(err != E_OK);
 
+#ifndef BOOTLOADER
       diag_ctx->obd2 = diag_ctx->upstream_data[0] >= OBD2_SID_CURRENT_DATA &&
           diag_ctx->upstream_data[0] <= OBD2_SID_PERMANENT_DIAGNOSTIC_TROUBLE_CODES;
+#endif /* BOOTLOADER */
       diag_ctx->state = ROUTER_DOIP_STATE_UPSTREAM;
       diag_ctx->response_pending = false;
+      diag_ctx->downstream_token = 0u;
       diag_ctx->request_time = time_now_us();
     }
     if(diag_ctx->state == ROUTER_DOIP_STATE_UPSTREAM) {
+#ifndef BOOTLOADER
       if(diag_ctx->obd2 && diag_ctx->obd2_ctx != NULL) {
         err = obd2_message_write_upstream(diag_ctx->obd2_ctx, diag_ctx->upstream_data, diag_ctx->upstream_data_len);
-      } else if(!diag_ctx->obd2 && diag_ctx->uds_ctx != NULL) {
-        err = uds_message_write_upstream(diag_ctx->uds_ctx, diag_ctx->upstream_data, diag_ctx->upstream_data_len);
+      } else
+#endif /* BOOTLOADER */
+      if(!diag_ctx->obd2 && diag_ctx->uds_ctx != NULL) {
+        uint64_t owner = ((uint64_t)(uintptr_t)&diag_ctx->doip_ctx->connections[diag_ctx->message.connection] << 32u) |
+            diag_ctx->message.generation;
+        err = uds_message_write_upstream_from(diag_ctx->uds_ctx, diag_ctx->upstream_data, diag_ctx->upstream_data_len,
+            owner, diag_ctx->message.target_address == diag_ctx->doip_ctx->config.logical_address);
       } else {
         err = E_NOTSUPPORT;
       }
@@ -122,14 +135,18 @@ static void router_handle_diag_protocol_doip(router_diag_doip_ctx_t *diag_ctx)
     }
     if(diag_ctx->state == ROUTER_DOIP_STATE_RESPONSE) {
       diag_ctx->downstream_data_len = sizeof(diag_ctx->downstream_data);
+#ifndef BOOTLOADER
       if(diag_ctx->obd2) {
         upstream = diag_ctx->obd2_ctx->upstream_available;
         downstream = diag_ctx->obd2_ctx->downstream_available;
         err = obd2_message_read_downstream(diag_ctx->obd2_ctx, diag_ctx->downstream_data, &diag_ctx->downstream_data_len);
-      } else {
+      } else
+#endif /* BOOTLOADER */
+      {
         upstream = diag_ctx->uds_ctx->upstream_available;
         downstream = diag_ctx->uds_ctx->downstream_available;
-        err = uds_message_read_downstream(diag_ctx->uds_ctx, diag_ctx->downstream_data, &diag_ctx->downstream_data_len);
+        err = uds_message_read_downstream_ex(diag_ctx->uds_ctx, diag_ctx->downstream_data,
+            &diag_ctx->downstream_data_len, &diag_ctx->downstream_token);
       }
       if(err == E_AGAIN) {
         /* Existing protocol handlers also support requests with no response. */
@@ -148,8 +165,8 @@ static void router_handle_diag_protocol_doip(router_diag_doip_ctx_t *diag_ctx)
       diag_ctx->state = ROUTER_DOIP_STATE_DOWNSTREAM;
     }
     if(diag_ctx->state == ROUTER_DOIP_STATE_DOWNSTREAM) {
-      err = doip_data_write_downstream(diag_ctx->doip_ctx, &diag_ctx->message,
-          diag_ctx->downstream_data, diag_ctx->downstream_data_len);
+      err = doip_data_write_downstream_ex(diag_ctx->doip_ctx, &diag_ctx->message,
+          diag_ctx->downstream_data, diag_ctx->downstream_data_len, diag_ctx->downstream_token);
       BREAK_IF(err == E_AGAIN);
       if(err != E_OK) {
         router_doip_reset(diag_ctx);

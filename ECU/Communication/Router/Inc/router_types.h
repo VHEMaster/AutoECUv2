@@ -52,6 +52,7 @@ typedef struct {
 
     uint8_t upstream_data[ISOTP_PAYLOAD_LEN_MAX];
     uint16_t upstream_data_len;
+    bool upstream_physical;
 
     uint8_t downstream_data[ISOTP_PAYLOAD_LEN_MAX];
     uint16_t downstream_data_len;
@@ -66,6 +67,8 @@ typedef struct {
         bool uds_upstream_pending;
 
         bool isotp_downstream_pending;
+        uint32_t downstream_token;
+        uint32_t session_response_token;
     }runtime;
 }router_diag_isotp_ctx_t;
 
@@ -97,6 +100,7 @@ typedef struct {
     router_doip_state_t state;
     bool obd2;
     bool response_pending;
+    uint32_t downstream_token;
     time_us_t request_time;
     uint8_t upstream_data[DOIP_PAYLOAD_LEN_MAX];
     uint16_t upstream_data_len;
@@ -152,7 +156,9 @@ typedef struct router_ctx_tag {
     bool initialized;
     bool configured;
 
+#ifndef BOOTLOADER
     router_signals_ctx_t signals;
+#endif /* BOOTLOADER */
     router_diag_ctx_t diag;
 
     router_error_code_t error_code;

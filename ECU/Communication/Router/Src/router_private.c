@@ -9,15 +9,21 @@
 #include "router_private.h"
 #include "config_isotp.h"
 
+#ifndef BOOTLOADER
 static void router_can_signal_upstream_rx_callback(can_ctx_t *ctx, const can_message_t *message, void *usrdata);
+#endif /* BOOTLOADER */
 static void router_can_isotp_rx_callback(can_ctx_t *ctx, const can_message_t *message, void *usrdata);
 static void router_can_isotp_err_callback(can_ctx_t *ctx, void *usrdata);
 
 static void router_handle_diag_io_can_isotp(router_ctx_t *ctx, ecu_comm_isotp_t instance);
 static void router_handle_diag_io(router_ctx_t *ctx);
 
+#ifndef BOOTLOADER
 static void router_handle_signal_upstream(router_ctx_t *ctx);
+#endif /* BOOTLOADER */
+#ifndef BOOTLOADER
 static void router_handle_signal_downstream(router_ctx_t *ctx);
+#endif /* BOOTLOADER */
 
 static void router_handle_diag_protocol_isotp(router_ctx_t *ctx, ecu_comm_isotp_t instance);
 static void router_handle_diag_protocol_kwp(router_ctx_t *ctx, ecu_comm_kwp_t instance);
@@ -28,11 +34,14 @@ static error_t router_configure_diag_io_can_isotp(router_ctx_t *ctx, ecu_comm_is
 static error_t router_configure_diag_io_doip(router_ctx_t *ctx, ecu_comm_doip_t instance);
 static error_t router_configure_diag_io_kwp(router_ctx_t *ctx, ecu_comm_kwp_t instance);
 static error_t router_configure_diag_io(router_ctx_t *ctx);
+#ifndef BOOTLOADER
 static error_t router_validate_can_signals_routes(const router_config_can_signals_list_item_t *items, uint32_t count, bool upstream);
+#endif /* BOOTLOADER */
 
 static void router_reset_isotp(router_diag_isotp_ctx_t *diag_ctx);
 static void router_reset_can(router_diag_isotp_ctx_t *diag_ctx);
 
+#ifndef BOOTLOADER
 static void router_can_signal_upstream_rx_callback(can_ctx_t *ctx, const can_message_t *message, void *usrdata)
 {
   error_t err = E_OK;
@@ -84,6 +93,7 @@ static void router_can_signal_upstream_rx_callback(can_ctx_t *ctx, const can_mes
 
   } while(0);
 }
+#endif /* BOOTLOADER */
 
 static void router_can_isotp_rx_callback(can_ctx_t *ctx, const can_message_t *message, void *usrdata)
 {
@@ -101,6 +111,9 @@ static void router_can_isotp_rx_callback(can_ctx_t *ctx, const can_message_t *me
     BREAK_IF(diag_ctx->router_ctx->configured == false);
     BREAK_IF(diag_ctx->config->upstream_func_msg_id != message->id &&
         diag_ctx->config->upstream_phy_msg_id != message->id);
+#ifdef BOOTLOADER
+    BREAK_IF(diag_ctx->config->upstream_phy_msg_id != message->id);
+#endif /* BOOTLOADER */
     BREAK_IF(diag_ctx->config->format != message->format);
 
     err = isotp_frame_write_upstream(diag_ctx->isotp_ctx, message);
@@ -229,8 +242,11 @@ static void router_handle_diag_protocol_isotp(router_ctx_t *ctx, ecu_comm_isotp_
     do {
       if(diag_ctx->runtime.isotp_upstream_pending == false) {
         diag_ctx->upstream_data_len = ISOTP_PAYLOAD_LEN_MAX;
-        err = isotp_data_read_upstream(diag_ctx->isotp_ctx, diag_ctx->upstream_data, &diag_ctx->upstream_data_len);
+        uint32_t id;
+        err = isotp_data_read_upstream_ex(diag_ctx->isotp_ctx, diag_ctx->upstream_data,
+            &diag_ctx->upstream_data_len, &id);
         if(err == E_OK) {
+          diag_ctx->upstream_physical = id == diag_ctx->config->upstream_phy_msg_id;
           diag_ctx->runtime.isotp_upstream_pending = true;
         } else if(err != E_AGAIN) {
           router_reset_isotp(diag_ctx);
@@ -244,16 +260,20 @@ static void router_handle_diag_protocol_isotp(router_ctx_t *ctx, ecu_comm_isotp_
         diag_ctx->runtime.isotp_upstream_pending = false;
 
         if(diag_ctx->upstream_data_len > 0) {
+#ifndef BOOTLOADER
           if(diag_ctx->obd2_ctx != NULL &&
               diag_ctx->upstream_data[0] >= OBD2_SID_CURRENT_DATA &&
               diag_ctx->upstream_data[0] <= OBD2_SID_PERMANENT_DIAGNOSTIC_TROUBLE_CODES) {
             diag_ctx->runtime.obd2_upstream_pending = true;
-          } else if(diag_ctx->uds_ctx != NULL) {
+          } else
+#endif /* BOOTLOADER */
+          if(diag_ctx->uds_ctx != NULL) {
             diag_ctx->runtime.uds_upstream_pending = true;
           }
         }
       }
 
+#ifndef BOOTLOADER
       if(diag_ctx->runtime.obd2_upstream_pending && diag_ctx->runtime.uds_upstream_pending) {
         router_reset_isotp(diag_ctx);
       } else if(diag_ctx->runtime.obd2_upstream_pending && diag_ctx->obd2_ctx) {
@@ -264,8 +284,11 @@ static void router_handle_diag_protocol_isotp(router_ctx_t *ctx, ecu_comm_isotp_
           break;
         }
         diag_ctx->runtime.obd2_upstream_pending = false;
-      } else if(diag_ctx->runtime.uds_upstream_pending && diag_ctx->uds_ctx) {
-        err = uds_message_write_upstream(diag_ctx->uds_ctx, diag_ctx->upstream_data, diag_ctx->upstream_data_len);
+      } else
+#endif /* BOOTLOADER */
+      if(diag_ctx->runtime.uds_upstream_pending && diag_ctx->uds_ctx) {
+        err = uds_message_write_upstream_from(diag_ctx->uds_ctx, diag_ctx->upstream_data, diag_ctx->upstream_data_len,
+            ((uint64_t)(uintptr_t)diag_ctx->uds_ctx << 32u) | 1u, diag_ctx->upstream_physical);
         if(err != E_OK) {
           BREAK_IF(err == E_AGAIN);
           router_reset_isotp(diag_ctx);
@@ -276,6 +299,7 @@ static void router_handle_diag_protocol_isotp(router_ctx_t *ctx, ecu_comm_isotp_
     } while(0);
 
     do {
+#ifndef BOOTLOADER
       if(!diag_ctx->runtime.isotp_downstream_pending) {
         if(diag_ctx->obd2_ctx != NULL) {
           diag_ctx->downstream_data_len = ISOTP_PAYLOAD_LEN_MAX;
@@ -288,10 +312,13 @@ static void router_handle_diag_protocol_isotp(router_ctx_t *ctx, ecu_comm_isotp_
           }
         }
       }
+#endif /* BOOTLOADER */
+
       if(!diag_ctx->runtime.isotp_downstream_pending) {
         if(diag_ctx->uds_ctx != NULL) {
           diag_ctx->downstream_data_len = ISOTP_PAYLOAD_LEN_MAX;
-          err = uds_message_read_downstream(diag_ctx->uds_ctx, diag_ctx->downstream_data, &diag_ctx->downstream_data_len);
+          err = uds_message_read_downstream_ex(diag_ctx->uds_ctx, diag_ctx->downstream_data,
+              &diag_ctx->downstream_data_len, &diag_ctx->runtime.downstream_token);
           if(err == E_OK) {
             diag_ctx->runtime.isotp_downstream_pending = true;
           } else if(err != E_AGAIN) {
@@ -304,6 +331,10 @@ static void router_handle_diag_protocol_isotp(router_ctx_t *ctx, ecu_comm_isotp_
       if(diag_ctx->runtime.isotp_downstream_pending) {
         err = isotp_data_write_downstream(diag_ctx->isotp_ctx, diag_ctx->downstream_data, diag_ctx->downstream_data_len);
         if(err == E_OK) {
+          if(diag_ctx->runtime.downstream_token != 0u) {
+            diag_ctx->runtime.session_response_token = diag_ctx->runtime.downstream_token;
+            diag_ctx->runtime.downstream_token = 0u;
+          }
           diag_ctx->runtime.isotp_downstream_pending = false;
         } else if(err != E_AGAIN) {
           router_reset_isotp(diag_ctx);
@@ -311,6 +342,15 @@ static void router_handle_diag_protocol_isotp(router_ctx_t *ctx, ecu_comm_isotp_
         }
       }
     } while(0);
+
+    if(diag_ctx->runtime.session_response_token != 0u && !diag_ctx->runtime.message_downstream_pending &&
+        !diag_ctx->isotp_ctx->data_downstream.ready && diag_ctx->isotp_ctx->state == ISOTP_STATE_IDLE &&
+        diag_ctx->isotp_ctx->frame_fifo_downstream.read == diag_ctx->isotp_ctx->frame_fifo_downstream.write &&
+        HAL_FDCAN_GetTxFifoFreeLevel(diag_ctx->can_ctx->init.handle) == diag_ctx->can_ctx->init.handle->Init.TxFifoQueueElmtsNbr) {
+      uint32_t token = diag_ctx->runtime.session_response_token;
+      diag_ctx->runtime.session_response_token = 0u;
+      uds_session_response_transmitted(token);
+    }
 
   } while(0);
 }
@@ -368,12 +408,15 @@ static error_t router_configure_diag_io_can_isotp(router_ctx_t *ctx, ecu_comm_is
         diag_ctx->uds_ctx = NULL;
       }
 
+#ifndef BOOTLOADER
       if(diag_cfg->obd2_instance < ECU_COMM_OBD2_MAX) {
         err = ecu_comm_get_obd2_ctx(diag_cfg->obd2_instance, &diag_ctx->obd2_ctx);
         BREAK_IF(err != E_OK);
-      } else {
+      }
+ else {
         diag_ctx->obd2_ctx = NULL;
       }
+#endif /* BOOTLOADER */
 
       err = can_register_rx_callback(diag_ctx->can_ctx, diag_cfg->upstream_phy_msg_id,
           diag_cfg->upstream_phy_msg_id, router_can_isotp_rx_callback, diag_ctx);
@@ -430,12 +473,15 @@ static error_t router_configure_diag_io_kwp(router_ctx_t *ctx, ecu_comm_kwp_t in
         diag_ctx->uds_ctx = NULL;
       }
 
+#ifndef BOOTLOADER
       if(diag_cfg->obd2_instance < ECU_COMM_OBD2_MAX) {
         err = ecu_comm_get_obd2_ctx(diag_cfg->obd2_instance, &diag_ctx->obd2_ctx);
         BREAK_IF(err != E_OK);
-      } else {
+      }
+ else {
         diag_ctx->obd2_ctx = NULL;
       }
+#endif /* BOOTLOADER */
 
       //err = kwp_register_rx_callback(diag_ctx->kwp_ctx, router_can_kwp_rx_callback, diag_ctx);
       //BREAK_IF(err != E_OK);
@@ -508,12 +554,15 @@ static void router_reset_isotp(router_diag_isotp_ctx_t *diag_ctx)
   if(diag_ctx->uds_ctx != NULL) {
     (void)uds_reset(diag_ctx->uds_ctx);
   }
+#ifndef BOOTLOADER
   if(diag_ctx->obd2_ctx != NULL) {
     (void)obd2_reset(diag_ctx->obd2_ctx);
   }
+#endif /* BOOTLOADER */
   memset(&diag_ctx->runtime, 0, sizeof(diag_ctx->runtime));
 }
 
+#ifndef BOOTLOADER
 static void router_handle_signal_upstream(router_ctx_t *ctx)
 {
   // TODO: nothing to do here
@@ -637,6 +686,7 @@ static error_t router_validate_can_signals_routes(const router_config_can_signal
 
   return err;
 }
+#endif /* BOOTLOADER */
 
 error_t router_configure_diag(router_ctx_t *ctx)
 {
@@ -652,6 +702,7 @@ error_t router_configure_diag(router_ctx_t *ctx)
   return err;
 }
 
+#ifndef BOOTLOADER
 error_t router_configure_signals(router_ctx_t *ctx)
 {
   error_t err = E_OK;
@@ -732,6 +783,7 @@ error_t router_configure_signals(router_ctx_t *ctx)
 
   return err;
 }
+#endif /* BOOTLOADER */
 
 void router_handle_diag(router_ctx_t *ctx)
 {
@@ -744,6 +796,7 @@ void router_handle_diag(router_ctx_t *ctx)
   } while(0);
 }
 
+#ifndef BOOTLOADER
 void router_handle_signals(router_ctx_t *ctx)
 {
   do {
@@ -754,3 +807,4 @@ void router_handle_signals(router_ctx_t *ctx)
 
   } while(0);
 }
+#endif /* BOOTLOADER */
