@@ -22,6 +22,21 @@
 #include "config_usb.h"
 
 #include "compiler.h"
+#include "bootloader_boot.h"
+
+#ifndef BOOTLOADER
+static error_t middlelayer_comm_session_prepare(uds_session_type_t session)
+{
+  return session == UDS_SESSION_PROGRAMMING ? bootloader_boot_prepare() : E_INVALACT;
+}
+
+static void middlelayer_comm_session_transition(uds_session_type_t session)
+{
+  if(session == UDS_SESSION_PROGRAMMING) {
+    (void)bootloader_boot_reset(BOOTLOADER_REQUEST_PROGRAMMING);
+  }
+}
+#endif /* BOOTLOADER */
 
 void middlelayer_comm_loop_main(void)
 {
@@ -48,6 +63,11 @@ void middlelayer_comm_init(void)
 
   do {
     err = ecu_comm_init();
+    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+#ifndef BOOTLOADER
+    err = uds_session_register_transition(middlelayer_comm_session_prepare, middlelayer_comm_session_transition);
+    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+#endif /* BOOTLOADER */
 
     for(int i = 0; i < ECU_COMM_CAN_MAX; i++) {
       err = ecu_comm_get_comm_ctx(ECU_COMM_TYPE_CAN, i, &comm_ctx);
