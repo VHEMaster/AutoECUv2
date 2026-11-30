@@ -6,6 +6,20 @@
  */
 
 #include "uds_private.h"
+#include "uds.h"
+
+#define UDS_SESSION_P2_TIMEOUT_MS             50u
+#define UDS_SESSION_P2_STAR_TIMEOUT_10MS      500u
+#define UDS_SESSION_S3_TIMEOUT                (5000u * TIME_US_IN_MS)
+
+typedef struct {
+    uds_session_type_t session;
+    time_us_t last_request_time;
+}uds_session_ctx_t;
+
+static uds_session_ctx_t uds_session_ctx = {
+    .session = UDS_SESSION_DEFAULT,
+};
 
 static const bool uds_did_type_item_isfloat[UDS_DID_TYPE_MAX] = {
     [UDS_DID_TYPE_UNDEFINED] = false,
@@ -37,6 +51,25 @@ static void uds_sid_diagnostic_session_control(uds_ctx_t *ctx);
 static void uds_sid_read_dtc_information(uds_ctx_t *ctx);
 static void uds_sid_read_data_by_identifier(uds_ctx_t *ctx);
 static void uds_sid_read_memory_by_address(uds_ctx_t *ctx);
+static void uds_sid_tester_present(uds_ctx_t *ctx);
+
+static void uds_response_negative(uds_ctx_t *ctx, uds_response_code_t code)
+{
+  ctx->downstream_data_len = 0;
+  ctx->downstream_data[ctx->downstream_data_len++] = UDS_RESPONSE_NEGATIVE_CODE;
+  ctx->downstream_data[ctx->downstream_data_len++] = ctx->upstream_data[0];
+  ctx->downstream_data[ctx->downstream_data_len++] = code;
+  ctx->downstream_available = true;
+}
+
+uds_session_type_t uds_session_get(void)
+{
+  if(uds_session_ctx.session == UDS_SESSION_EXTENDED_DIAGNOSTIC &&
+      time_diff(time_now_us(), uds_session_ctx.last_request_time) >= UDS_SESSION_S3_TIMEOUT) {
+    uds_session_ctx.session = UDS_SESSION_DEFAULT;
+  }
+  return uds_session_ctx.session;
+}
 
 void uds_loop_handler(uds_ctx_t *ctx)
 {
@@ -44,6 +77,7 @@ void uds_loop_handler(uds_ctx_t *ctx)
 
   do {
     now = time_now_us();
+    (void)uds_session_get();
 
     if(ctx->reset_trigger) {
       ctx->downstream_available = false;
@@ -55,6 +89,7 @@ void uds_loop_handler(uds_ctx_t *ctx)
 
     if(!ctx->downstream_available) {
       if(ctx->upstream_available) {
+        uds_session_ctx.last_request_time = now;
 
         ctx->downstream_data_len = 0;
         ctx->downstream_data[ctx->downstream_data_len++] = UDS_RESPONSE_POSITIVE_OFFSET + ctx->upstream_data[0];
@@ -71,6 +106,9 @@ void uds_loop_handler(uds_ctx_t *ctx)
             break;
           case UDS_SID_READ_MEMORY_BY_ADDRESS:
             uds_sid_read_memory_by_address(ctx);
+            break;
+          case UDS_SID_TESTER_PRESENT:
+            uds_sid_tester_present(ctx);
             break;
           default:
             ctx->downstream_data_len = 0;
@@ -93,14 +131,58 @@ void uds_loop_handler(uds_ctx_t *ctx)
 
 static void uds_sid_diagnostic_session_control(uds_ctx_t *ctx)
 {
+  uint8_t subfunction;
+
   do {
-    if(ctx->downstream_data_len <= 1) {
-      ctx->downstream_data_len = 0;
-      ctx->downstream_data[ctx->downstream_data_len++] = UDS_RESPONSE_NEGATIVE_CODE;
-      ctx->downstream_data[ctx->downstream_data_len++] = ctx->upstream_data[0];
-      ctx->downstream_data[ctx->downstream_data_len++] = UDS_RESPONSE_SERVICE_NOT_SUPPORTED;
+    if(ctx->upstream_data_len != 2u) {
+      uds_response_negative(ctx, UDS_RESPONSE_INVALID_MESSAGE_LENGTH_OR_FORMAT);
+      break;
     }
-    ctx->downstream_available = true;
+
+    subfunction = ctx->upstream_data[1] & 0x7Fu;
+
+    switch(subfunction) {
+      case UDS_SESSION_DEFAULT:
+      case UDS_SESSION_EXTENDED_DIAGNOSTIC:
+        uds_session_ctx.session = (uds_session_type_t)subfunction;
+        break;
+      default:
+        uds_response_negative(ctx, UDS_RESPONSE_SUBFUNCTION_NOT_SUPPORTED);
+        break;
+    }
+    BREAK_IF(ctx->downstream_available);
+
+    if(ctx->upstream_data[1] & 0x80u) {
+      ctx->downstream_data_len = 0;
+    } else {
+      ctx->downstream_data[ctx->downstream_data_len++] = subfunction;
+      ctx->downstream_data[ctx->downstream_data_len++] = UDS_SESSION_P2_TIMEOUT_MS >> 8u;
+      ctx->downstream_data[ctx->downstream_data_len++] = UDS_SESSION_P2_TIMEOUT_MS & 0xFFu;
+      ctx->downstream_data[ctx->downstream_data_len++] = UDS_SESSION_P2_STAR_TIMEOUT_10MS >> 8u;
+      ctx->downstream_data[ctx->downstream_data_len++] = UDS_SESSION_P2_STAR_TIMEOUT_10MS & 0xFFu;
+      ctx->downstream_available = true;
+    }
+  } while(0);
+}
+
+static void uds_sid_tester_present(uds_ctx_t *ctx)
+{
+  do {
+    if(ctx->upstream_data_len != 2u) {
+      uds_response_negative(ctx, UDS_RESPONSE_INVALID_MESSAGE_LENGTH_OR_FORMAT);
+      break;
+    }
+    if(ctx->upstream_data[1] & 0x7Fu) {
+      uds_response_negative(ctx, UDS_RESPONSE_SUBFUNCTION_NOT_SUPPORTED);
+      break;
+    }
+
+    if(ctx->upstream_data[1] & 0x80u) {
+      ctx->downstream_data_len = 0;
+    } else {
+      ctx->downstream_data[ctx->downstream_data_len++] = 0u;
+      ctx->downstream_available = true;
+    }
   } while(0);
 }
 
@@ -130,8 +212,21 @@ static void uds_sid_read_data_by_identifier(uds_ctx_t *ctx)
   float raw;
 
   do {
+    if(ctx->upstream_data_len != 3u) {
+      uds_response_negative(ctx, UDS_RESPONSE_INVALID_MESSAGE_LENGTH_OR_FORMAT);
+      break;
+    }
+
     memcpy(&did_rev, &ctx->upstream_data[1], sizeof(did_rev));
     did = __REV16(did_rev);
+
+    if(did == UDS_DID_ACTIVE_DIAGNOSTIC_SESSION) {
+      memcpy(&ctx->downstream_data[ctx->downstream_data_len], &did_rev, sizeof(did_rev));
+      ctx->downstream_data_len += sizeof(did_rev);
+      ctx->downstream_data[ctx->downstream_data_len++] = uds_session_get();
+      ctx->downstream_available = true;
+      break;
+    }
 
     for(uint32_t i = 0; i < ctx->data_items_count; i++) {
       if(ctx->data_setup[i].did == did) {

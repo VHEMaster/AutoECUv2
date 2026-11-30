@@ -13,6 +13,7 @@
 error_t uds_init(uds_ctx_t *ctx, const uds_init_ctx_t *init);
 error_t uds_configure(uds_ctx_t *ctx, const uds_config_t *config);
 void uds_loop(uds_ctx_t *ctx);
+uds_session_type_t uds_session_get(void);
 
 error_t uds_reset(uds_ctx_t *ctx);
 
