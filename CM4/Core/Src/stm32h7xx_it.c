@@ -20,7 +20,9 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include "stm32h7xx_it.h"
+#ifndef BOOTLOADER
 #include "middlelayer.h"
+#endif /* BOOTLOADER */
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 /* USER CODE END Includes */
@@ -81,7 +83,9 @@ extern DMA_HandleTypeDef hdma_m2m_stream3;
 void NMI_Handler(void)
 {
   /* USER CODE BEGIN NonMaskableInt_IRQn 0 */
+#ifndef BOOTLOADER
   middlelayer_fault(MIDDLELAYER_FAULT_TYPE_NMI);
+#endif /* BOOTLOADER */
   /* USER CODE END NonMaskableInt_IRQn 0 */
   /* USER CODE BEGIN NonMaskableInt_IRQn 1 */
   while (1)
@@ -96,7 +100,9 @@ void NMI_Handler(void)
 void HardFault_Handler(void)
 {
   /* USER CODE BEGIN HardFault_IRQn 0 */
+#ifndef BOOTLOADER
   middlelayer_fault(MIDDLELAYER_FAULT_TYPE_HARDFAULT);
+#endif /* BOOTLOADER */
   /* USER CODE END HardFault_IRQn 0 */
   while (1)
   {
@@ -111,7 +117,9 @@ void HardFault_Handler(void)
 void MemManage_Handler(void)
 {
   /* USER CODE BEGIN MemoryManagement_IRQn 0 */
+#ifndef BOOTLOADER
   middlelayer_fault(MIDDLELAYER_FAULT_TYPE_MEMMANAGE);
+#endif /* BOOTLOADER */
   /* USER CODE END MemoryManagement_IRQn 0 */
   while (1)
   {
@@ -126,7 +134,9 @@ void MemManage_Handler(void)
 void BusFault_Handler(void)
 {
   /* USER CODE BEGIN BusFault_IRQn 0 */
+#ifndef BOOTLOADER
   middlelayer_fault(MIDDLELAYER_FAULT_TYPE_BUSFAULT);
+#endif /* BOOTLOADER */
   /* USER CODE END BusFault_IRQn 0 */
   while (1)
   {
@@ -141,7 +151,9 @@ void BusFault_Handler(void)
 void UsageFault_Handler(void)
 {
   /* USER CODE BEGIN UsageFault_IRQn 0 */
+#ifndef BOOTLOADER
   middlelayer_fault(MIDDLELAYER_FAULT_TYPE_USAGEFAULT);
+#endif /* BOOTLOADER */
   /* USER CODE END UsageFault_IRQn 0 */
   while (1)
   {
@@ -187,6 +199,7 @@ void SysTick_Handler(void)
 /**
   * @brief This function handles HSEM2 global interrupt.
   */
+#ifndef BOOTLOADER
 void HSEM2_IRQHandler(void)
 {
   /* USER CODE BEGIN HSEM2_IRQn 0 */
@@ -197,10 +210,12 @@ void HSEM2_IRQHandler(void)
 
   /* USER CODE END HSEM2_IRQn 1 */
 }
+#endif /* BOOTLOADER */
 
 /**
   * @brief This function handles CM7 send event interrupt for CM4.
   */
+#ifndef BOOTLOADER
 void CM7_SEV_IRQHandler(void)
 {
   /* USER CODE BEGIN CM7_SEV_IRQn 0 */
@@ -210,10 +225,12 @@ void CM7_SEV_IRQHandler(void)
 
   /* USER CODE END CM7_SEV_IRQn 1 */
 }
+#endif /* BOOTLOADER */
 
 /**
   * @brief This function handles Hold core interrupt.
   */
+#ifndef BOOTLOADER
 void HOLD_CORE_IRQHandler(void)
 {
   /* USER CODE BEGIN HOLD_CORE_IRQn 0 */
@@ -223,10 +240,12 @@ void HOLD_CORE_IRQHandler(void)
 
   /* USER CODE END HOLD_CORE_IRQn 1 */
 }
+#endif /* BOOTLOADER */
 
 /**
   * @brief This function handles EXTI line1 interrupt.
   */
+#ifndef BOOTLOADER
 void EXTI1_IRQHandler(void)
 {
   /* USER CODE BEGIN EXTI1_IRQn 0 */
@@ -237,10 +256,12 @@ void EXTI1_IRQHandler(void)
 
   /* USER CODE END EXTI1_IRQn 1 */
 }
+#endif /* BOOTLOADER */
 
 /**
   * @brief This function handles EXTI line2 interrupt.
   */
+#ifndef BOOTLOADER
 void EXTI2_IRQHandler(void)
 {
   /* USER CODE BEGIN EXTI2_IRQn 0 */
@@ -251,6 +272,7 @@ void EXTI2_IRQHandler(void)
 
   /* USER CODE END EXTI2_IRQn 1 */
 }
+#endif /* BOOTLOADER */
 
 /**
   * @brief This function handles USB On The Go FS End Point 1 Out global interrupt.

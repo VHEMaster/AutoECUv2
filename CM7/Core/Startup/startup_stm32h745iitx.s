@@ -79,6 +79,12 @@ Reset_Handler:
 /* Call the clock system initialization function.*/
   bl  SystemInit
 
+  ldr r0, =g_pfnVectors
+  ldr r1, =0xE000ED08
+  str r0, [r1]
+  dsb
+  isb
+
 /* Copy the data segment initializers from flash to SRAM */
   ldr r0, =_sdata
   ldr r1, =_edata
