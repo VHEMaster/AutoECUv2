@@ -19,6 +19,7 @@ const ecu_core_runtime_value_ctx_t *calcdata_virtual_publish(ecu_core_ctx_t *ctx
 
 void calcdata_virtual_read(ecu_core_ctx_t *ctx);
 void calcdata_virtual_read_calcdata(ecu_core_ctx_t *ctx, bool banks_only);
+void calcdata_virtual_prepare_write(ecu_core_ctx_t *ctx);
 void calcdata_virtual_write(ecu_core_ctx_t *ctx);
 
 #endif /* CORE_CALCDATA_CORE_INC_CALCDATA_VIRTUAL_H_ */

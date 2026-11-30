@@ -84,8 +84,6 @@ void core_calcdata_devices_write(ecu_core_ctx_t *ctx)
         err = ecu_devices_get_device_enabled(type, instance, &enabled);
         if(err == E_OK && enabled) {
           device_ctx->func_write(ctx, instance, device_ctx->userdata);
-        } else if(device_ctx->func_invalidate != NULL) {
-          device_ctx->func_invalidate(ctx, instance, device_ctx->userdata);
         }
       }
     }

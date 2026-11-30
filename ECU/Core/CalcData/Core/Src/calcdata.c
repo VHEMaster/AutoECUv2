@@ -43,6 +43,7 @@ void core_calcdata_loop_slow(ecu_core_ctx_t *ctx)
   calcdata_invalidate(ctx);
 
   calcdata_inputs_read(ctx);
+  calcdata_virtual_prepare_write(ctx);
 
   const ecu_config_calcdata_processing_flags_t *processing = &ctx->calibration->calcdata.processing_flags;
   if(!processing->disable_engine) {

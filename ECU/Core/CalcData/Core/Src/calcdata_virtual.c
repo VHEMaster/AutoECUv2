@@ -96,7 +96,7 @@ static void calcdata_virtual_read_parameters(ecu_core_runtime_value_ctx_t *dest,
 
 static void calcdata_virtual_write_parameters(ecu_core_runtime_value_ctx_t *dest,
     ecu_core_runtime_value_ctx_t *simulated, const ecu_core_runtime_value_ctx_t *diag,
-    const ecu_core_runtime_value_ctx_t *external, ecu_core_runtime_value_ctx_t *internal,
+    const ecu_core_runtime_value_ctx_t *external, const ecu_core_runtime_value_ctx_t *internal,
     ecu_runtime_param_index_t count, ecu_config_calcdata_source_policy_t policy)
 {
   const ecu_core_runtime_value_ctx_t *value;
@@ -116,8 +116,6 @@ static void calcdata_virtual_write_parameters(ecu_core_runtime_value_ctx_t *dest
       dest[p].valid = false;
       simulated[p].valid = false;
     }
-
-    internal[p].valid = false;
   }
 }
 
@@ -253,6 +251,33 @@ void calcdata_virtual_read_calcdata(ecu_core_ctx_t *ctx, bool banks_only)
           ctx->calibration->calcdata.source_policies.instances[ECU_COMMON_ENTITY_CALCDATA][t][i][ECU_COMMON_READ]);
     }
   }
+}
+
+#define CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, TYPEUPPERCASE, typelowercase, INSTUPPERCASE, instlowercase) \
+{ \
+  ecu_core_runtime_global_parameters_ctx_t *internal = \
+      &(ctx)->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL]; \
+  for(ecu_##typelowercase##_##instlowercase##_t i = 0; ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_WRITE_PARAM_MAX > 0 && i < ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_MAX; i++) { \
+    ecu_core_runtime_value_ctx_t *params = internal->typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_WRITE]; \
+    for(ecu_runtime_param_index_t p = 0; p < ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_WRITE_PARAM_MAX; p++) { \
+      params[p].valid = false; \
+    } \
+  } \
+}
+
+void calcdata_virtual_prepare_write(ecu_core_ctx_t *ctx)
+{
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, DEVICE, device, WBO2, wbo2);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, DEVICE, device, STEPPER, stepper);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, MODULE, module, ETC, etc);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, MODULE, module, VVT, vvt);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, MODULE, module, COOLINGFAN, coolingfan);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, MODULE, module, IGNPOWER, ignpower);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, MODULE, module, INDICATION, indication);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, MODULE, module, WGCV, wgcv);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, TIMING, timing, IGNITION, ignition);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, TIMING, timing, INJECTION, injection);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, TIMING, timing, KNOCKWINDOW, knockwindow);
 }
 
 void calcdata_virtual_write(ecu_core_ctx_t *ctx)

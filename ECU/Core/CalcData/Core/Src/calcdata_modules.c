@@ -124,8 +124,6 @@ void core_calcdata_modules_write(ecu_core_ctx_t *ctx)
         err = ecu_modules_get_module_enabled(type, instance, &enabled);
         if(err == E_OK && enabled) {
           module_ctx->func_write(ctx, instance, module_ctx->userdata);
-        } else if(module_ctx->func_invalidate != NULL) {
-          module_ctx->func_invalidate(ctx, instance, module_ctx->userdata);
         }
       }
     }
