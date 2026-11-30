@@ -22,7 +22,9 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#ifndef BOOTLOADER
 #include "middlelayer.h"
+#endif /* BOOTLOADER */
 #include "multicore_boot.h"
 /* USER CODE END Includes */
 
@@ -54,8 +56,10 @@ DMA_HandleTypeDef hdma_usart1_tx;
 DMA_HandleTypeDef hdma_usart3_rx;
 DMA_HandleTypeDef hdma_usart3_tx;
 
+#ifndef BOOTLOADER
 EXTI_HandleTypeDef hexti1;
 EXTI_HandleTypeDef hexti2;
+#endif /* BOOTLOADER */
 
 DMA_HandleTypeDef hdma_m2m_stream2;
 DMA_HandleTypeDef hdma_m2m_stream3;
@@ -84,6 +88,7 @@ static void MX_USART3_UART_Init(void);
   * @brief  The application entry point.
   * @retval int
   */
+#ifndef BOOTLOADER
 int main(void)
 {
   /* USER CODE BEGIN 1 */
@@ -130,6 +135,15 @@ int main(void)
   }
   /* USER CODE END 3 */
 }
+#else
+void bootloader_comm_hw_init(void)
+{
+  MX_DMA_Init();
+  MX_FDCAN1_Init();
+  MX_USART1_UART_Init();
+  MX_USART3_UART_Init();
+}
+#endif /* BOOTLOADER */
 
 /**
   * @brief FDCAN1 Initialization Function
@@ -200,7 +214,11 @@ static void MX_USART1_UART_Init(void)
 
   /* USER CODE END USART1_Init 1 */
   huart1.Instance = USART1;
+  #ifdef BOOTLOADER
+  huart1.Init.BaudRate = 115200;
+#else
   huart1.Init.BaudRate = 960000;
+#endif /* BOOTLOADER */
   huart1.Init.WordLength = UART_WORDLENGTH_8B;
   huart1.Init.StopBits = UART_STOPBITS_1;
   huart1.Init.Parity = UART_PARITY_NONE;
@@ -385,6 +403,7 @@ static void MX_DMA_Init(void)
   * @brief  This function is executed in case of error occurrence.
   * @retval None
   */
+#ifndef BOOTLOADER
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
@@ -395,6 +414,7 @@ void Error_Handler(void)
   }
   /* USER CODE END Error_Handler_Debug */
 }
+#endif /* BOOTLOADER */
 
 #ifdef  USE_FULL_ASSERT
 /**
@@ -404,6 +424,7 @@ void Error_Handler(void)
   * @param  line: assert_param error line source number
   * @retval None
   */
+#ifndef BOOTLOADER
 void assert_failed(uint8_t *file, uint32_t line)
 {
   /* USER CODE BEGIN 6 */
@@ -411,4 +432,5 @@ void assert_failed(uint8_t *file, uint32_t line)
      ex: printf("Wrong parameters value: file %s on line %d\r\n", file, line) */
   /* USER CODE END 6 */
 }
+#endif /* BOOTLOADER */
 #endif /* USE_FULL_ASSERT */

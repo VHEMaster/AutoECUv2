@@ -21,7 +21,11 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#ifndef BOOTLOADER
 #include "middlelayer.h"
+#else
+#include "time.h"
+#endif /* BOOTLOADER */
 #include "multicore_boot.h"
 /* USER CODE END Includes */
 
@@ -197,6 +201,7 @@ static void MPU_Config(void)
   * @brief  The application entry point.
   * @retval int
   */
+#ifndef BOOTLOADER
 int main(void)
 {
   /* USER CODE BEGIN 1 */
@@ -280,6 +285,37 @@ int main(void)
   }
   /* USER CODE END 3 */
 }
+#else
+void bootloader_hw_init(void)
+{
+  HAL_Init();
+  MX_GPIO_Init();
+  SystemClock_Config();
+  PeriphCommonClock_Config();
+
+  __HAL_RCC_MDMA_CLK_ENABLE();
+  HAL_NVIC_SetPriority(MDMA_IRQn, NVIC_PRIO_MDMA, 0);
+  HAL_NVIC_EnableIRQ(MDMA_IRQn);
+  MX_QUADSPI_Init();
+
+  __HAL_RCC_TIM2_CLK_ENABLE();
+  TIM2->PSC = 2u;
+  TIM2->ARR = UINT32_MAX;
+  TIM2->EGR = TIM_EGR_UG;
+  TIM2->SR = 0u;
+  TIM2->CR1 = TIM_CR1_CEN;
+
+  __HAL_RCC_TIM5_CLK_ENABLE();
+  TIM5->PSC = 239u;
+  TIM5->ARR = UINT32_MAX;
+  TIM5->EGR = TIM_EGR_UG;
+  TIM5->SR = 0u;
+  TIM5->CR1 = TIM_CR1_CEN;
+
+  time_init_tickbase(&TIM2->CNT);
+  time_init_timebase(&TIM5->CNT);
+}
+#endif /* BOOTLOADER */
 
 /**
   * @brief System Clock Configuration
@@ -2142,13 +2178,19 @@ static void MX_GPIO_Init(void)
 
   /* EXTI interrupt init*/
   HAL_NVIC_SetPriority(EXTI4_IRQn, NVIC_PRIO_EXTI_4, 0);
+#ifndef BOOTLOADER
   HAL_NVIC_EnableIRQ(EXTI4_IRQn);
+#endif /* BOOTLOADER */
 
   HAL_NVIC_SetPriority(EXTI9_5_IRQn, NVIC_PRIO_EXTI_5_9, 0);
+#ifndef BOOTLOADER
   HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
+#endif /* BOOTLOADER */
 
   HAL_NVIC_SetPriority(EXTI15_10_IRQn, NVIC_PRIO_EXTI_10_15, 0);
+#ifndef BOOTLOADER
   HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
+#endif /* BOOTLOADER */
 
 /* USER CODE BEGIN MX_GPIO_Init_2 */
 
