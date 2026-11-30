@@ -13,6 +13,7 @@ The project emphasizes explicit hardware integration, configurable engine behavi
 - Crankshaft and camshaft synchronization with angle-based ignition, injection, and ADC acquisition scheduling.
 - Layered integration of automotive interface ICs, physical sensors, engine calculations, and control modules.
 - Configurable engine calculations with lookup tables, source selection, fallback values, and per-bank/per-cylinder corrections.
+- Unified runtime parameter registry for measured and calculated values, with validity-aware source selection, simulation, external overrides, and communication access.
 - Electronic throttle, boost-control valve, idle-control, fuel-pump, and cooling-fan logic.
 - Classic CAN and CAN FD frames up to 64 bytes, configurable signal packing/decoding, and routing in both directions.
 - ISO-TP TX/RX over Classic CAN and CAN FD, plus a subset of OBD-II and UDS diagnostics.
@@ -20,6 +21,7 @@ The project emphasizes explicit hardware integration, configurable engine behavi
 - USB Full Speed with standalone WinUSB, standalone CDC virtual COM port (VCP), or composite WinUSB + CDC operation.
 - IPv4 PPPoS over RS-422, WinUSB, or VCP, with transport arbitration, link recovery, and DoIP over TCP/UDP.
 - TunerStudio transport scaffolding over TCP/IP, RS-422, and VCP; the application protocol remains an echo-test stub.
+- Dual-core IPC with MDMA-backed runtime parameter mirroring, FIFO-based external parameter updates, and independently configurable channel capacities.
 - Single-core and dual-core CubeIDE launch configurations and Windows command-line flashing scripts.
 - Versioned configuration structures, redundant external QSPI flash storage with CRC checks, and default-configuration recovery.
 - Absolute-timestamp output pulse queues, chronological insertion, and configurable late-pulse policies.
@@ -34,20 +36,21 @@ The project emphasizes explicit hardware integration, configurable engine behavi
 | Injection | Phased and semi-sequential scheduling, phase-aware handover to sequential operation, configurable groups, injector lag compensation, and fuel-pressure/per-cylinder corrections. |
 | Output pulse scheduling | Absolute timestamps, chronological queue insertion, per-output reset, and keep-end / keep-width late policies. |
 | Engine calculations | Configurable MAP/TPS/MAF-based charge calculations, temperature compensation, AFR targets, ignition and injection calculations, and idle-control logic. |
+| Runtime parameters | Common registry for devices, sensors, modules, timings, and CalcData; separate source values and resolved FINAL values. Calculated global and bank parameters can be simulated or overridden and exposed to communication services. |
 | Sensors | CKP, CMP, pedal and throttle position, manifold pressure, airflow, intake/coolant/exhaust temperature, vehicle speed, and oil pressure/temperature components. |
 | Actuator modules | Electronic throttle, boost-control valve, fuel pump, cooling fan, ignition power, and indication. Integration and validation are ongoing. |
 | Cylinder balance | Per-cylinder metrics derived from crankshaft timing around combustion events. |
 | Knock acquisition | Crank-angle-triggered ADC sampling windows and DMA buffering. DSP-based knock detection and automatic knock correction are development work. |
 | CAN / CAN FD | Configurable arbitration/data bitrates and bit-rate switching; Classic CAN frames up to 8 bytes and CAN FD frames up to 64 bytes. |
-| CAN signals | Configurable scaling and packing/decoding, Intel/Motorola layouts, signed/unsigned values, counters, and CRC support. Router integration includes incoming and outgoing signals with frame-format selection. |
+| CAN signals | Configurable scaling and packing/decoding, Intel/Motorola layouts, signed/unsigned values, counters, and CRC support. Incoming signals update EXTERNAL parameters through IPC; outgoing signals read FINAL values. |
 | Serial IP | lwIP 2.2.1 in bare-metal mode on CM4, with a PPPoS server over RS-422, WinUSB, or USB CDC VCP; optional Windows Direct Cable handshake and LCP echo monitoring. |
 | USB | Full Speed device with runtime-selectable WinUSB, CDC VCP, and composite modes; registered class and bus callbacks, buffered I/O, and session tracking. |
 | DoIP | TCP diagnostic connections, UDP discovery and vehicle announcements, routing activation, alive checks, and Router integration with selected OBD-II / UDS services. Interoperability validation is ongoing. |
 | TunerStudio | TCP, RS-422, and VCP transport integration and byte echo; TunerStudio command framing and tuning services are not implemented yet. |
-| Diagnostics | ISO-TP TX/RX for Classic CAN and CAN FD, extended Single Frame and First Frame length encoding, and selected OBD-II live-data/vehicle-information and UDS read-data services. The current ISO-TP payload buffer is limited to 1024 bytes. |
+| Diagnostics | ISO-TP TX/RX for Classic CAN and CAN FD, extended Single Frame and First Frame length encoding, and selected OBD-II live-data/vehicle-information and UDS read-data services. OBD-II can expose calculated parameters through common parameter linkage. The current ISO-TP payload buffer is limited to 1024 bytes. |
 | Configuration storage | Versioned sections, two flash copies, CRC validation, asynchronous load/save/default operations, and fallback to defaults when stored data cannot be used. |
 | VVT / KWP | Configuration and API groundwork; complete operational behavior is still pending. |
-| Dual-core execution | CM7 runs engine control and configuration storage. CM4 owns the communication runtime. Both cores exchange requests and parameter data through shared D2 SRAM. |
+| Dual-core execution | CM7 runs engine control and configuration storage. CM4 owns the communication runtime. Both cores exchange requests and parameter data through shared D2 SRAM, using separate paths for parameter publication and external updates. |
 
 ## Hardware platform
 
@@ -76,18 +79,46 @@ The ECU application is organized into layers with distinct responsibilities:
 | Drivers | GPIO, SPI, CAN, RS-422, USB, flash, CRC, timekeeping, input capture, queued output pulses, and ADC acquisition. | [Drivers](ECU/Drivers) |
 | Devices | Device-specific protocols, register configuration, and state machines for external ICs. | [Devices](ECU/Devices) |
 | Sensors | Physical measurements, conversion, validity handling, and CKP/CMP decoding. | [Sensors](ECU/Sensors) |
-| Core / CalcData | Engine state, selected data sources, lookup tables, and calculated control targets. | [Core](ECU/Core) |
+| Core / CalcData | Engine state, virtualized parameter sources, lookup tables, and calculated control targets. | [Core](ECU/Core) |
 | Timings | Crank-angle event scheduling for ignition, injection, cylinder balance, and knock-sampling windows. | [Timings](ECU/Timings) |
 | Modules | Control behavior for throttle, boost, idle-related actuators, and auxiliary outputs. | [Modules](ECU/Modules) |
 | Communication | CAN signals, frame routing, diagnostic transport and services, DoIP, lwIP PPPoS, and TunerStudio transport integration. | [Communication](ECU/Communication) |
 | MiddleLayer | Initialization, component wiring, callbacks, and execution-loop integration. | [MiddleLayer](ECU/MiddleLayer) |
-| Config | Hardware mappings, device settings, sensor definitions, engine parameters, and calibration data. | [Config](ECU/Config) |
+| Config | Hardware mappings, device settings, sensor definitions, engine parameters, calibration data, and inter-core configuration. | [Config](ECU/Config) |
 
-Sensor and device data feed the engine calculations. Calculated targets are consumed by actuator modules and timing components, while CKP/CMP events provide the synchronization needed for angle-dependent work. The communication layer exposes selected internal parameters and handles diagnostic requests.
+Sensor and device data feed the engine calculations. Calculated targets are consumed by actuator modules and timing components, while CKP/CMP events provide the synchronization needed for angle-dependent work. The communication layer exposes selected measured and calculated parameters, accepts configured external parameter updates, and handles diagnostic requests.
 
 Execution combines a foreground loop, periodic fast/slow/communication processing, and peripheral callbacks. Timer-backed scheduling handles output events using absolute deadlines. DMA supports acquisition, while MDMA is used for memory copies and transfers into the hardware CRC unit. CRC processing uses aligned word transfers with byte handling for unaligned prefixes and trailing data. The firmware also includes ITCM placement for selected routines, cache-management helpers, and execution-time measurement utilities.
 
 The central integration point is [MiddleLayer](ECU/MiddleLayer). For a new contributor, following its initialization and loop calls is a useful way to understand how the layers interact.
+
+### Runtime parameter virtualization and CalcData
+
+[Common parameter configuration](ECU/Config/Common) provides a unified registry for device, sensor, module, timing, and calculated engine parameters. A parameter ID identifies the entity, type, instance, read/write direction, and parameter index. Runtime values carry a floating-point value and a validity flag.
+
+The CalcData source resolver selects the first valid override in priority order, otherwise retaining the INTERNAL result and its validity:
+
+| Source | Role |
+| --- | --- |
+| `SIMULATED` | Highest-priority simulation override. |
+| `DIAG` | Diagnostic override source. The source infrastructure does not imply that every diagnostic write service is implemented. |
+| `EXTERNAL` | Values received from configured external sources, including incoming CAN Signals. |
+| `INTERNAL` | Measured or calculated value produced by the ECU. |
+| `FINAL` | Resolved value used by consumers and exposed through common parameter lookup. |
+
+CalcData publishes calculated values when they are produced, allowing later calculation stages to consume the resolved value rather than waiting for the next cycle. INTERNAL remains separately available from FINAL. Configured lookup-table output variants are retained when there is no override; an active override supplies the common resolved value to variant consumers.
+
+| CalcData scope | Current parameters |
+| --- | --- |
+| Global | Total calculated mass airflow, run-up and idle flags, cumulative running time, and current running time. |
+| Bank | Calculated manifold air temperature, cylinder cycle charge, mass airflow, idle target RPM deviation, injection mass, and lookup-table outputs such as VE, AFR, ignition, and idle-control targets. |
+| Cylinder | Entity type reserved in the common registry; no CalcData-specific cylinder parameters are currently registered. Existing timing and cylinder-balance data remain separate. |
+
+Mass airflow is represented internally in kg/h, manifold temperature in degrees Celsius, and cycle charge and calculated injection mass in mg per cylinder cycle. Global airflow is the sum of active-bank airflow values; its validity depends on the bank results. A global MAF override does not redistribute airflow to individual banks. The calculated injection mass is distinct from the timing-layer injection command, which has its own virtual parameter path.
+
+[Simulation](ECU/Core/CalcData/Core/Src/calcdata_simulation.c) supports individual global and bank parameter overrides through value/enabled entries, in addition to sensor simulation. Disabling a simulated parameter or the global simulation switch clears its simulated validity. Higher-level overrides can affect dependent calculations, such as simulated run-up state affecting engine running-time accumulation. The diagnostic source is available as part of the architecture; a complete external calibration or diagnostic override UI is not implemented.
+
+See [common parameter IDs](ECU/Config/Common/Inc/config_common_types.h), [source resolution](ECU/Core/CalcData/Core/Src/calcdata_virtual.c), [calculation processing](ECU/Core/CalcData/Core/Src/calcdata_proc.c), and [calculated inputs](ECU/Core/CalcData/Inputs/Src/calcdata_inputs_calc.c).
 
 ### Dual-core execution and IPC
 
@@ -96,9 +127,29 @@ The central integration point is [MiddleLayer](ECU/MiddleLayer). For a new contr
 | CM7 | Engine calculations, sensors, actuators, angle-based scheduling, calibration, and persistent QSPI configuration. |
 | CM4 | FDCAN, RS-422 UART, USB Device, ISO-TP, Router, Signals, OBD-II / UDS, DoIP, lwIP / PPPoS, and TunerStudio transport processing. |
 
-The two projects build from the same ECU source tree and select core-specific code through `CORE_CM7` and `CORE_CM4`. [IPC](Multicore/Ipc) provides shared-memory, FIFO, buffered transfer, and nonblocking RPC primitives. CM7 uses RPC to configure communication components on CM4, submit selected CAN and ISO-TP operations, and request resets. RS-422, USB, LwIPDrv, DoIP, and TunerStudio are integrated with inter-core communication configuration and reset handlers. RPC responses can carry both an operation result and data. [Global configuration IPC](ECU/Config/Global/Src/config_global_ipc.c) provides metadata and offset-based reads/writes of configuration data across cores; these RAM operations are distinct from persistent flash save operations.
+The two projects build from the same ECU source tree and select core-specific code through `CORE_CM7` and `CORE_CM4`. [IPC](Multicore/Ipc) provides shared-memory, FIFO, buffered transfer, direct transfer, and nonblocking RPC primitives. CM7 uses RPC to configure communication components on CM4, submit selected CAN and ISO-TP operations, and request resets. RS-422, USB, LwIPDrv, DoIP, and TunerStudio are integrated with inter-core communication configuration and reset handlers. RPC responses can carry both an operation result and data. [Global configuration IPC](ECU/Config/Global/Src/config_global_ipc.c) provides metadata and offset-based reads/writes of configuration data across cores; these RAM operations are distinct from persistent flash save operations.
 
-CM7 publishes the parameter layout and value pools in shared D2 SRAM. Startup waits for the initial MDMA copy to complete, with a CPU copy as fallback on error. Periodic MDMA copies refresh the value pools. OBD-II and outgoing Signals can read the resulting CM4-visible values. Periodic publication can overlap CM4 reads, so readers may observe mixed updates. Signals upstream still needs a write-back path to CM7 for engine parameters.
+CM7 owns all five runtime parameter sources and publishes their layout and value pools in shared D2 SRAM. Startup waits for the initial MDMA copy to complete, with a CPU copy as fallback on error. Periodic MDMA copies refresh all five source pools, including EXTERNAL and FINAL. OBD-II and outgoing Signals use FINAL values from the CM4-visible mirror. Periodic publication can overlap CM4 reads, so readers may observe mixed updates; the mirror is not an atomic snapshot.
+
+Incoming Signals use a separate write-back path. CM4 sends an `ecu_config_parameter_id_t` and an `ecu_core_runtime_value_ctx_t` (value and validity) through IPC FIFO instance 1 in the CM4-to-CM7 direction. `ecu_config_common_external_read()` drains the entries present at the start of processing before the slow CalcData cycle, updating the CM7-owned EXTERNAL source. The same setter writes directly to local EXTERNAL values on CM7. Invalidations are sent explicitly rather than encoded as floating-point sentinels. This separates incoming writes from the MDMA mirror, so publication cannot overwrite queued updates.
+
+FIFO writes are nonblocking. A normal incoming update can be dropped if the FIFO is full; later frames may refresh it. Signals timeout invalidation is retried, and reset/reconfiguration checks invalidation results before discarding bindings. Sustained load, overflow recovery, and timing impact still require regression and bench validation.
+
+#### IPC memory configuration
+
+Shared layout types and capacities are centralized in [IPC configuration headers](ECU/Config/Ipc/Inc). FIFO, Buffer, and RPC sizes are independently configurable for each instance and direction, while both endpoints use the same layout type for their channel.
+
+| Component | CM7 → CM4 | CM4 → CM7 |
+| --- | --- | --- |
+| [FIFO](ECU/Config/Ipc/Inc/config_ipc_fifo.h), instance 1 | 128 words; unused | 128 external parameter entries; EXTERNAL updates |
+| FIFO, instance 2 | 128 words; unused | 128 words; unused |
+| [Buffer](ECU/Config/Ipc/Inc/config_ipc_buffer.h), instances 1 and 2 | 16 KiB and 64 descriptors each; unused | 16 KiB and 64 descriptors each; unused |
+| [RPC](ECU/Config/Ipc/Inc/config_ipc_rpc.h), instance 1 | 8 KiB; communication control/data | 8 KiB; global configuration access |
+| [Transfer](ECU/Config/Ipc/Inc/config_ipc_transfer.h), instances 1 and 2 | Shared headers; caller-provided data memory | Shared headers; caller-provided data memory |
+
+FIFO counts are allocated slots, with one slot reserved by the ring-buffer implementation. The EXTERNAL FIFO therefore has 127 usable entries; each entry occupies 12 bytes on the target ABI.
+
+[Shared Memory](ECU/Config/Ipc/Inc/config_ipc_sharedmemory.h) is common to both cores: instance 1 allocates 48 KiB for the runtime parameter mirror, and instance 2 allocates 1 KiB and is currently unused. Compile-time and initialization checks cover the common parameter mirror capacity and source layout. Both cores must be built from matching IPC definitions and flashed together; changes to channel sizes should be checked against both linker maps and the shared D2 SRAM budget.
 
 ### Output scheduling
 
@@ -117,7 +168,7 @@ The CAN path separates frame I/O, signal encoding, routing, ISO-TP transport, an
 | Component | Current behavior |
 | --- | --- |
 | [CAN driver](ECU/Drivers/Can) | Classic CAN / CAN FD frame formats, standard/extended identifiers, DLC conversion and validation, configurable nominal/data bitrates, and bit-rate switching. |
-| [Signals](ECU/Communication/Signals) | Configurable incoming/outgoing signal definitions, scaling, bit layout, counters, CRC, and frame payloads up to 64 bytes for CAN FD. |
+| [Signals](ECU/Communication/Signals) | Configurable incoming/outgoing signal definitions, scaling, bit layout, counters, CRC, and frame payloads up to 64 bytes for CAN FD. Incoming common parameter updates and timeout invalidations use EXTERNAL; outgoing signals use FINAL. |
 | [Router](ECU/Communication/Router) | Incoming signal callbacks, outgoing signal dispatch, diagnostic message routing, and matching by configured frame format. |
 | [ISO-TP](ECU/Communication/ISOTP) | Single Frame and segmented TX/RX, flow control, block size, separation time, sequence checking, timeouts, and error counters. |
 | [OBD-II](ECU/Communication/OBD2) / [UDS](ECU/Communication/UDS) | Selected diagnostic services above the transport layer; service coverage remains partial. |
@@ -127,6 +178,8 @@ Classic CAN uses payload lengths up to 8 bytes. CAN FD additionally supports 12,
 ISO-TP implements the CAN FD extended Single Frame length field and the extended First Frame length field on both TX and RX paths. **Extended First Frame encoding does not currently mean arbitrary-size transfers:** `ISOTP_PAYLOAD_LEN_MAX` is still **1024 bytes**. Oversized incoming transfers follow the receive-overflow path.
 
 The current default CAN configuration enables CAN FD support with a **500 kbit/s nominal bitrate** and **1 Mbit/s data bitrate**. ISO-TP defaults still select **Classic CAN**. These are separate settings; enabling CAN FD at the controller does not switch every diagnostic connection to CAN FD. See [CAN configuration](ECU/Config/Communication/Src/config_can.c), [ISO-TP configuration](ECU/Config/Communication/Src/config_isotp.c), and [routing configuration](ECU/Config/Communication/Src/config_router.c).
+
+OBD-II Mode 01 common linkage can read both measured and calculated FINAL parameters. By default, PID `0x0F` reports the calculated manifold air temperature for bank 1, and PID `0x10` reports total calculated mass airflow. MAF uses the Mode 01 gain `0.01f * 3.6f` to encode the internal kg/h value in units of 0.01 g/s, including when linked to a physical MAF source. Invalid common-linked values are omitted for PIDs without a validity prefix; prefixed PIDs mark unavailable fields and encode their data as zero. See [OBD-II configuration](ECU/Config/Communication/Src/config_obd2.c) and [Mode 01 setup](ECU/Communication/OBD2/Src/obd2.c).
 
 KWP integration remains groundwork.
 
@@ -263,6 +316,8 @@ Configuration is split by responsibility rather than kept in a single monolithic
 | [Modules](ECU/Config/Modules) | Actuator and control-module settings. |
 | [Calibration](ECU/Config/Calibration) | Engine calibration values and lookup tables. |
 | [Communication](ECU/Config/Communication) | Signal definitions and communication configuration. |
+| [Common](ECU/Config/Common) | Runtime parameter registry, parameter IDs, source storage, and inter-core parameter access. |
+| [Ipc](ECU/Config/Ipc) | Shared channel layouts, per-instance/direction capacities, and IPC component initialization. |
 | [Global](ECU/Config/Global), [Versioned](ECU/Config/Versioned), and [Flash](ECU/Config/Flash) | Configuration structures, stored-data layout, and persistence integration. |
 
 The persistence layer stores configuration sections in two flash copies and checks section metadata and payload CRCs when loading. Its state machines cover loading, saving, restoring defaults, asynchronous transfers, and error/timeout handling. A failed load can fall back to the section's default configuration.
@@ -299,7 +354,8 @@ Areas for further work include:
 - Larger ISO-TP payload buffers and API/storage changes if transfers beyond the current 1024-byte limit are needed.
 - Development of KWP support beyond the current API groundwork.
 - Measured optimization of periodic routines and clearer execution-time budgets.
-- Coherent publication of runtime parameters to CM4 and a write-back path for Signals upstream.
+- Regression and on-target validation of CalcData source priority, simulation, output variants, and external parameter invalidation.
+- Coherent publication of runtime parameters to CM4, EXTERNAL FIFO saturation/recovery testing, and IPC layout verification across asymmetric channel configurations.
 
 These are development directions, not a release schedule. Current implementation details and open work are reflected in the source and issue tracker.
 
@@ -310,4 +366,3 @@ Project-owned AutoECUv2 material is licensed under the **GNU General Public Lice
 Bundled and adapted third-party components retain their respective license terms. See [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for the component inventory and outstanding licensing checks. The proposed migration is subject to confirmation of relicensing rights and applicable ST package terms.
 
 Maintained by [VHEMaster](https://github.com/VHEMaster).
-
