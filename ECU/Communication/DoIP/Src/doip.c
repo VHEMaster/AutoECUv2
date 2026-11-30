@@ -8,7 +8,9 @@
 #include "doip.h"
 #include "doip_private.h"
 #include "doip_fsm.h"
+#ifndef BOOTLOADER
 #include "config_global_ipc.h"
+#endif /* BOOTLOADER */
 
 error_t doip_init(doip_ctx_t *ctx, const doip_init_ctx_t *init)
 {
@@ -60,9 +62,14 @@ error_t doip_configure(doip_ctx_t *ctx, const doip_config_t *config)
 
     ctx->configured = false;
 
+#ifdef BOOTLOADER
+    memset(&ctx->id, 0u, sizeof(ctx->id));
+    memcpy(ctx->id.vin, "00000000000000000", ECU_CONFIG_ID_VIN_LENGTH);
+#else
     err = ecu_config_global_read(ECU_CONFIG_TYPE_CALIBRATION, ECU_CONFIG_CALIB_TYPE_ID, 0u, 0u, &ctx->id, sizeof(ctx->id));
     BREAK_IF_ACTION(err == E_BUSY, err = E_AGAIN);
     BREAK_IF(err != E_OK);
+#endif /* BOOTLOADER */
 
     for(uint32_t i = 0; i < DOIP_CONNECTIONS_COUNT; i++) {
       doip_connection_clear(&ctx->connections[i]);
@@ -378,6 +385,12 @@ error_t doip_message_complete(doip_ctx_t *ctx, const doip_message_t *message)
 
 error_t doip_data_write_downstream(doip_ctx_t *ctx, const doip_message_t *message, const uint8_t *payload, uint16_t length)
 {
+  return doip_data_write_downstream_ex(ctx, message, payload, length, 0u);
+}
+
+error_t doip_data_write_downstream_ex(doip_ctx_t *ctx, const doip_message_t *message,
+    const uint8_t *payload, uint16_t length, uint32_t token)
+{
   error_t err = E_OK;
   doip_connection_t *conn;
   doip_frame_fifo_t *fifo;
@@ -404,6 +417,9 @@ error_t doip_data_write_downstream(doip_ctx_t *ctx, const doip_message_t *messag
       memcpy(&frame->payload[12], payload, length);
       frame->length = length + 12u;
       fifo->write++;
+      if(token != 0u) {
+        conn->session_response_token = token;
+      }
       if(!(length == 3u && payload[0] == 0x7Fu && payload[2] == 0x78u)) {
         conn->upstream_pending = false;
       }

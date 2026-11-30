@@ -17,7 +17,11 @@
 #define DOIP_HEADER_LEN            8u
 #define DOIP_ADDRESS_LEN           4u
 #define DOIP_FRAME_LEN_MAX         (DOIP_HEADER_LEN + DOIP_ADDRESS_LEN + DOIP_PAYLOAD_LEN_MAX)
+#ifdef BOOTLOADER
+#define DOIP_CONNECTIONS_MAX       2u
+#else
 #define DOIP_CONNECTIONS_MAX       8u
+#endif /* BOOTLOADER */
 #define DOIP_CONNECTIONS_COUNT     (DOIP_CONNECTIONS_MAX + 1u)
 #define DOIP_FRAME_FIFO_LEN        4u
 #define DOIP_CONNECTION_NONE       255u
@@ -103,6 +107,7 @@ typedef struct {
     doip_message_t upstream_message;
     bool upstream_ready;
     bool upstream_pending;
+    uint32_t session_response_token;
 }doip_connection_t;
 
 typedef struct doip_ctx_tag {
