@@ -11,13 +11,13 @@
 #include "config_comm.h"
 #include "versioned_isotp.h"
 #include "isotp_types.h"
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 #include "isotp.h"
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 error_t ecu_comm_isotp_init(ecu_comm_isotp_t instance, isotp_ctx_t *ctx);
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 error_t ecu_comm_isotp_get_default_config(ecu_comm_isotp_t instance, isotp_config_t *config);
 error_t ecu_comm_isotp_configure(ecu_comm_isotp_t instance, const isotp_config_t *config);
 error_t ecu_comm_isotp_reset(ecu_comm_isotp_t instance);
