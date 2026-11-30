@@ -110,23 +110,37 @@ static void calcdata_virtual_write_devices(ecu_core_ctx_t *ctx);
 static void calcdata_virtual_write_modules(ecu_core_ctx_t *ctx);
 static void calcdata_virtual_write_timings(ecu_core_ctx_t *ctx);
 
+STATIC_INLINE uintptr_t calcdata_virtual_get_instance_offset(ecu_calcdata_type_t type, uint32_t instance)
+{
+  return offsetof(ecu_core_runtime_global_parameters_ctx_t, calcdata) +
+      (type * ECU_ENTITY_INSTANCE_MAX + instance) * sizeof(ecu_core_runtime_global_instance_parameters_ctx_t);
+}
+
+STATIC_INLINE ecu_core_runtime_value_ctx_t *calcdata_virtual_get_parameter(
+    const ecu_core_runtime_global_parameters_ctx_t *parameters, uintptr_t offset, ecu_runtime_param_index_t param)
+{
+  const ecu_core_runtime_global_instance_parameters_ctx_t *instance =
+      (const ecu_core_runtime_global_instance_parameters_ctx_t *)((const uint8_t *)parameters + offset);
+
+  return &instance->params[ECU_COMMON_READ][param];
+}
+
 STATIC_INLINE const ecu_core_runtime_value_ctx_t *calcdata_virtual_get_override(const ecu_core_runtime_global_ctx_t *global,
-    ecu_calcdata_type_t type, uint32_t instance, ecu_runtime_param_index_t param,
-    const ecu_core_runtime_value_ctx_t *fallback)
+    uintptr_t offset, ecu_runtime_param_index_t param, const ecu_core_runtime_value_ctx_t *fallback)
 {
   const ecu_core_runtime_value_ctx_t *value;
 
-  value = &global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_SIMULATED].calcdata[type][instance].params[ECU_COMMON_READ][param];
+  value = calcdata_virtual_get_parameter(&global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_SIMULATED], offset, param);
   if(value->valid) {
     return value;
   }
 
-  value = &global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_DIAG].calcdata[type][instance].params[ECU_COMMON_READ][param];
+  value = calcdata_virtual_get_parameter(&global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_DIAG], offset, param);
   if(value->valid) {
     return value;
   }
 
-  value = &global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_EXTERNAL].calcdata[type][instance].params[ECU_COMMON_READ][param];
+  value = calcdata_virtual_get_parameter(&global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_EXTERNAL], offset, param);
   if(value->valid) {
     return value;
   }
@@ -137,7 +151,9 @@ STATIC_INLINE const ecu_core_runtime_value_ctx_t *calcdata_virtual_get_override(
 bool calcdata_virtual_is_overridden(const ecu_core_ctx_t *ctx,
     ecu_calcdata_type_t type, uint32_t instance, ecu_runtime_param_index_t param)
 {
-  return calcdata_virtual_get_override(&ctx->runtime.global, type, instance, param, NULL) != NULL;
+  uintptr_t offset = calcdata_virtual_get_instance_offset(type, instance);
+
+  return calcdata_virtual_get_override(&ctx->runtime.global, offset, param, NULL) != NULL;
 }
 
 const ecu_core_runtime_value_ctx_t *calcdata_virtual_publish(ecu_core_ctx_t *ctx,
@@ -145,8 +161,9 @@ const ecu_core_runtime_value_ctx_t *calcdata_virtual_publish(ecu_core_ctx_t *ctx
     const ecu_core_runtime_value_ctx_t *value)
 {
   ecu_core_runtime_global_ctx_t *global = &ctx->runtime.global;
-  ecu_core_runtime_value_ctx_t *internal = &global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].calcdata[type][instance].params[ECU_COMMON_READ][param];
-  ecu_core_runtime_value_ctx_t *final = &global->parameters.calcdata[type][instance].params[ECU_COMMON_READ][param];
+  uintptr_t offset = calcdata_virtual_get_instance_offset(type, instance);
+  ecu_core_runtime_value_ctx_t *internal = calcdata_virtual_get_parameter(&global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL], offset, param);
+  ecu_core_runtime_value_ctx_t *final = calcdata_virtual_get_parameter(&global->parameters, offset, param);
 
   if(value != NULL) {
     *internal = *value;
@@ -154,7 +171,7 @@ const ecu_core_runtime_value_ctx_t *calcdata_virtual_publish(ecu_core_ctx_t *ctx
     internal->valid = false;
   }
 
-  *final = *calcdata_virtual_get_override(global, type, instance, param, internal);
+  *final = *calcdata_virtual_get_override(global, offset, param, internal);
 
   return final;
 }
