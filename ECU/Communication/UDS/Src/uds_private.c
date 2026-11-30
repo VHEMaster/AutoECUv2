@@ -7,6 +7,9 @@
 
 #include "uds_private.h"
 #include "uds.h"
+#ifdef BOOTLOADER
+#include "uds_programming.h"
+#endif /* BOOTLOADER */
 
 #define UDS_SESSION_P2_TIMEOUT_MS             50u
 #define UDS_SESSION_P2_STAR_TIMEOUT_10MS      500u
@@ -18,7 +21,11 @@ typedef struct {
 }uds_session_ctx_t;
 
 static uds_session_ctx_t uds_session_ctx = {
+#ifdef BOOTLOADER
+    .session = UDS_SESSION_PROGRAMMING,
+#else
     .session = UDS_SESSION_DEFAULT,
+#endif /* BOOTLOADER */
 };
 
 static const bool uds_did_type_item_isfloat[UDS_DID_TYPE_MAX] = {
@@ -50,8 +57,14 @@ static const uint8_t uds_did_type_item_length[UDS_DID_TYPE_MAX] = {
 static void uds_sid_diagnostic_session_control(uds_ctx_t *ctx);
 static void uds_sid_read_dtc_information(uds_ctx_t *ctx);
 static void uds_sid_read_data_by_identifier(uds_ctx_t *ctx);
+#ifndef BOOTLOADER
 static void uds_sid_read_memory_by_address(uds_ctx_t *ctx);
+#endif /* BOOTLOADER */
 static void uds_sid_tester_present(uds_ctx_t *ctx);
+#ifdef BOOTLOADER
+static void uds_sid_programming(uds_ctx_t *ctx);
+static void uds_programming_erase_pending(uds_ctx_t *ctx, time_us_t now);
+#endif /* BOOTLOADER */
 
 static void uds_response_negative(uds_ctx_t *ctx, uds_response_code_t code)
 {
@@ -78,16 +91,28 @@ void uds_loop_handler(uds_ctx_t *ctx)
   do {
     now = time_now_us();
     (void)uds_session_get();
+#ifdef BOOTLOADER
+    uds_programming_loop();
+#endif /* BOOTLOADER */
 
     if(ctx->reset_trigger) {
       ctx->downstream_available = false;
       ctx->upstream_available = false;
       ctx->error_code = UDS_OK;
       ctx->reset_trigger = false;
+#ifdef BOOTLOADER
+      ctx->programming_erase_pending = false;
+#endif /* BOOTLOADER */
       break;
     }
 
     if(!ctx->downstream_available) {
+#ifdef BOOTLOADER
+      if(ctx->programming_erase_pending) {
+        uds_programming_erase_pending(ctx, now);
+        break;
+      }
+#endif /* BOOTLOADER */
       if(ctx->upstream_available) {
         uds_session_ctx.last_request_time = now;
 
@@ -104,9 +129,19 @@ void uds_loop_handler(uds_ctx_t *ctx)
           case UDS_SID_READ_DATA_BY_IDENTIFIER:
             uds_sid_read_data_by_identifier(ctx);
             break;
+#ifdef BOOTLOADER
+          case UDS_SID_ROUTINE_CONTROL:
+          case UDS_SID_REQUEST_DOWNLOAD:
+          case UDS_SID_TRANSFER_DATA:
+          case UDS_SID_REQUEST_TRANSFER_EXIT:
+          case UDS_SID_READ_MEMORY_BY_ADDRESS:
+            uds_sid_programming(ctx);
+            break;
+#else
           case UDS_SID_READ_MEMORY_BY_ADDRESS:
             uds_sid_read_memory_by_address(ctx);
             break;
+#endif /* BOOTLOADER */
           case UDS_SID_TESTER_PRESENT:
             uds_sid_tester_present(ctx);
             break;
@@ -142,10 +177,25 @@ static void uds_sid_diagnostic_session_control(uds_ctx_t *ctx)
     subfunction = ctx->upstream_data[1] & 0x7Fu;
 
     switch(subfunction) {
+#ifdef BOOTLOADER
+      case UDS_SESSION_PROGRAMMING:
+        if(!ctx->upstream_physical) {
+          uds_response_negative(ctx, UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+        }
+        break;
+      case UDS_SESSION_DEFAULT:
+        /* The boot handoff must be registered before permitting Default Session. */
+        uds_response_negative(ctx, UDS_RESPONSE_CONDITIONS_NOT_CORRECT);
+        break;
+      case UDS_SESSION_EXTENDED_DIAGNOSTIC:
+        uds_response_negative(ctx, UDS_RESPONSE_SUBFUNCTION_NOT_SUPPORTED_IN_ACTIVE_SESSION);
+        break;
+#else
       case UDS_SESSION_DEFAULT:
       case UDS_SESSION_EXTENDED_DIAGNOSTIC:
         uds_session_ctx.session = (uds_session_type_t)subfunction;
         break;
+#endif /* BOOTLOADER */
       default:
         uds_response_negative(ctx, UDS_RESPONSE_SUBFUNCTION_NOT_SUPPORTED);
         break;
@@ -177,6 +227,11 @@ static void uds_sid_tester_present(uds_ctx_t *ctx)
       break;
     }
 
+#ifdef BOOTLOADER
+    if(ctx->upstream_physical) {
+      uds_programming_touch(ctx->upstream_owner);
+    }
+#endif /* BOOTLOADER */
     if(ctx->upstream_data[1] & 0x80u) {
       ctx->downstream_data_len = 0;
     } else {
@@ -273,6 +328,7 @@ static void uds_sid_read_data_by_identifier(uds_ctx_t *ctx)
   } while(0);
 }
 
+#ifndef BOOTLOADER
 static void uds_sid_read_memory_by_address(uds_ctx_t *ctx)
 {
   do {
@@ -285,3 +341,57 @@ static void uds_sid_read_memory_by_address(uds_ctx_t *ctx)
     ctx->downstream_available = true;
   } while(0);
 }
+#else /* BOOTLOADER */
+static void uds_sid_programming(uds_ctx_t *ctx)
+{
+  uds_response_code_t code;
+  uint16_t length = sizeof(ctx->downstream_data);
+
+  do {
+    if(!ctx->upstream_physical) {
+      uds_response_negative(ctx, UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+      break;
+    }
+
+    code = uds_programming_request(ctx->upstream_owner, ctx->upstream_data,
+        ctx->upstream_data_len, ctx->downstream_data, &length);
+    if(code == UDS_RESPONSE_REQUEST_CORRECTLY_RECEIVED_RESPONSE_PENDING) {
+      ctx->programming_erase_pending = true;
+      ctx->programming_pending_time = time_now_us();
+    }
+    if(code != UDS_RESPONSE_OK) {
+      uds_response_negative(ctx, code);
+    } else {
+      ctx->downstream_data_len = length;
+      ctx->downstream_available = true;
+    }
+
+  } while(0);
+}
+
+static void uds_programming_erase_pending(uds_ctx_t *ctx, time_us_t now)
+{
+  uds_response_code_t code = uds_programming_erase_result(ctx->upstream_owner);
+
+  if(code == UDS_RESPONSE_REQUEST_CORRECTLY_RECEIVED_RESPONSE_PENDING) {
+    if(time_diff(now, ctx->programming_pending_time) >= 500u * TIME_US_IN_MS) {
+      uds_response_negative(ctx, code);
+      ctx->programming_pending_time = now;
+      ctx->downstream_time = now;
+    }
+  } else {
+    ctx->programming_erase_pending = false;
+    ctx->downstream_time = now;
+    if(code == UDS_RESPONSE_OK) {
+      ctx->downstream_data[0] = UDS_SID_ROUTINE_CONTROL + UDS_RESPONSE_POSITIVE_OFFSET;
+      ctx->downstream_data[1] = 1u;
+      ctx->downstream_data[2] = UDS_PROGRAMMING_ERASE_ROUTINE >> 8u;
+      ctx->downstream_data[3] = UDS_PROGRAMMING_ERASE_ROUTINE & 0xFFu;
+      ctx->downstream_data_len = 4u;
+      ctx->downstream_available = true;
+    } else {
+      uds_response_negative(ctx, code);
+    }
+  }
+}
+#endif /* BOOTLOADER */

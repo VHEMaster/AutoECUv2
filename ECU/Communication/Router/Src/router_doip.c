@@ -103,7 +103,10 @@ static void router_handle_diag_protocol_doip(router_diag_doip_ctx_t *diag_ctx)
       if(diag_ctx->obd2 && diag_ctx->obd2_ctx != NULL) {
         err = obd2_message_write_upstream(diag_ctx->obd2_ctx, diag_ctx->upstream_data, diag_ctx->upstream_data_len);
       } else if(!diag_ctx->obd2 && diag_ctx->uds_ctx != NULL) {
-        err = uds_message_write_upstream(diag_ctx->uds_ctx, diag_ctx->upstream_data, diag_ctx->upstream_data_len);
+        uint64_t owner = ((uint64_t)(uintptr_t)&diag_ctx->doip_ctx->connections[diag_ctx->message.connection] << 32u) |
+            diag_ctx->message.generation;
+        err = uds_message_write_upstream_from(diag_ctx->uds_ctx, diag_ctx->upstream_data, diag_ctx->upstream_data_len,
+            owner, diag_ctx->message.target_address == diag_ctx->doip_ctx->config.logical_address);
       } else {
         err = E_NOTSUPPORT;
       }

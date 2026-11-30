@@ -249,6 +249,12 @@ typedef struct uds_ctx_tag {
     uint8_t upstream_data[UDS_DATA_LENGTH_MAX];
     uint16_t upstream_data_len;
     bool upstream_available;
+    uint64_t upstream_owner;
+    bool upstream_physical;
+#ifdef BOOTLOADER
+    bool programming_erase_pending;
+    time_us_t programming_pending_time;
+#endif /* BOOTLOADER */
 
     uint8_t downstream_data[UDS_DATA_LENGTH_MAX];
     uint16_t downstream_data_len;

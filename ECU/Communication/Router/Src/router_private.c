@@ -101,6 +101,9 @@ static void router_can_isotp_rx_callback(can_ctx_t *ctx, const can_message_t *me
     BREAK_IF(diag_ctx->router_ctx->configured == false);
     BREAK_IF(diag_ctx->config->upstream_func_msg_id != message->id &&
         diag_ctx->config->upstream_phy_msg_id != message->id);
+#ifdef BOOTLOADER
+    BREAK_IF(diag_ctx->config->upstream_phy_msg_id != message->id);
+#endif /* BOOTLOADER */
     BREAK_IF(diag_ctx->config->format != message->format);
 
     err = isotp_frame_write_upstream(diag_ctx->isotp_ctx, message);

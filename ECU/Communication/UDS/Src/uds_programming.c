@@ -25,7 +25,7 @@ typedef struct {
     uds_programming_init_t init;
     bool initialized;
     uds_programming_state_t state;
-    uint32_t owner;
+    uint64_t owner;
     time_us_t owner_time;
 
     uint32_t address;
@@ -140,7 +140,7 @@ void uds_programming_loop(void)
   } while(0);
 }
 
-void uds_programming_touch(uint32_t owner)
+void uds_programming_touch(uint64_t owner)
 {
   uds_programming_ctx_t *ctx = &uds_programming_ctx;
 
@@ -149,7 +149,7 @@ void uds_programming_touch(uint32_t owner)
   }
 }
 
-static uds_response_code_t uds_programming_erase(uint32_t owner)
+static uds_response_code_t uds_programming_erase(uint64_t owner)
 {
   uds_programming_ctx_t *ctx = &uds_programming_ctx;
   uds_response_code_t code = UDS_RESPONSE_OK;
@@ -177,7 +177,7 @@ static uds_response_code_t uds_programming_erase(uint32_t owner)
   return code;
 }
 
-uds_response_code_t uds_programming_erase_result(uint32_t owner)
+uds_response_code_t uds_programming_erase_result(uint64_t owner)
 {
   uds_programming_ctx_t *ctx = &uds_programming_ctx;
   uds_response_code_t code = UDS_RESPONSE_REQUEST_SEQUENCE_ERROR;
@@ -282,7 +282,7 @@ static uds_response_code_t uds_programming_transfer(const uint8_t *data, uint16_
   return code;
 }
 
-uds_response_code_t uds_programming_request(uint32_t owner, const uint8_t *data, uint16_t length,
+uds_response_code_t uds_programming_request(uint64_t owner, const uint8_t *data, uint16_t length,
     uint8_t *response, uint16_t *response_length)
 {
   uds_programming_ctx_t *ctx = &uds_programming_ctx;
@@ -372,7 +372,7 @@ uds_response_code_t uds_programming_request(uint32_t owner, const uint8_t *data,
   return code;
 }
 
-uds_response_code_t uds_programming_complete(uint32_t owner)
+uds_response_code_t uds_programming_complete(uint64_t owner)
 {
   uds_programming_ctx_t *ctx = &uds_programming_ctx;
   uds_response_code_t code = UDS_RESPONSE_OK;

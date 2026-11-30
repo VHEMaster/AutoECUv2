@@ -31,10 +31,10 @@ typedef struct {
  */
 error_t uds_programming_init(const uds_programming_init_t *init);
 void uds_programming_loop(void);
-void uds_programming_touch(uint32_t owner);
-uds_response_code_t uds_programming_request(uint32_t owner, const uint8_t *data, uint16_t length,
+void uds_programming_touch(uint64_t owner);
+uds_response_code_t uds_programming_request(uint64_t owner, const uint8_t *data, uint16_t length,
     uint8_t *response, uint16_t *response_length);
-uds_response_code_t uds_programming_erase_result(uint32_t owner);
-uds_response_code_t uds_programming_complete(uint32_t owner);
+uds_response_code_t uds_programming_erase_result(uint64_t owner);
+uds_response_code_t uds_programming_complete(uint64_t owner);
 
 #endif /* COMMUNICATION_UDS_INC_UDS_PROGRAMMING_H_ */

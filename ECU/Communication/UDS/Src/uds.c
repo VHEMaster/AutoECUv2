@@ -115,6 +115,12 @@ void uds_loop(uds_ctx_t *ctx)
 
 error_t uds_message_write_upstream(uds_ctx_t *ctx, const uint8_t *payload, uint16_t length)
 {
+  return uds_message_write_upstream_from(ctx, payload, length, ((uint64_t)(uintptr_t)ctx << 32u) | 1u, true);
+}
+
+error_t uds_message_write_upstream_from(uds_ctx_t *ctx, const uint8_t *payload, uint16_t length,
+    uint64_t owner, bool physical)
+{
   error_t err = E_OK;
 
   do {
@@ -122,8 +128,14 @@ error_t uds_message_write_upstream(uds_ctx_t *ctx, const uint8_t *payload, uint1
     BREAK_IF_ACTION(payload == NULL || length == 0, err = E_PARAM);
     BREAK_IF_ACTION(ctx->configured == false, err = E_INVALACT);
     BREAK_IF_ACTION(length > UDS_DATA_LENGTH_MAX, err = E_OVERFLOW);
-    BREAK_IF_ACTION(ctx->upstream_available == true, err = E_AGAIN);
+    BREAK_IF_ACTION(ctx->upstream_available == true || ctx->downstream_available == true, err = E_AGAIN);
+#ifdef BOOTLOADER
+    BREAK_IF_ACTION(ctx->programming_erase_pending, err = E_AGAIN);
+#endif /* BOOTLOADER */
+    BREAK_IF_ACTION(owner == 0u, err = E_PARAM);
 
+    ctx->upstream_owner = owner;
+    ctx->upstream_physical = physical;
     memcpy(ctx->upstream_data, payload, length);
     ctx->upstream_data_len = length;
     ctx->upstream_available = true;
