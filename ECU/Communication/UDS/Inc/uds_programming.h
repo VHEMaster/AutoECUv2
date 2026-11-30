@@ -13,6 +13,7 @@
 
 #define UDS_PROGRAMMING_BLOCK_SIZE       512u
 #define UDS_PROGRAMMING_ERASE_ROUTINE    0xFF00u
+#define UDS_PROGRAMMING_QSPI_ERASE_ROUTINE 0xFF01u
 #define UDS_PROGRAMMING_OWNER_TIMEOUT    (5u * TIME_US_IN_S)
 
 typedef struct {
@@ -22,6 +23,10 @@ typedef struct {
     error_t (*write)(uint32_t address, const uint8_t *data, uint16_t length);
     error_t (*read)(uint32_t address, uint8_t *data, uint16_t length);
     error_t (*complete)(void);
+    error_t (*is_valid)(bool *valid);
+    error_t (*qspi_read)(uint32_t address, uint8_t *data, uint16_t length);
+    error_t (*qspi_write)(uint32_t address, const uint8_t *data, uint16_t length);
+    error_t (*qspi_erase)(uint32_t address);
 }uds_programming_init_t;
 
 /* All calls are serialized in the communication main loop.

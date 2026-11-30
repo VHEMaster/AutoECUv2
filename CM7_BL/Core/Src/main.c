@@ -66,6 +66,10 @@ int main(void)
       .write = internal_flash_write,
       .read = internal_flash_read,
       .complete = bootloader_storage_complete,
+      .is_valid = bootloader_storage_is_valid,
+      .qspi_read = bootloader_storage_qspi_read,
+      .qspi_write = bootloader_storage_qspi_write,
+      .qspi_erase = bootloader_storage_qspi_erase,
   };
 
   if(request == BOOTLOADER_REQUEST_APPLICATION && bootloader_boot_application_valid()) {

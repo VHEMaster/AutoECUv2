@@ -10,6 +10,7 @@ static uint32_t writes;
 static uint32_t erase_polls;
 static uint32_t completed;
 static bool valid = true;
+static uint8_t qspi[BOOTLOADER_QSPI_SECTOR_SIZE];
 
 static error_t invalidate(void)
 {
@@ -63,6 +64,33 @@ static error_t complete(void)
   return E_OK;
 }
 
+static error_t is_valid(bool *result)
+{
+  *result = valid;
+  return E_OK;
+}
+
+static error_t qspi_read(uint32_t address, uint8_t *data, uint16_t length)
+{
+  assert(address >= BOOTLOADER_QSPI_ADDRESS && address - BOOTLOADER_QSPI_ADDRESS + length <= sizeof(qspi));
+  memcpy(data, &qspi[address - BOOTLOADER_QSPI_ADDRESS], length);
+  return E_OK;
+}
+
+static error_t qspi_write(uint32_t address, const uint8_t *data, uint16_t length)
+{
+  assert(address >= BOOTLOADER_QSPI_ADDRESS && address - BOOTLOADER_QSPI_ADDRESS + length <= sizeof(qspi));
+  memcpy(&qspi[address - BOOTLOADER_QSPI_ADDRESS], data, length);
+  return E_OK;
+}
+
+static error_t qspi_erase(uint32_t address)
+{
+  assert(address == BOOTLOADER_QSPI_ADDRESS);
+  memset(qspi, 0xFF, sizeof(qspi));
+  return E_OK;
+}
+
 static uds_response_code_t request(uint32_t owner, const uint8_t *data, uint16_t length)
 {
   response_length = sizeof(response);
@@ -104,6 +132,10 @@ int main(void)
       .write = write_flash,
       .read = read_flash,
       .complete = complete,
+      .is_valid = is_valid,
+      .qspi_read = qspi_read,
+      .qspi_write = qspi_write,
+      .qspi_erase = qspi_erase,
   };
   const uint8_t erase[] = {0x31, 0x01, 0xFF, 0x00};
   const uint8_t exit_transfer[] = {0x37};
@@ -170,6 +202,25 @@ int main(void)
   assert(uds_programming_complete(1u) == UDS_RESPONSE_BUSY_REPEAT_REQUEST);
   assert(uds_programming_complete(2u) == UDS_RESPONSE_OK);
   assert(uds_programming_complete(2u) == UDS_RESPONSE_OK);
+  assert(valid && completed == 1u && writes == 3u);
+  assert(uds_programming_complete(1u) == UDS_RESPONSE_BUSY_REPEAT_REQUEST);
+  test_time += UDS_PROGRAMMING_OWNER_TIMEOUT;
+  uds_programming_loop();
+
+  const uint8_t erase_qspi[] = {0x31, 0x01, 0xFF, 0x01, 0x90, 0, 0, 0};
+  uint8_t write_qspi[] = {0x3D, 0x44, 0x90, 0, 0, 0, 0, 0, 0, 2, 0x12, 0x34};
+  assert(request(3u, erase_qspi, sizeof(erase_qspi)) == UDS_RESPONSE_OK);
+  assert(response_length == 4u && response[0] == 0x71 && response[3] == 1u);
+  assert(request(4u, write_qspi, sizeof(write_qspi)) == UDS_RESPONSE_BUSY_REPEAT_REQUEST);
+  assert(request(3u, write_qspi, sizeof(write_qspi)) == UDS_RESPONSE_OK);
+  assert(response_length == 10u && response[0] == 0x7Du);
+  assert(read_memory(3u, BOOTLOADER_QSPI_ADDRESS + 1u, 1u) == UDS_RESPONSE_OK);
+  assert(response_length == 2u && response[1] == 0x34u);
+  put_u32(&write_qspi[2], BOOTLOADER_QSPI_WRITABLE_END);
+  assert(request(3u, write_qspi, sizeof(write_qspi)) == UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+  put_u32(&write_qspi[2], BOOTLOADER_QSPI_ADDRESS + 511u);
+  assert(request(3u, write_qspi, sizeof(write_qspi)) == UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+  assert(uds_programming_complete(3u) == UDS_RESPONSE_OK);
   assert(valid && completed == 1u && writes == 3u);
 
   puts("UDS programming tests passed");

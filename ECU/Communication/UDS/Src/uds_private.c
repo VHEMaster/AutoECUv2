@@ -166,6 +166,7 @@ void uds_loop_handler(uds_ctx_t *ctx)
           case UDS_SID_TRANSFER_DATA:
           case UDS_SID_REQUEST_TRANSFER_EXIT:
           case UDS_SID_READ_MEMORY_BY_ADDRESS:
+          case UDS_SID_WRITE_MEMORY_BY_ADDRESS:
             uds_sid_programming(ctx);
             break;
 #else
@@ -411,6 +412,10 @@ static void uds_sid_programming(uds_ctx_t *ctx)
   do {
     if(!ctx->upstream_physical) {
       uds_response_negative(ctx, UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+      break;
+    }
+    if(uds_session_get() != UDS_SESSION_PROGRAMMING) {
+      uds_response_negative(ctx, UDS_RESPONSE_SERVICE_NOT_SUPPORTED_IN_ACTIVE_SESSION);
       break;
     }
 

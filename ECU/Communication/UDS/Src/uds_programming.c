@@ -102,7 +102,8 @@ error_t uds_programming_init(const uds_programming_init_t *init)
   do {
     BREAK_IF_ACTION(init == NULL, err = E_PARAM);
     BREAK_IF_ACTION(init->invalidate == NULL || init->erase_start == NULL || init->erase_poll == NULL ||
-        init->write == NULL || init->read == NULL || init->complete == NULL, err = E_PARAM);
+        init->write == NULL || init->read == NULL || init->complete == NULL || init->is_valid == NULL ||
+        init->qspi_read == NULL || init->qspi_write == NULL || init->qspi_erase == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->initialized, err = E_INVALACT);
 
     memset(ctx, 0u, sizeof(*ctx));
@@ -130,8 +131,7 @@ void uds_programming_loop(void)
       BREAK_IF(err == E_AGAIN || err == E_BUSY);
       ctx->state = err == E_OK ? UDS_PROGRAMMING_STATE_ERASED : UDS_PROGRAMMING_STATE_FAILED;
       ctx->owner_time = now;
-    } else if(ctx->state != UDS_PROGRAMMING_STATE_COMPLETED &&
-        time_diff(now, ctx->owner_time) >= UDS_PROGRAMMING_OWNER_TIMEOUT) {
+    } else if(time_diff(now, ctx->owner_time) >= UDS_PROGRAMMING_OWNER_TIMEOUT) {
       ctx->owner = 0u;
       ctx->state = UDS_PROGRAMMING_STATE_IDLE;
       uds_programming_clear_transfer();
@@ -282,6 +282,119 @@ static uds_response_code_t uds_programming_transfer(const uint8_t *data, uint16_
   return code;
 }
 
+static bool uds_programming_qspi_range_valid(uint32_t address, uint32_t length, bool write)
+{
+  uint32_t end = write ? BOOTLOADER_QSPI_WRITABLE_END : BOOTLOADER_QSPI_END;
+
+  return address >= BOOTLOADER_QSPI_ADDRESS && address < end &&
+      length != 0u && length <= end - address;
+}
+
+static bool uds_programming_qspi_request(const uint8_t *data, uint16_t length)
+{
+  bool qspi = false;
+
+  switch(data[0]) {
+    case UDS_SID_ROUTINE_CONTROL:
+      qspi = length >= 4u && data[2] == (UDS_PROGRAMMING_QSPI_ERASE_ROUTINE >> 8u) &&
+          data[3] == (UDS_PROGRAMMING_QSPI_ERASE_ROUTINE & 0xFFu);
+      break;
+    case UDS_SID_READ_MEMORY_BY_ADDRESS:
+      qspi = length >= 6u && uds_programming_read_u32(&data[2]) >= BOOTLOADER_QSPI_ADDRESS;
+      break;
+    case UDS_SID_WRITE_MEMORY_BY_ADDRESS:
+      qspi = true;
+      break;
+    default:
+      break;
+  }
+
+  return qspi;
+}
+
+static uds_response_code_t uds_programming_qspi_handle(uint64_t owner, const uint8_t *data,
+    uint16_t length, uint8_t *response, uint16_t *response_length)
+{
+  uds_programming_ctx_t *ctx = &uds_programming_ctx;
+  uds_response_code_t code = UDS_RESPONSE_OK;
+  error_t err = E_OK;
+  uint32_t address;
+  uint32_t size;
+
+  do {
+    BREAK_IF_ACTION(ctx->state == UDS_PROGRAMMING_STATE_ERASING || ctx->state == UDS_PROGRAMMING_STATE_DOWNLOAD,
+        code = UDS_RESPONSE_BUSY_REPEAT_REQUEST);
+    BREAK_IF_ACTION(ctx->state == UDS_PROGRAMMING_STATE_COMPLETED, code = UDS_RESPONSE_REQUEST_SEQUENCE_ERROR);
+
+    switch(data[0]) {
+      case UDS_SID_ROUTINE_CONTROL:
+        BREAK_IF_ACTION(length != 8u, code = UDS_RESPONSE_INVALID_MESSAGE_LENGTH_OR_FORMAT);
+        BREAK_IF_ACTION(data[1] != 1u, code = UDS_RESPONSE_SUBFUNCTION_NOT_SUPPORTED);
+        address = uds_programming_read_u32(&data[4]);
+        BREAK_IF_ACTION(!uds_programming_qspi_range_valid(address, BOOTLOADER_QSPI_SECTOR_SIZE, true) ||
+            address % BOOTLOADER_QSPI_SECTOR_SIZE != 0u, code = UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+        ctx->owner = owner;
+        err = ctx->init.qspi_erase(address);
+        if(err == E_OK) {
+          memcpy(&response[1], &data[1], 3u);
+          *response_length = 4u;
+        }
+        break;
+
+      case UDS_SID_READ_MEMORY_BY_ADDRESS:
+        BREAK_IF_ACTION(length != 10u, code = UDS_RESPONSE_INVALID_MESSAGE_LENGTH_OR_FORMAT);
+        BREAK_IF_ACTION(data[1] != 0x44u, code = UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+        address = uds_programming_read_u32(&data[2]);
+        size = uds_programming_read_u32(&data[6]);
+        BREAK_IF_ACTION(size > UDS_PROGRAMMING_BLOCK_SIZE ||
+            !uds_programming_qspi_range_valid(address, size, false), code = UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+        ctx->owner = owner;
+        err = ctx->init.qspi_read(address, &response[1], size);
+        if(err == E_OK) {
+          *response_length = size + 1u;
+        }
+        break;
+
+      case UDS_SID_WRITE_MEMORY_BY_ADDRESS:
+        BREAK_IF_ACTION(length <= 10u, code = UDS_RESPONSE_INVALID_MESSAGE_LENGTH_OR_FORMAT);
+        BREAK_IF_ACTION(data[1] != 0x44u, code = UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+        address = uds_programming_read_u32(&data[2]);
+        size = uds_programming_read_u32(&data[6]);
+        BREAK_IF_ACTION(size != length - 10u, code = UDS_RESPONSE_INVALID_MESSAGE_LENGTH_OR_FORMAT);
+        BREAK_IF_ACTION(size > UDS_PROGRAMMING_BLOCK_SIZE ||
+            !uds_programming_qspi_range_valid(address, size, true) || ((address | size) & 1u) != 0u ||
+            (address % BOOTLOADER_QSPI_PAGE_SIZE) + size > BOOTLOADER_QSPI_PAGE_SIZE,
+            code = UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+        ctx->owner = owner;
+        err = ctx->init.qspi_write(address, &data[10], size);
+        if(err == E_OK) {
+          memcpy(&response[1], &data[1], 9u);
+          *response_length = 10u;
+        }
+        break;
+
+      default:
+        code = UDS_RESPONSE_SERVICE_NOT_SUPPORTED;
+        break;
+    }
+
+    if(ctx->owner == owner) {
+      uds_programming_touch(owner);
+    }
+
+    if(err != E_OK) {
+      code = err == E_INVALACT ? UDS_RESPONSE_CONDITIONS_NOT_CORRECT :
+          UDS_RESPONSE_GENERAL_PROGRAMMING_FAILURE;
+    }
+    if(code == UDS_RESPONSE_OK) {
+      response[0] = data[0] + UDS_RESPONSE_POSITIVE_OFFSET;
+    }
+
+  } while(0);
+
+  return code;
+}
+
 uds_response_code_t uds_programming_request(uint64_t owner, const uint8_t *data, uint16_t length,
     uint8_t *response, uint16_t *response_length)
 {
@@ -299,6 +412,11 @@ uds_response_code_t uds_programming_request(uint64_t owner, const uint8_t *data,
     BREAK_IF_ACTION(!ctx->initialized || owner == 0u, code = UDS_RESPONSE_CONDITIONS_NOT_CORRECT);
     BREAK_IF_ACTION(capacity < UDS_PROGRAMMING_BLOCK_SIZE + 1u, code = UDS_RESPONSE_RESPONSE_TOO_LONG);
     BREAK_IF_ACTION(ctx->owner != 0u && ctx->owner != owner, code = UDS_RESPONSE_BUSY_REPEAT_REQUEST);
+
+    if(uds_programming_qspi_request(data, length)) {
+      code = uds_programming_qspi_handle(owner, data, length, response, response_length);
+      break;
+    }
 
     if(data[0] == UDS_SID_ROUTINE_CONTROL) {
       BREAK_IF_ACTION(length != 4u, code = UDS_RESPONSE_INVALID_MESSAGE_LENGTH_OR_FORMAT);
@@ -379,7 +497,17 @@ uds_response_code_t uds_programming_complete(uint64_t owner)
 
   do {
     BREAK_IF_ACTION(!ctx->initialized || owner == 0u, code = UDS_RESPONSE_CONDITIONS_NOT_CORRECT);
+    BREAK_IF_ACTION(ctx->owner != 0u && ctx->owner != owner, code = UDS_RESPONSE_BUSY_REPEAT_REQUEST);
     BREAK_IF(ctx->state == UDS_PROGRAMMING_STATE_COMPLETED);
+    if(ctx->state == UDS_PROGRAMMING_STATE_IDLE) {
+      bool valid = false;
+      BREAK_IF_ACTION(ctx->init.is_valid(&valid) != E_OK, code = UDS_RESPONSE_GENERAL_PROGRAMMING_FAILURE);
+      BREAK_IF_ACTION(!valid, code = UDS_RESPONSE_CONDITIONS_NOT_CORRECT);
+      ctx->owner = owner;
+      ctx->state = UDS_PROGRAMMING_STATE_COMPLETED;
+      uds_programming_touch(owner);
+      break;
+    }
     BREAK_IF_ACTION(ctx->owner != owner, code = UDS_RESPONSE_BUSY_REPEAT_REQUEST);
     BREAK_IF_ACTION(ctx->state != UDS_PROGRAMMING_STATE_READY || ctx->pending_words != 0u ||
         !ctx->cm7_vector_written || !ctx->cm4_vector_written, code = UDS_RESPONSE_CONDITIONS_NOT_CORRECT);
@@ -391,6 +519,7 @@ uds_response_code_t uds_programming_complete(uint64_t owner)
     }
 
     ctx->state = UDS_PROGRAMMING_STATE_COMPLETED;
+    uds_programming_touch(owner);
 
   } while(0);
 
