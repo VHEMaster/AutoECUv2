@@ -121,16 +121,22 @@ static calcdata_simulation_parameter_t simulated_calcdata_banks[ECU_BANK_MAX][EC
 static void calcdata_simulation_parameters_apply(ecu_core_runtime_global_instance_parameters_ctx_t *instance,
     const calcdata_simulation_parameter_t *simulation, bool apply)
 {
-  ecu_core_runtime_value_ctx_t *value;
-  bool enabled;
+  ecu_core_runtime_value_ctx_t *params = instance->params[ECU_COMMON_READ];
+  const ecu_runtime_param_index_t count = instance->count[ECU_COMMON_READ];
 
-  for(ecu_runtime_param_index_t p = 0; p < instance->count[ECU_COMMON_READ]; p++) {
-    value = &instance->params[ECU_COMMON_READ][p];
-    enabled = apply && simulation[p].enabled;
-    if(enabled) {
-      value->value = simulation[p].value;
+  if(apply) {
+    for(ecu_runtime_param_index_t p = 0; p < count; p++) {
+      if(simulation[p].enabled) {
+        params[p].value = simulation[p].value;
+        params[p].valid = true;
+      } else {
+        params[p].valid = false;
+      }
     }
-    value->valid = enabled;
+  } else {
+    for(ecu_runtime_param_index_t p = 0; p < count; p++) {
+      params[p].valid = false;
+    }
   }
 }
 
