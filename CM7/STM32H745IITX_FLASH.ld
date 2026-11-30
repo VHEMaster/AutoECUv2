@@ -225,6 +225,8 @@ SECTIONS
     __sharedbss_start__ = _ssharedbss;
     
     . = ALIGN(32);
+    KEEP(*(.sharedbss.uds_session))
+    . = ALIGN(32);
     *(.sharedbss.fifo_cm7_to_cm4_headers)
     . = ALIGN(32);
     *(.sharedbss.fifo_cm4_to_cm7_headers)

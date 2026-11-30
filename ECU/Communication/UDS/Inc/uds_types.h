@@ -12,6 +12,7 @@
 #include "time.h"
 #include "versioned_uds.h"
 #include "versioned_id.h"
+#include "uds_session.h"
 
 #define UDS_DATA_LENGTH_MAX           1024u
 #define UDS_ASCII_LENGTH_MAX          64u
@@ -113,19 +114,6 @@ typedef enum
   UDS_SECURITY_LEVEL_SUPPLIER_SPECIFIC_START  = 0x06,
   UDS_SECURITY_LEVEL_SUPPLIER_SPECIFIC_END    = 0xFF
 }uds_security_level_t;
-
-typedef enum
-{
-  UDS_SESSION_DEFAULT                         = 0x01,  // Default diagnostic session
-  UDS_SESSION_PROGRAMMING                     = 0x02,  // Programming session
-  UDS_SESSION_EXTENDED_DIAGNOSTIC             = 0x03,  // Extended diagnostic session
-  UDS_SESSION_SUPPLIER_SPECIFIC_START         = 0x40,
-  UDS_SESSION_SUPPLIER_SPECIFIC_END           = 0x5F,
-  UDS_SESSION_MANUFACTURER_SPECIFIC_START     = 0x60,
-  UDS_SESSION_MANUFACTURER_SPECIFIC_END       = 0x7F,
-  UDS_SESSION_DEVELOPER_SPECIFIC_START        = 0x80,
-  UDS_SESSION_DEVELOPER_SPECIFIC_END          = 0xFF
-}uds_session_type_t;
 
 typedef enum
 {
@@ -249,10 +237,17 @@ typedef struct uds_ctx_tag {
     uint8_t upstream_data[UDS_DATA_LENGTH_MAX];
     uint16_t upstream_data_len;
     bool upstream_available;
+    uint64_t upstream_owner;
+    bool upstream_physical;
+#ifdef BOOTLOADER
+    bool programming_erase_pending;
+    time_us_t programming_pending_time;
+#endif /* BOOTLOADER */
 
     uint8_t downstream_data[UDS_DATA_LENGTH_MAX];
     uint16_t downstream_data_len;
     bool downstream_available;
+    uint32_t downstream_token;
 
     time_us_t downstream_time;
 
