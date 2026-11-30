@@ -143,6 +143,11 @@ static error_t signals_validate_message_layout(const signals_config_message_desc
 
       BREAK_IF_ACTION(signal->description.bitlength == 0u ||
           signal->description.bitlength > 32u, err = E_PARAM);
+
+      BREAK_IF_ACTION(signal->invalid_raw_value_configured &&
+          signal->description.bitlength < 32u &&
+          signal->invalid_raw_value >= (1u << signal->description.bitlength), err = E_PARAM);
+
       BREAK_IF_ACTION(signal->description.byteorder != CAN_SIGNAL_BYTEORDER_INTEL &&
           signal->description.byteorder != CAN_SIGNAL_BYTEORDER_MOTOROLA, err = E_PARAM);
 
@@ -406,6 +411,34 @@ void signals_handle_downstream(signals_ctx_t *ctx)
   } while(0);
 }
 
+INLINE uint32_t signals_get_invalid_raw(const signals_config_signal_description_t *config)
+{
+  uint32_t valmask;
+
+  if(config->invalid_raw_value_configured) {
+    return config->invalid_raw_value;
+  } else {
+    if(config->description.bitlength > 1u) {
+      if(config->description.bitlength == 32u) {
+        valmask = ~0u;
+      } else {
+        valmask = (1u << config->description.bitlength) - 1u;
+      }
+      switch(config->description.type) {
+        case CAN_SIGNAL_TYPE_SINT:
+        case CAN_SIGNAL_TYPE_SFLT:
+          return (valmask >> 1) + 1u;
+        case CAN_SIGNAL_TYPE_UINT:
+        case CAN_SIGNAL_TYPE_UFLT:
+        default:
+          return valmask;
+      }
+    } else {
+      return 0x80000000;
+    }
+  }
+}
+
 static error_t signals_handle_downstream_message(signals_runtime_messages_fifo_item_t *working_item, signals_runtime_message_ctx_t *message)
 {
   error_t err = E_OK;
@@ -430,35 +463,29 @@ static error_t signals_handle_downstream_message(signals_runtime_messages_fifo_i
     while(signal != NULL) {
       signal_config = signal->signal_config;
       if(signal_config != NULL) {
-        if(signal_config->description.bitlength == 32u) {
-          valmask = ~0u;
-        } else {
-          valmask = (1u << signal_config->description.bitlength) - 1u;
-        }
-
         if(signal->parameter_ptr != NULL) {
           value = *signal->parameter_ptr;
           if(value.valid) {
+            if(signal_config->description.bitlength == 32u) {
+              valmask = ~0u;
+            } else {
+              valmask = (1u << signal_config->description.bitlength) - 1u;
+            }
+
             signal->value.phy_value = value.value;
             err_local = signals_phy_to_raw(&signal->value, valmask,
                 signal_config->description.type,
                 signal_config->description.gain,
                 signal_config->description.offset);
             if(err_local != E_OK) {
-              signal->value.raw_value = valmask;
+              signal->value.raw_value = signals_get_invalid_raw(signal_config);
             }
           } else {
-            signal->value.raw_value = valmask;
+            signal->value.raw_value = signals_get_invalid_raw(signal_config);
           }
         } else {
-          signal->value.raw_value = valmask;
+          signal->value.raw_value = signals_get_invalid_raw(signal_config);
         }
-
-        if((signal->value.raw_value & ~valmask) != 0u) {
-          err = E_OVERFLOW;
-          break;
-        }
-        signal->value.raw_value &= valmask;
 
         err = signals_can_write_bits(working_item->message.payload, working_item->message.len,
             signal_config->description.bitlength, signal_config->description.startbit,
@@ -501,6 +528,7 @@ static error_t signals_handle_upstream_message(signals_runtime_messages_fifo_ite
   uint32_t valmask;
   uint8_t crc_calculated, crc_received;
   uint8_t counter_received, counter_expected;
+  uint32_t invalid_raw;
 
   do {
     message_config = message->message_config;
@@ -567,7 +595,9 @@ static error_t signals_handle_upstream_message(signals_runtime_messages_fifo_ite
 
     signal = message->signals_tree;
     while(signal != NULL) {
-      value.valid = true;
+      signal_config = signal->signal_config;
+      invalid_raw = signals_get_invalid_raw(signal_config);
+      value.valid = signal->value.raw_value != invalid_raw;
       value.value = signal->value.phy_value;
       if(signal->parameter_ptr != NULL) {
         err = ecu_config_common_set_external_parameter(signal->signal_config->parameter_id, &value);
@@ -774,24 +804,24 @@ static error_t signals_phy_to_raw_uint(can_signal_value_t *value, uint32_t valma
 
     value->raw_value = valmask;
 
-    BREAK_IF(!isfinite(value->phy_value));
-    BREAK_IF(gain == 0.0f);
+    BREAK_IF_ACTION(!isfinite(value->phy_value), err = E_PARAM);
+    BREAK_IF_ACTION(gain == 0.0f, err = E_PARAM);
 
     value_flt = value->phy_value;
     value_flt -= offset;
     value_flt /= gain;
     value_flt = roundf(value_flt);
 
-    BREAK_IF(isnan(value_flt));
+    BREAK_IF_ACTION(!isfinite(value_flt), err = E_PARAM);
 
     if(value_flt < 0.0f) {
       value->raw_value = 0u;
-      err = E_OVERFLOW;
-    } else if(value_flt >= (float)valmask + 1.0f) {
-      value->raw_value = valmask;
-      err = E_OVERFLOW;
     } else {
-      value->raw_value = (uint32_t)value_flt;
+      if(value_flt >= (float)valmask) {
+        value->raw_value = valmask == 1u ? valmask : valmask - 1u;
+      } else {
+        value->raw_value = (uint32_t)value_flt;
+      }
     }
 
   } while(0);
@@ -808,27 +838,26 @@ static error_t signals_phy_to_raw_sint(can_signal_value_t *value, uint32_t valma
   do {
     BREAK_IF_ACTION(value == NULL, err = E_PARAM);
 
-    value->raw_value = valmask;
-
-    BREAK_IF(!isfinite(value->phy_value));
-    BREAK_IF(gain == 0.0f);
-
     signbit = (valmask >> 1) + 1u;
     limit = (float)signbit;
+
+    value->raw_value = signbit;
+
+    BREAK_IF_ACTION(!isfinite(value->phy_value), err = E_PARAM);
+    BREAK_IF_ACTION(gain == 0.0f, err = E_PARAM);
+
 
     value_flt = value->phy_value;
     value_flt -= offset;
     value_flt /= gain;
     value_flt = roundf(value_flt);
 
-    BREAK_IF(isnan(value_flt));
+    BREAK_IF_ACTION(!isfinite(value_flt), err = E_PARAM);
 
-    if(value_flt < -limit) {
-      value->raw_value = signbit;
-      err = E_OVERFLOW;
+    if(value_flt <= -limit) {
+      value->raw_value = valmask == 1u ? signbit : signbit + 1u;
     } else if(value_flt >= limit) {
       value->raw_value = signbit - 1u;
-      err = E_OVERFLOW;
     } else {
       value->raw_value = (uint32_t)(int32_t)value_flt & valmask;
     }
@@ -851,7 +880,7 @@ static error_t signals_raw_to_phy_uint(can_signal_value_t *value, uint32_t valma
     value_flt *= gain;
     value_flt += offset;
 
-    BREAK_IF_ACTION(!isfinite(value_flt), err = E_OVERFLOW);
+    BREAK_IF_ACTION(!isfinite(value_flt), err = E_PARAM);
 
     value->phy_value = value_flt;
   } while(0);
@@ -881,7 +910,7 @@ static error_t signals_raw_to_phy_sint(can_signal_value_t *value, uint32_t valma
     value_flt *= gain;
     value_flt += offset;
 
-    BREAK_IF_ACTION(!isfinite(value_flt), err = E_OVERFLOW);
+    BREAK_IF_ACTION(!isfinite(value_flt), err = E_PARAM);
 
     value->phy_value = value_flt;
   } while(0);
@@ -893,13 +922,23 @@ static error_t signals_invalidate_upstream_message(signals_runtime_message_ctx_t
 {
   error_t err = E_OK;
   signals_runtime_signal_tree_t *signal;
+  ecu_core_runtime_value_ctx_t value;
+  uint32_t invalid_raw;
 
   do {
     message->counter_valid = false;
     signal = message->signals_tree;
     while(signal != NULL) {
-      if(signal->parameter_ptr != NULL) {
-        err = ecu_config_common_set_external_parameter(signal->signal_config->parameter_id, NULL);
+      if(signal->parameter_ptr != NULL && signal->signal_config != NULL) {
+        if(signal->signal_config->description.bitlength > 1u) {
+          invalid_raw = signals_get_invalid_raw(signal->signal_config);
+          value.value = invalid_raw;
+        } else {
+          value.value = 0u;
+        }
+        value.valid = false;
+
+        err = ecu_config_common_set_external_parameter(signal->signal_config->parameter_id, &value);
         BREAK_IF(err != E_OK);
       }
       signal = signal->next;

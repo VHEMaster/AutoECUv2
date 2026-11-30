@@ -18,7 +18,7 @@
 #define SIGNALS_CONFIG_SIGNALS_DOWNSTREAM_LIST_SIZE_MAX   128u
 
 #define SIGNALS_CONFIG_MESSAGES_UPSTREAM_LIST_SIZE_MAX    16u
-#define SIGNALS_CONFIG_MESSAGES_DOWNSTREAM_LIST_SIZE_MAX  32u
+#define SIGNALS_CONFIG_MESSAGES_DOWNSTREAM_LIST_SIZE_MAX  24u
 
 typedef enum {
   SIGNALS_CONFIG_VERSION_V1 = 0,
@@ -30,6 +30,8 @@ typedef struct {
     uint32_t message_id;
     can_signal_description_t description;
     ecu_config_parameter_id_t parameter_id;
+    bool invalid_raw_value_configured;
+    uint32_t invalid_raw_value;
 }signals_config_signal_description_t;
 
 typedef struct {

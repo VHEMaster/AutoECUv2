@@ -13,10 +13,21 @@ static error_t signals_invalidate_external_parameters(signals_ctx_t *ctx)
 {
   error_t err = E_OK;
   signals_runtime_signal_tree_t *signal;
+  ecu_core_runtime_value_ctx_t value;
+  uint32_t invalid_raw;
 
   for(uint32_t i = 0; i < ctx->runtime.messages_upstream.signals_used; i++) {
     signal = &ctx->runtime.messages_upstream.signal_tree[i];
-    err = ecu_config_common_set_external_parameter(signal->signal_config->parameter_id, NULL);
+
+    if(signal->signal_config->description.bitlength > 1u) {
+      invalid_raw = signals_get_invalid_raw(signal->signal_config);
+      value.value = invalid_raw;
+    } else {
+      value.value = 0u;
+    }
+    value.valid = false;
+
+    err = ecu_config_common_set_external_parameter(signal->signal_config->parameter_id, &value);
     BREAK_IF(err != E_OK);
   }
 

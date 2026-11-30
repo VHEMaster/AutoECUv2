@@ -98,6 +98,8 @@ static const signals_config_t ecu_comm_signals_default_config[ECU_COMM_SIGNALS_M
                       .type = ECU_SENSOR_TYPE_CKP, .instance = ECU_SENSOR_CKP_1,
                       .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM,
                   }},
+                  .invalid_raw_value_configured = false,
+                  .invalid_raw_value = 0u,
               },
               {
                   .enabled = true,
@@ -115,6 +117,8 @@ static const signals_config_t ecu_comm_signals_default_config[ECU_COMM_SIGNALS_M
                       .type = ECU_SENSOR_TYPE_PRESSURE, .instance = ECU_SENSOR_PRESSURE_1,
                       .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_PRESSURE_READ_PARAM_PRESSURE,
                   }},
+                  .invalid_raw_value_configured = false,
+                  .invalid_raw_value = 0u,
               },
               {
                   .enabled = true,
@@ -132,6 +136,8 @@ static const signals_config_t ecu_comm_signals_default_config[ECU_COMM_SIGNALS_M
                       .type = ECU_SENSOR_TYPE_TPS, .instance = ECU_SENSOR_TPS_1,
                       .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_TPS_READ_PARAM_THROTTLE_POSITION,
                   }},
+                  .invalid_raw_value_configured = false,
+                  .invalid_raw_value = 0u,
               },
           },
       },
