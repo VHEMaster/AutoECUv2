@@ -44,6 +44,7 @@ typedef struct {
     bool has_counter;
     bool has_crc;
     uint8_t counter_mask;
+    uint8_t counter_max_missed;
     uint8_t crc_poly;
     uint8_t counter_byte_pos;
     uint8_t crc_byte_pos;

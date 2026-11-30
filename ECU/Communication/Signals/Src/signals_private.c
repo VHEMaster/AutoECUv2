@@ -123,6 +123,9 @@ static error_t signals_validate_message_layout(const signals_config_message_desc
     }
     if(message->has_counter) {
       BREAK_IF_ACTION(message->counter_byte_pos >= message->message_len, err = E_PARAM);
+      BREAK_IF_ACTION(message->counter_mask == 0u ||
+          (message->counter_mask & (message->counter_mask + 1u)) != 0u, err = E_PARAM);
+      BREAK_IF_ACTION(message->counter_max_missed >= message->counter_mask, err = E_PARAM);
     }
     if(message->has_crc && message->has_counter) {
       BREAK_IF_ACTION(message->crc_byte_pos == message->counter_byte_pos, err = E_PARAM);
@@ -527,7 +530,7 @@ static error_t signals_handle_upstream_message(signals_runtime_messages_fifo_ite
   ecu_core_runtime_value_ctx_t value;
   uint32_t valmask;
   uint8_t crc_calculated, crc_received;
-  uint8_t counter_received, counter_expected;
+  uint8_t counter_received, counter_delta;
   uint32_t invalid_raw;
 
   do {
@@ -581,9 +584,9 @@ static error_t signals_handle_upstream_message(signals_runtime_messages_fifo_ite
 
     if(message_config->has_counter) {
       counter_received = working_item->message.payload[message_config->counter_byte_pos] & message_config->counter_mask;
-      counter_expected = (message->periodic_counter + 1) & message_config->counter_mask;
+      counter_delta = (counter_received - message->periodic_counter) & message_config->counter_mask;
       if(message->counter_valid == true) {
-        if(counter_received != counter_expected) {
+        if(counter_delta == 0u || counter_delta > (uint32_t)message_config->counter_max_missed + 1u) {
           err = E_BADRESP;
           // TODO: error handling
           break;
