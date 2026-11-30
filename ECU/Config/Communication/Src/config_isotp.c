@@ -175,6 +175,11 @@ error_t ecu_comm_isotp_get_default_config(ecu_comm_isotp_t instance, isotp_confi
     isotp_ctx = &ecu_comm_isotp_ctx[instance];
 
     memcpy(config, isotp_ctx->config_default, sizeof(isotp_config_t));
+#ifdef BOOTLOADER
+    if(instance == ECU_COMM_ISOTP_2) {
+      config->format = CAN_FRAME_FORMAT_FDCAN;
+    }
+#endif /* BOOTLOADER */
     config->enabled = ecu_comm_isotp_enabled_default[instance];
 
   } while(0);

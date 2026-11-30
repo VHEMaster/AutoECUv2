@@ -76,7 +76,11 @@ static const can_config_t ecu_comm_can_default_config[ECU_COMM_CAN_MAX] = {
   [ECU_COMM_CAN_1] = {
     .fdcan_supported = true,
     .baudrate = CAN_BAUDRATE_500KBPS,
+#ifdef BOOTLOADER
+    .baudrate_brs = CAN_BAUDRATE_500KBPS,
+#else
     .baudrate_brs = CAN_BAUDRATE_1MBPS,
+#endif /* BOOTLOADER */
     .brs_threshold = 12,
     .global_filter = {
         .reject_remote_std = true,

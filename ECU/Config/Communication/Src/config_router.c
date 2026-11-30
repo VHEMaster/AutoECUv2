@@ -67,27 +67,48 @@ static const router_config_t ecu_comm_router_default_config[ECU_COMM_ROUTER_MAX]
                   .format = CAN_FRAME_FORMAT_CLASSIC,
                   .can_instance = ECU_COMM_CAN_1,
                   .uds_instance = ECU_COMM_UDS_1,
+#ifdef BOOTLOADER
+                  .obd2_instance = ECU_COMM_NONE,
+                  .upstream_phy_msg_id = 0x7E0,
+                  .upstream_func_msg_id = 0x7E0,
+#else
                   .obd2_instance = ECU_COMM_OBD2_1,
                   .upstream_phy_msg_id = 0x7E0,
                   .upstream_func_msg_id = 0x7DF,
+#endif /* BOOTLOADER */
                   .downstream_msg_id = 0x7E8,
               },
               [ECU_COMM_ISOTP_2] = {
-
+#ifdef BOOTLOADER
+                  .enabled = true,
+                  .format = CAN_FRAME_FORMAT_FDCAN,
+                  .can_instance = ECU_COMM_CAN_1,
+                  .uds_instance = ECU_COMM_UDS_2,
+                  .obd2_instance = ECU_COMM_NONE,
+                  .upstream_phy_msg_id = 0x7E0,
+                  .upstream_func_msg_id = 0x7E0,
+                  .downstream_msg_id = 0x7E8,
+#endif /* BOOTLOADER */
               },
           },
           .doip = {
               [ECU_COMM_DOIP_1] = {
                   .enabled = true,
                   .uds_instance = ECU_COMM_UDS_3,
+#ifdef BOOTLOADER
+                  .obd2_instance = ECU_COMM_NONE,
+#else
                   .obd2_instance = ECU_COMM_OBD2_3,
+#endif /* BOOTLOADER */
               },
           },
           .kwp = {
               [ECU_COMM_KWP_1] = {
+#ifndef BOOTLOADER
                   .enabled = true,
                   .uds_instance = ECU_COMM_UDS_2,
                   .obd2_instance = ECU_COMM_OBD2_2,
+#endif /* BOOTLOADER */
               },
           },
       },
