@@ -18,6 +18,7 @@
 
 #include "ipc_sharedmemory.h"
 #include "config_ipc.h"
+#include "config_ipc_sharedmemory.h"
 
 #ifdef CORE_CM7
 #include "config_common_private.h"
@@ -166,6 +167,11 @@ typedef struct {
     uint64_t align ALIGNED_CACHE;
 }ecu_config_common_shareable_ctx_t ALIGNED_CACHE;
 
+#ifdef CORE_CM7
+_Static_assert(sizeof(ecu_config_common_shareable_ctx_t) <= ECU_IPC_SHAREDMEMORY_BUFFER_SIZE_1, "Common parameter IPC capacity");
+_Static_assert(ECU_BANK_MAX <= ECU_ENTITY_INSTANCE_MAX && ECU_CYLINDER_MAX <= ECU_ENTITY_INSTANCE_MAX, "CalcData instance capacity");
+#endif /* CORE_CM7 */
+
 typedef struct {
     ecu_ipc_sharedmemory_t sharedmemory_index;
 #ifdef CORE_CM7
@@ -308,6 +314,9 @@ error_t ecu_config_common_init(ecu_core_ctx_t *ctx)
 void ecu_config_common_ipc_init(void)
 {
   error_t err = E_OK;
+#ifdef CORE_CM4
+  const ecu_config_common_shareable_layout_ctx_t *layout;
+#endif /* CORE_CM4 */
 
   do {
 #ifdef CORE_CM4
@@ -355,6 +364,15 @@ void ecu_config_common_ipc_init(void)
     }
 
 #endif /* CORE_CM7 */
+
+#ifdef CORE_CM4
+    layout = &ecu_config_common_ctx.sharedmemory->layout;
+    BREAK_IF_ACTION(layout->sources_count != ECU_COMMON_OVERALL_SOURCE_MAX, err = E_FAULT);
+    BREAK_IF_ACTION(layout->source_stride_bytes == 0, err = E_FAULT);
+    BREAK_IF_ACTION(layout->source_stride_bytes >
+        (ecu_config_common_ctx.sharedmemory_bytes - sizeof(ecu_config_common_shareable_ctx_t)) / layout->sources_count, err = E_FAULT);
+    BREAK_IF_ACTION(layout->source_capacity > layout->source_stride_bytes / sizeof(ecu_core_runtime_value_ctx_t), err = E_FAULT);
+#endif /* CORE_CM4 */
 
     ecu_config_common_ctx.ipc_initialized = true;
 

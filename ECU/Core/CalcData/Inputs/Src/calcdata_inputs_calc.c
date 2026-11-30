@@ -13,6 +13,16 @@
 #include "calcdata_virtual.h"
 #include "math_misc.h"
 
+STATIC_INLINE float calcdata_inputs_calc_global_publish(ecu_core_ctx_t *ctx,
+    ecu_calcdata_global_read_params_t param, float value)
+{
+  const ecu_core_runtime_value_ctx_t calculated = {
+      .value = value,
+      .valid = true,
+  };
+  return calcdata_virtual_publish(ctx, ECU_CALCDATA_TYPE_GLOBAL, 0, param, &calculated)->value;
+}
+
 void calcdata_inputs_calc_runup_flag(ecu_core_ctx_t *ctx)
 {
   error_t err;
@@ -22,8 +32,10 @@ void calcdata_inputs_calc_runup_flag(ecu_core_ctx_t *ctx)
 
   time_us_t now = time_now_us();
   time_us_t time_delta = time_diff(now, ctx_rt_global->misc.calc_tick_last);
-  time_float_s_t runned_time_overall = ctx_rt_global->misc.runned_time_overall;
-  time_float_s_t running_time_current = ctx_rt_global->misc.running_time_current;
+  const ecu_core_runtime_value_ctx_t *global_internal =
+      ctx_rt_global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].calcdata[ECU_CALCDATA_TYPE_GLOBAL][0].params[ECU_COMMON_READ];
+  time_float_s_t runned_time_overall = global_internal[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL].value;
+  time_float_s_t running_time_current = global_internal[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT].value;
 
   const uint32_t banks_count = ctx_rt_global->banks_count;
   const ckp_data_t *ckp_data;
@@ -41,11 +53,11 @@ void calcdata_inputs_calc_runup_flag(ecu_core_ctx_t *ctx)
   bool *idle_flag_ptr = &ctx_rt_global->misc.idle_flag;
   bool *econ_idle_flag_ptr = &ctx_rt_global->misc.econ_idle_flag;
 
-  bool rpm_idle_flag = *rpm_idle_flag_ptr;
-  bool pos_idle_flag = *pos_idle_flag_ptr;
-  bool runup_flag = *runup_flag_ptr;
-  bool idle_flag = *idle_flag_ptr;
-  bool econ_idle_flag = *econ_idle_flag_ptr;
+  bool rpm_idle_flag = global_internal[ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
+  bool pos_idle_flag = global_internal[ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
+  bool runup_flag = global_internal[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
+  bool idle_flag;
+  bool econ_idle_flag;
   bool t_pos_idle_flag;
   bool t_rpm_idle_flag;
   float pos_idle_flag_cmp_value;
@@ -68,14 +80,15 @@ void calcdata_inputs_calc_runup_flag(ecu_core_ctx_t *ctx)
     runup_flag = false;
   }
 
+  runup_flag = calcdata_inputs_calc_global_publish(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG,
+      runup_flag ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE) != ECU_RUNTIME_PARAMETER_FALSE;
+
   if(runup_flag) {
     running_time_current += time_delta * TIME_S_IN_US;
     runned_time_overall += time_delta * TIME_S_IN_US;
   } else {
     running_time_current = 0.0f;
-    idle_flag = false;
     rpm_idle_flag = false;
-    econ_idle_flag = false;
   }
 
   switch(ctx_cal_calcdata->setup.idle.pos_flag_mode) {
@@ -122,7 +135,8 @@ void calcdata_inputs_calc_runup_flag(ecu_core_ctx_t *ctx)
       break;
     }
   }
-  pos_idle_flag = t_pos_idle_flag;
+  pos_idle_flag = calcdata_inputs_calc_global_publish(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG,
+      t_pos_idle_flag ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE) != ECU_RUNTIME_PARAMETER_FALSE;
 
   t_rpm_idle_flag = true;
   for(ecu_bank_t b = 0; b < banks_count; b++) {
@@ -146,13 +160,18 @@ void calcdata_inputs_calc_runup_flag(ecu_core_ctx_t *ctx)
       break;
     }
   }
-  rpm_idle_flag = t_rpm_idle_flag;
+  rpm_idle_flag = calcdata_inputs_calc_global_publish(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG,
+      t_rpm_idle_flag ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE) != ECU_RUNTIME_PARAMETER_FALSE;
 
-  idle_flag = runup_flag && pos_idle_flag && rpm_idle_flag;
-  econ_idle_flag = runup_flag && pos_idle_flag && !rpm_idle_flag;
+  idle_flag = calcdata_inputs_calc_global_publish(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_IDLE_FLAG,
+      runup_flag && pos_idle_flag && rpm_idle_flag ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE) != ECU_RUNTIME_PARAMETER_FALSE;
+  econ_idle_flag = calcdata_inputs_calc_global_publish(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_ECON_IDLE_FLAG,
+      runup_flag && pos_idle_flag && !rpm_idle_flag ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE) != ECU_RUNTIME_PARAMETER_FALSE;
 
-  ctx_rt_global->misc.runned_time_overall = runned_time_overall;
-  ctx_rt_global->misc.running_time_current = running_time_current;
+  ctx_rt_global->misc.runned_time_overall = calcdata_inputs_calc_global_publish(ctx,
+      ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL, runned_time_overall);
+  ctx_rt_global->misc.running_time_current = calcdata_inputs_calc_global_publish(ctx,
+      ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT, running_time_current);
   ctx_rt_global->misc.calc_tick_last = now;
 
   *idle_flag_ptr = idle_flag;
@@ -379,6 +398,7 @@ void calcdata_inputs_calc_mass_air_flow(ecu_core_ctx_t *ctx)
   const uint32_t banks_count = ctx->runtime.global.banks_count;
   ecu_core_runtime_value_ctx_t output_value;
   const ecu_core_runtime_value_ctx_t *final_value;
+  const ecu_core_runtime_value_ctx_t *value;
   const ecu_core_runtime_value_ctx_t *input_ckp_rpm;
   const ecu_core_runtime_value_ctx_t *input_cycle_charge;
   const ecu_core_runtime_banked_source_bank_input_ctx_t *inputs;
@@ -418,7 +438,7 @@ void calcdata_inputs_calc_mass_air_flow(ecu_core_ctx_t *ctx)
   output_value.value = 0.0f;
   output_value.valid = banks_count > 0;
   for(ecu_bank_t b = 0; b < banks_count; b++) {
-    const ecu_core_runtime_value_ctx_t *value =
+    value =
         &ctx->runtime.banked.source.banks[b].inputs[CALCDATA_RELATION_INPUT_SOURCE_CALC_MASS_AIR_FLOW].value;
     output_value.value += value->value;
     output_value.valid &= value->valid;

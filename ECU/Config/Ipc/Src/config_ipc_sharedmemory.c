@@ -8,16 +8,12 @@
 #include "config_ipc_sharedmemory.h"
 #include "compiler.h"
 
-#define ECU_IPC_SHAREDMEMORY_BUFFER_SIZE_1 (49152u)
-#define ECU_IPC_SHAREDMEMORY_BUFFER_SIZE_2 (1024u)
-
 #define IPC_SHAREDMEMORY_BUFFER_SECTION SHARED_SECTION_EX("sharedmemory")
 
-static IPC_SHAREDMEMORY_BUFFER_SECTION
-uint8_t ecu_config_sharedmemory_buffer_1[ECU_IPC_SHAREDMEMORY_BUFFER_SIZE_1];
-
-static IPC_SHAREDMEMORY_BUFFER_SECTION
-uint8_t ecu_config_sharedmemory_buffer_2[ECU_IPC_SHAREDMEMORY_BUFFER_SIZE_2];
+static IPC_SHAREDMEMORY_BUFFER_SECTION struct {
+    uint8_t buffer_1[ECU_IPC_SHAREDMEMORY_BUFFER_SIZE_1];
+    uint8_t buffer_2[ECU_IPC_SHAREDMEMORY_BUFFER_SIZE_2];
+}ecu_config_sharedmemory_buffers;
 
 typedef struct {
     ipc_sharedmemory_ctx_t *ctx;
@@ -32,15 +28,15 @@ static RAM_SECTION ecu_ipc_sharedmemory_ctx_t ecu_ipc_sharedmemory_ctx[ECU_IPC_S
     [ECU_IPC_SHAREDMEMORY_1] = {
       .init = {
           .instance = ECU_IPC_SHAREDMEMORY_1,
-          .size = sizeof(ecu_config_sharedmemory_buffer_1),
-          .buffer = ecu_config_sharedmemory_buffer_1,
+          .size = sizeof(ecu_config_sharedmemory_buffers.buffer_1),
+          .buffer = ecu_config_sharedmemory_buffers.buffer_1,
       },
     },
     [ECU_IPC_SHAREDMEMORY_2] = {
       .init = {
           .instance = ECU_IPC_SHAREDMEMORY_2,
-          .size = sizeof(ecu_config_sharedmemory_buffer_2),
-          .buffer = ecu_config_sharedmemory_buffer_2,
+          .size = sizeof(ecu_config_sharedmemory_buffers.buffer_2),
+          .buffer = ecu_config_sharedmemory_buffers.buffer_2,
       },
     },
 };

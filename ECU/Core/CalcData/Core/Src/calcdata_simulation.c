@@ -119,7 +119,7 @@ static calcdata_simulation_parameter_t simulated_calcdata_banks[ECU_BANK_MAX][EC
 };
 
 static void calcdata_simulation_parameters_apply(ecu_core_runtime_global_instance_parameters_ctx_t *instance,
-    const volatile calcdata_simulation_parameter_t *simulation, bool apply)
+    const calcdata_simulation_parameter_t *simulation, bool apply)
 {
   ecu_core_runtime_value_ctx_t *value;
   bool enabled;
