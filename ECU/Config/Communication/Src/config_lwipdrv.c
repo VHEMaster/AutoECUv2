@@ -6,9 +6,9 @@
  */
 
 #include "config_lwipdrv.h"
-#ifdef CORE_CM7
+#ifdef ECU_COMM_RPC_CALLER
 #include "config_comm_rpc.h"
-#endif /* CORE_CM7 */
+#endif /* ECU_COMM_RPC_CALLER */
 #ifdef CORE_CM4
 #include "config_ipc_rpc_executor.h"
 #include "ipc_rpc_pack.h"
@@ -27,17 +27,21 @@ static error_t ecu_comm_lwipdrv_rpc_executor_reset_execute(uint32_t *p_resp_coun
 
 typedef struct ecu_comm_lwipdrv_ctx_tag {
 #ifdef CORE_CM7
+#ifndef BOOTLOADER
     ecu_comm_rpc_ctx_t rpc_configure;
     ecu_comm_rpc_ctx_t rpc_reset;
+#endif /* BOOTLOADER */
   const lwipdrv_config_t *config_default;
 #endif /* CORE_CM7 */
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
     lwipdrv_init_ctx_t init;
     lwipdrv_ctx_t *ctx;
 
+#ifndef BOOTLOADER
     ecu_comm_instance_t rpc_instance;
     const void *rpc_pointer;
-#endif /* CORE_CM4 */
+#endif /* BOOTLOADER */
+#endif /* ECU_COMM_LOCAL */
 }ecu_comm_lwipdrv_ctx_t;
 
 #ifdef CORE_CM7
@@ -50,7 +54,11 @@ static const lwipdrv_config_t ecu_comm_lwipdrv_default_config[ECU_COMM_LWIPDRV_M
       .lcp_echo_fails = 3u,
       .rs422_enabled = true,
       .winusb_enabled = true,
+#ifdef BOOTLOADER
+      .vcp_enabled = true,
+#else
       .vcp_enabled = false,
+#endif /* BOOTLOADER */
   },
 };
 
@@ -61,19 +69,19 @@ static const bool ecu_comm_lwipdrv_enabled_default[ECU_COMM_LWIPDRV_MAX] = {
 
 static RAM_SECTION ecu_comm_lwipdrv_ctx_t ecu_comm_lwipdrv_ctx[ECU_COMM_LWIPDRV_MAX] = {
     [ECU_COMM_LWIPDRV_1] = {
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
       .init = {
           .rs422_instance = ECU_COMM_RS422_1,
           .usb_instance = ECU_COMM_USB_1,
       },
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 #ifdef CORE_CM7
       .config_default = &ecu_comm_lwipdrv_default_config[ECU_COMM_LWIPDRV_1],
 #endif /* CORE_CM7 */
     },
 };
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 error_t ecu_comm_lwipdrv_init(ecu_comm_lwipdrv_t instance, lwipdrv_ctx_t *ctx)
 {
   error_t err = E_OK;
@@ -100,8 +108,10 @@ error_t ecu_comm_lwipdrv_init(ecu_comm_lwipdrv_t instance, lwipdrv_ctx_t *ctx)
     err = ecu_comm_get_doip_ctx(ECU_COMM_DOIP_1, &lwipdrv_ctx->init.doip_ctx);
     BREAK_IF(err != E_OK);
 
+#ifndef BOOTLOADER
     err = ecu_comm_get_tunerstudio_ctx(ECU_COMM_TUNERSTUDIO_1, &lwipdrv_ctx->init.tunerstudio_ctx);
     BREAK_IF(err != E_OK);
+#endif /* BOOTLOADER */
 
     err = lwipdrv_init(lwipdrv_ctx->ctx, &lwipdrv_ctx->init);
     BREAK_IF(err != E_OK);
@@ -109,6 +119,7 @@ error_t ecu_comm_lwipdrv_init(ecu_comm_lwipdrv_t instance, lwipdrv_ctx_t *ctx)
     err = ecu_comm_set_comm_enabled(ECU_COMM_TYPE_LWIPDRV, instance, false);
     BREAK_IF(err != E_OK);
 
+#ifndef BOOTLOADER
     err = ecu_ipc_rpc_executor_register_func(ECU_IPC_RPC_EXECUTOR_1, ECU_IPC_RPC_FUNC_LWIPDRV_CONFIGURE, 2u,
         ecu_comm_lwipdrv_rpc_executor_configure_unpack, ecu_comm_lwipdrv_rpc_executor_configure_execute, NULL, lwipdrv_ctx);
     BREAK_IF(err != E_OK);
@@ -116,12 +127,12 @@ error_t ecu_comm_lwipdrv_init(ecu_comm_lwipdrv_t instance, lwipdrv_ctx_t *ctx)
     err = ecu_ipc_rpc_executor_register_func(ECU_IPC_RPC_EXECUTOR_1, ECU_IPC_RPC_FUNC_LWIPDRV_RESET, 1u,
         ecu_comm_lwipdrv_rpc_executor_reset_unpack, ecu_comm_lwipdrv_rpc_executor_reset_execute, NULL, lwipdrv_ctx);
     BREAK_IF(err != E_OK);
-
+#endif /* BOOTLOADER */
   } while(0);
 
   return err;
 }
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
 #ifdef CORE_CM7
 error_t ecu_comm_lwipdrv_get_default_config(ecu_comm_lwipdrv_t instance, lwipdrv_config_t *config)
@@ -153,18 +164,18 @@ error_t ecu_comm_lwipdrv_configure(ecu_comm_lwipdrv_t instance, const lwipdrv_co
 
     lwipdrv_ctx = &ecu_comm_lwipdrv_ctx[instance];
 
-#ifdef CORE_CM7
+#ifdef ECU_COMM_RPC_CALLER
     err = ecu_comm_rpc_call(&lwipdrv_ctx->rpc_configure, ECU_IPC_RPC_FUNC_LWIPDRV_CONFIGURE,
         instance, config, sizeof(*config), ALIGNOF(lwipdrv_config_t));
-#endif /* CORE_CM7 */
+#endif /* ECU_COMM_RPC_CALLER */
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
     err = lwipdrv_configure(lwipdrv_ctx->ctx, config);
     BREAK_IF(err != E_OK);
 
     err = ecu_comm_set_comm_enabled(ECU_COMM_TYPE_LWIPDRV, instance, lwipdrv_ctx->ctx->config.enabled);
     BREAK_IF(err != E_OK);
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
   } while(0);
 
@@ -181,14 +192,14 @@ error_t ecu_comm_lwipdrv_reset(ecu_comm_lwipdrv_t instance)
 
     lwipdrv_ctx = &ecu_comm_lwipdrv_ctx[instance];
 
-#ifdef CORE_CM7
+#ifdef ECU_COMM_RPC_CALLER
     err = ecu_comm_rpc_call(&lwipdrv_ctx->rpc_reset, ECU_IPC_RPC_FUNC_LWIPDRV_RESET,
         instance, NULL, 0u, 1u);
-#endif /* CORE_CM7 */
+#endif /* ECU_COMM_RPC_CALLER */
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
     err = lwipdrv_reset(lwipdrv_ctx->ctx);
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
   } while(0);
 
@@ -286,5 +297,4 @@ static error_t ecu_comm_lwipdrv_rpc_executor_reset_execute(uint32_t *p_resp_coun
 
   return err;
 }
-
 #endif /* CORE_CM4 */

@@ -10,13 +10,13 @@
 
 #include "config_comm.h"
 #include "versioned_lwipdrv.h"
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 #include "lwipdrv.h"
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 error_t ecu_comm_lwipdrv_init(ecu_comm_lwipdrv_t instance, lwipdrv_ctx_t *ctx);
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 error_t ecu_comm_lwipdrv_get_default_config(ecu_comm_lwipdrv_t instance, lwipdrv_config_t *config);
 error_t ecu_comm_lwipdrv_configure(ecu_comm_lwipdrv_t instance, const lwipdrv_config_t *config);
 error_t ecu_comm_lwipdrv_reset(ecu_comm_lwipdrv_t instance);
