@@ -9,34 +9,57 @@
 #include "calcdata_virtual.h"
 
 
+STATIC_INLINE const ecu_core_runtime_value_ctx_t *calcdata_virtual_select_value(
+    const ecu_core_runtime_value_ctx_t *simulated, const ecu_core_runtime_value_ctx_t *diag,
+    const ecu_core_runtime_value_ctx_t *external, const ecu_core_runtime_value_ctx_t *internal)
+{
+  if(simulated->valid) {
+    return simulated;
+  } else if(diag->valid) {
+    return diag;
+  } else if(external->valid) {
+    return external;
+  } else if(internal->valid) {
+    return internal;
+  }
+  return NULL;
+}
+
+static void calcdata_virtual_read_parameters(ecu_core_runtime_value_ctx_t *dest,
+    ecu_core_runtime_value_ctx_t *simulated, const ecu_core_runtime_value_ctx_t *diag,
+    const ecu_core_runtime_value_ctx_t *external, const ecu_core_runtime_value_ctx_t *internal,
+    ecu_runtime_param_index_t count, bool mirror)
+{
+  const ecu_core_runtime_value_ctx_t *value;
+
+  for(ecu_runtime_param_index_t p = 0; p < count; p++) {
+    value = calcdata_virtual_select_value(&simulated[p], &diag[p], &external[p], &internal[p]);
+    if(value != NULL) {
+      dest[p].value = value->value;
+      dest[p].valid = true;
+      if(mirror && value != &simulated[p]) {
+        simulated[p].value = value->value;
+      }
+    } else {
+      dest[p].valid = false;
+      if(mirror) {
+        simulated[p].valid = false;
+      }
+    }
+  }
+}
+
 #define CALCDATA_VIRTUAL_READ(ctx, TYPEUPPERCASE, typelowercase, INSTUPPERCASE, instlowercase) \
 { \
-  const ecu_core_runtime_value_ctx_t *value_src; \
-  ecu_core_runtime_value_ctx_t *value_dest; \
-  ecu_core_runtime_value_ctx_t *value_sim; \
-  bool valid = false; \
-  for(ecu_##typelowercase##_##instlowercase##_t i = 0; i < ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_MAX; i++) {  \
-    for(ecu_##typelowercase##_##instlowercase##_read_params_t param = 0; param < ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_READ_PARAM_MAX; param++) { \
-      valid = false;  \
-      value_dest = &ctx->runtime.global.parameters.typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_READ][param]; \
-      value_sim = &ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_SIMULATED].typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_READ][param];  \
-      for(ecu_core_runtime_parameters_virtual_source_t source = 0; source < ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_MAX; source++) {  \
-        value_src = &ctx->runtime.global.parameters_virtual[source].typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_READ][param];  \
-        if(value_src->valid) {  \
-          value_dest->value = value_src->value; \
-          value_dest->valid = value_src->valid; \
-          valid = true; \
-          if(source != ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_SIMULATED) { \
-            value_sim->value = value_src->value; \
-          } \
-          break;  \
-        } \
-      } \
-      if(!valid) {  \
-        value_sim->valid = false; \
-        value_dest->valid = false; \
-      } \
-    } \
+  const ecu_core_runtime_global_ctx_t *global = &ctx->runtime.global; \
+  for(ecu_##typelowercase##_##instlowercase##_t i = 0; i < ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_MAX; i++) { \
+    calcdata_virtual_read_parameters( \
+        global->parameters.typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_READ], \
+        global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_SIMULATED].typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_READ], \
+        global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_DIAG].typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_READ], \
+        global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_EXTERNAL].typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_READ], \
+        global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_READ], \
+        ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_READ_PARAM_MAX, true); \
   } \
 }
 
