@@ -69,6 +69,8 @@ int main(void)
       .read = bootloader_memory_read,
       .complete = bootloader_storage_complete,
       .is_valid = bootloader_storage_is_valid,
+      .qspi_erase_start = bootloader_storage_qspi_erase_start,
+      .qspi_erase_poll = bootloader_storage_qspi_erase_poll,
   };
 
   if(request == BOOTLOADER_REQUEST_APPLICATION && bootloader_boot_application_valid()) {
