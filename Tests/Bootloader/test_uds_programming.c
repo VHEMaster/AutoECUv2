@@ -207,8 +207,13 @@ int main(void)
   test_time += UDS_PROGRAMMING_OWNER_TIMEOUT;
   uds_programming_loop();
 
-  const uint8_t erase_qspi[] = {0x31, 0x01, 0xFF, 0x01, 0x90, 0, 0, 0};
+  uint8_t erase_qspi[] = {0x31, 0x01, 0xFF, 0x01, 0x90, 0, 0, 0};
   uint8_t write_qspi[] = {0x3D, 0x44, 0x90, 0, 0, 0, 0, 0, 0, 2, 0x12, 0x34};
+  put_u32(&erase_qspi[4], BOOTLOADER_QSPI_WRITABLE_END);
+  assert(request(3u, erase_qspi, sizeof(erase_qspi)) == UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+  put_u32(&erase_qspi[4], BOOTLOADER_QSPI_ADDRESS + 2u);
+  assert(request(3u, erase_qspi, sizeof(erase_qspi)) == UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+  put_u32(&erase_qspi[4], BOOTLOADER_QSPI_ADDRESS);
   assert(request(3u, erase_qspi, sizeof(erase_qspi)) == UDS_RESPONSE_OK);
   assert(response_length == 4u && response[0] == 0x71 && response[3] == 1u);
   assert(request(4u, write_qspi, sizeof(write_qspi)) == UDS_RESPONSE_BUSY_REPEAT_REQUEST);
@@ -220,6 +225,10 @@ int main(void)
   assert(request(3u, write_qspi, sizeof(write_qspi)) == UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
   put_u32(&write_qspi[2], BOOTLOADER_QSPI_ADDRESS + 511u);
   assert(request(3u, write_qspi, sizeof(write_qspi)) == UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+  assert(read_memory(3u, BOOTLOADER_QSPI_END, 1u) == UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+  assert(read_memory(3u, BOOTLOADER_QSPI_END - 1u, 2u) == UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+  assert(read_memory(3u, BOOTLOADER_QSPI_ADDRESS, 0xFFFFFFFFu) == UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+  assert(read_memory(3u, BOOTLOADER_QSPI_ADDRESS, 0u) == UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
   assert(uds_programming_complete(3u) == UDS_RESPONSE_OK);
   assert(valid && completed == 1u && writes == 3u);
 

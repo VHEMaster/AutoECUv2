@@ -19,7 +19,10 @@ _Static_assert(BOOTLOADER_QSPI_PAGE_SIZE == ECU_FLASH_PAGE_SIZE, "QSPI page size
 
 static qspi_ctx_t *bootloader_storage_ctx;
 static BUFFER_DMA ALIGNED_CACHE uint32_t bootloader_storage_buffer[8u];
-static BUFFER_DMA ALIGNED_CACHE uint8_t bootloader_storage_qspi_buffer[BOOTLOADER_QSPI_PAGE_SIZE + 2u];
+#define BOOTLOADER_STORAGE_QSPI_BUFFER_SIZE \
+    ((BOOTLOADER_QSPI_PAGE_SIZE + 2u + ALIGNMENT_CACHE - 1u) & ~(ALIGNMENT_CACHE - 1u))
+
+static BUFFER_DMA ALIGNED_CACHE uint8_t bootloader_storage_qspi_buffer[BOOTLOADER_STORAGE_QSPI_BUFFER_SIZE];
 
 static const uint32_t bootloader_storage_valid_marker[8u] = {
     BOOTLOADER_STORAGE_MARKER,
@@ -71,7 +74,9 @@ error_t bootloader_storage_init(qspi_ctx_t *ctx)
     BREAK_IF_ACTION(!ctx->initialized, err = E_NOTRDY);
     BREAK_IF_ACTION(ctx->init.flash_size != ECU_FLASH_SIZE ||
         ctx->init.erase_sector_size != ECU_FLASH_SECTOR_SIZE ||
-        ctx->init.prog_page_size < sizeof(bootloader_storage_buffer), err = E_INVALACT);
+        ctx->init.prog_page_size != BOOTLOADER_QSPI_PAGE_SIZE ||
+        ctx->init.flash_dies_count != ECU_FLASH_DIES_COUNT ||
+        ctx->init.memory_base_address != BOOTLOADER_QSPI_ADDRESS, err = E_INVALACT);
 
     bootloader_storage_ctx = ctx;
 
@@ -170,14 +175,6 @@ error_t bootloader_storage_complete(void)
 }
 
 
-static bool bootloader_storage_qspi_range_valid(uint32_t address, uint32_t length, bool write)
-{
-  uint32_t end = write ? BOOTLOADER_QSPI_WRITABLE_END : BOOTLOADER_QSPI_END;
-
-  return address >= BOOTLOADER_QSPI_ADDRESS && address < end &&
-      length != 0u && length <= end - address;
-}
-
 static error_t bootloader_storage_qspi_read_buffer(uint32_t offset, uint32_t length)
 {
   error_t err = qspi_fast_read(bootloader_storage_ctx, offset, bootloader_storage_qspi_buffer, length);
@@ -197,7 +194,7 @@ error_t bootloader_storage_qspi_read(uint32_t address, uint8_t *data, uint16_t l
 
   do {
     BREAK_IF_ACTION(data == NULL || length > BOOTLOADER_QSPI_PAGE_SIZE ||
-        !bootloader_storage_qspi_range_valid(address, length, false), err = E_PARAM);
+        !bootloader_qspi_range_valid(address, length, false), err = E_PARAM);
     BREAK_IF_ACTION(bootloader_storage_ctx == NULL, err = E_NOTRDY);
 
     offset = address - BOOTLOADER_QSPI_ADDRESS;
@@ -224,7 +221,7 @@ error_t bootloader_storage_qspi_write(uint32_t address, const uint8_t *data, uin
 
   do {
     BREAK_IF_ACTION(data == NULL || length > BOOTLOADER_QSPI_PAGE_SIZE ||
-        !bootloader_storage_qspi_range_valid(address, length, true) ||
+        !bootloader_qspi_range_valid(address, length, true) ||
         ((address | length) & 1u) != 0u, err = E_PARAM);
     offset = address - BOOTLOADER_QSPI_ADDRESS;
     BREAK_IF_ACTION((offset % BOOTLOADER_QSPI_PAGE_SIZE) + length > BOOTLOADER_QSPI_PAGE_SIZE, err = E_PARAM);
@@ -266,7 +263,7 @@ error_t bootloader_storage_qspi_erase(uint32_t address)
   error_t err = E_OK;
 
   do {
-    BREAK_IF_ACTION(!bootloader_storage_qspi_range_valid(address, BOOTLOADER_QSPI_SECTOR_SIZE, true) ||
+    BREAK_IF_ACTION(!bootloader_qspi_range_valid(address, BOOTLOADER_QSPI_SECTOR_SIZE, true) ||
         (address % BOOTLOADER_QSPI_SECTOR_SIZE) != 0u, err = E_PARAM);
     BREAK_IF_ACTION(bootloader_storage_ctx == NULL, err = E_NOTRDY);
 

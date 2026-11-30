@@ -282,14 +282,6 @@ static uds_response_code_t uds_programming_transfer(const uint8_t *data, uint16_
   return code;
 }
 
-static bool uds_programming_qspi_range_valid(uint32_t address, uint32_t length, bool write)
-{
-  uint32_t end = write ? BOOTLOADER_QSPI_WRITABLE_END : BOOTLOADER_QSPI_END;
-
-  return address >= BOOTLOADER_QSPI_ADDRESS && address < end &&
-      length != 0u && length <= end - address;
-}
-
 static bool uds_programming_qspi_request(const uint8_t *data, uint16_t length)
 {
   bool qspi = false;
@@ -331,7 +323,7 @@ static uds_response_code_t uds_programming_qspi_handle(uint64_t owner, const uin
         BREAK_IF_ACTION(length != 8u, code = UDS_RESPONSE_INVALID_MESSAGE_LENGTH_OR_FORMAT);
         BREAK_IF_ACTION(data[1] != 1u, code = UDS_RESPONSE_SUBFUNCTION_NOT_SUPPORTED);
         address = uds_programming_read_u32(&data[4]);
-        BREAK_IF_ACTION(!uds_programming_qspi_range_valid(address, BOOTLOADER_QSPI_SECTOR_SIZE, true) ||
+        BREAK_IF_ACTION(!bootloader_qspi_range_valid(address, BOOTLOADER_QSPI_SECTOR_SIZE, true) ||
             address % BOOTLOADER_QSPI_SECTOR_SIZE != 0u, code = UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
         ctx->owner = owner;
         err = ctx->init.qspi_erase(address);
@@ -347,7 +339,7 @@ static uds_response_code_t uds_programming_qspi_handle(uint64_t owner, const uin
         address = uds_programming_read_u32(&data[2]);
         size = uds_programming_read_u32(&data[6]);
         BREAK_IF_ACTION(size > UDS_PROGRAMMING_BLOCK_SIZE ||
-            !uds_programming_qspi_range_valid(address, size, false), code = UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
+            !bootloader_qspi_range_valid(address, size, false), code = UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
         ctx->owner = owner;
         err = ctx->init.qspi_read(address, &response[1], size);
         if(err == E_OK) {
@@ -362,7 +354,7 @@ static uds_response_code_t uds_programming_qspi_handle(uint64_t owner, const uin
         size = uds_programming_read_u32(&data[6]);
         BREAK_IF_ACTION(size != length - 10u, code = UDS_RESPONSE_INVALID_MESSAGE_LENGTH_OR_FORMAT);
         BREAK_IF_ACTION(size > UDS_PROGRAMMING_BLOCK_SIZE ||
-            !uds_programming_qspi_range_valid(address, size, true) || ((address | size) & 1u) != 0u ||
+            !bootloader_qspi_range_valid(address, size, true) || ((address | size) & 1u) != 0u ||
             (address % BOOTLOADER_QSPI_PAGE_SIZE) + size > BOOTLOADER_QSPI_PAGE_SIZE,
             code = UDS_RESPONSE_REQUEST_OUT_OF_RANGE);
         ctx->owner = owner;

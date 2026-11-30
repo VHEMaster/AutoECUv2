@@ -8,6 +8,9 @@
 #ifndef COMMON_INC_BOOTLOADER_LAYOUT_H_
 #define COMMON_INC_BOOTLOADER_LAYOUT_H_
 
+#include <stdint.h>
+#include <stdbool.h>
+
 #define BOOTLOADER_FLASH_ADDRESS       0x08000000u
 #define BOOTLOADER_CM7_ADDRESS         0x08040000u
 #define BOOTLOADER_CM4_ADDRESS         0x08100000u
@@ -25,5 +28,13 @@
 
 #define BOOTLOADER_BANK_SECTORS        ((BOOTLOADER_CM4_ADDRESS - BOOTLOADER_FLASH_ADDRESS) / BOOTLOADER_SECTOR_SIZE)
 #define BOOTLOADER_RESERVED_SECTORS    ((BOOTLOADER_CM7_ADDRESS - BOOTLOADER_FLASH_ADDRESS) / BOOTLOADER_SECTOR_SIZE)
+
+static inline bool bootloader_qspi_range_valid(uint32_t address, uint32_t length, bool write)
+{
+  uint32_t end = write ? BOOTLOADER_QSPI_WRITABLE_END : BOOTLOADER_QSPI_END;
+
+  return address >= BOOTLOADER_QSPI_ADDRESS && address < end &&
+      length != 0u && length <= end - address;
+}
 
 #endif /* COMMON_INC_BOOTLOADER_LAYOUT_H_ */
