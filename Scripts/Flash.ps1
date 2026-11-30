@@ -228,6 +228,8 @@ try {
         Write-Host "$name : $($entry.Image)"
         $cliArgs += @('-w', $entry.Image, '-v')
     }
+    # CM7 starts CM4 explicitly after clock initialization. Keep CM4 held at reset.
+    $cliArgs += @('-ob', 'BCM4=0', 'BCM7=1')
     $cliArgs += '-rst'
     Write-Host ('Command: "{0}" {1}' -f $cli, (($cliArgs | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }) -join ' '))
     if ($DryRun) { Write-Host 'Dry run: no device connection or flashing.'; exit 0 }
