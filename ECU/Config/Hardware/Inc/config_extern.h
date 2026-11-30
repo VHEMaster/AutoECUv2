@@ -8,6 +8,7 @@
 #ifndef CONFIG_EXTERN_H_
 #define CONFIG_EXTERN_H_
 
+#include "config_comm_core.h"
 #include "common.h"
 
 #ifdef CORE_CM7
@@ -55,7 +56,7 @@ extern MDMA_HandleTypeDef hmdma_memtomem_stream3;
 extern MDMA_HandleTypeDef hmdma_memtomem_stream4;
 #endif /* CORE_CM7 */
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 extern IWDG_HandleTypeDef hiwdg2;
 
 extern FDCAN_HandleTypeDef hfdcan1;
@@ -68,7 +69,7 @@ extern DMA_HandleTypeDef hdma_usart3_rx;
 extern DMA_HandleTypeDef hdma_usart3_tx;
 extern DMA_HandleTypeDef hdma_m2m_stream2;
 extern DMA_HandleTypeDef hdma_m2m_stream3;
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
 extern EXTI_HandleTypeDef hexti1;
 extern EXTI_HandleTypeDef hexti2;
