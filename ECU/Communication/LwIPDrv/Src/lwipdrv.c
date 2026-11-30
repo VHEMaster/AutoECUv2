@@ -126,7 +126,9 @@ error_t lwipdrv_init(lwipdrv_ctx_t *ctx, const lwipdrv_init_ctx_t *init)
     BREAK_IF_ACTION(ctx->lwip.ppp == NULL, err = E_FAULT);
 
     doip_lwip_init(&ctx->doip, ctx->init.doip_ctx, &ctx->lwip.ppp_netif);
+#ifndef BOOTLOADER
     tunerstudio_lwip_init(&ctx->tunerstudio, ctx->init.tunerstudio_ctx, &ctx->lwip.ppp_netif);
+#endif /* BOOTLOADER */
 
     ctx->initialized = true;
 

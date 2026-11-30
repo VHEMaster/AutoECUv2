@@ -86,7 +86,9 @@ typedef struct lwipdrv_ctx_tag {
 
     lwipdrv_lwip_ctx_t lwip;
     doip_lwip_ctx_t doip;
+#ifndef BOOTLOADER
     tunerstudio_lwip_ctx_t tunerstudio;
+#endif /* BOOTLOADER */
 
 }lwipdrv_ctx_t;
 
