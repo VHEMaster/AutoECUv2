@@ -404,6 +404,9 @@ error_t doip_data_write_downstream(doip_ctx_t *ctx, const doip_message_t *messag
       memcpy(&frame->payload[12], payload, length);
       frame->length = length + 12u;
       fifo->write++;
+      if(length == 6u && payload[0] == 0x50u && (payload[1] == 0x01u || payload[1] == 0x02u)) {
+        conn->session_response_queued = true;
+      }
       if(!(length == 3u && payload[0] == 0x7Fu && payload[2] == 0x78u)) {
         conn->upstream_pending = false;
       }

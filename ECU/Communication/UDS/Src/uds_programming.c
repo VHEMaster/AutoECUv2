@@ -379,8 +379,8 @@ uds_response_code_t uds_programming_complete(uint64_t owner)
 
   do {
     BREAK_IF_ACTION(!ctx->initialized || owner == 0u, code = UDS_RESPONSE_CONDITIONS_NOT_CORRECT);
-    BREAK_IF_ACTION(ctx->owner != owner, code = UDS_RESPONSE_BUSY_REPEAT_REQUEST);
     BREAK_IF(ctx->state == UDS_PROGRAMMING_STATE_COMPLETED);
+    BREAK_IF_ACTION(ctx->owner != owner, code = UDS_RESPONSE_BUSY_REPEAT_REQUEST);
     BREAK_IF_ACTION(ctx->state != UDS_PROGRAMMING_STATE_READY || ctx->pending_words != 0u ||
         !ctx->cm7_vector_written || !ctx->cm4_vector_written, code = UDS_RESPONSE_CONDITIONS_NOT_CORRECT);
 

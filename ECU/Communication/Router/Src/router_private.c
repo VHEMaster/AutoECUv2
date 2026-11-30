@@ -307,6 +307,11 @@ static void router_handle_diag_protocol_isotp(router_ctx_t *ctx, ecu_comm_isotp_
       if(diag_ctx->runtime.isotp_downstream_pending) {
         err = isotp_data_write_downstream(diag_ctx->isotp_ctx, diag_ctx->downstream_data, diag_ctx->downstream_data_len);
         if(err == E_OK) {
+          if(diag_ctx->uds_ctx != NULL && diag_ctx->downstream_data_len == 6u &&
+              diag_ctx->downstream_data[0] == 0x50u &&
+              (diag_ctx->downstream_data[1] == 0x01u || diag_ctx->downstream_data[1] == 0x02u)) {
+            diag_ctx->runtime.session_response_queued = true;
+          }
           diag_ctx->runtime.isotp_downstream_pending = false;
         } else if(err != E_AGAIN) {
           router_reset_isotp(diag_ctx);
@@ -314,6 +319,14 @@ static void router_handle_diag_protocol_isotp(router_ctx_t *ctx, ecu_comm_isotp_
         }
       }
     } while(0);
+
+    if(diag_ctx->runtime.session_response_queued && !diag_ctx->runtime.message_downstream_pending &&
+        !diag_ctx->isotp_ctx->data_downstream.ready && diag_ctx->isotp_ctx->state == ISOTP_STATE_IDLE &&
+        diag_ctx->isotp_ctx->frame_fifo_downstream.read == diag_ctx->isotp_ctx->frame_fifo_downstream.write &&
+        HAL_FDCAN_GetTxFifoFreeLevel(diag_ctx->can_ctx->init.handle) == diag_ctx->can_ctx->init.handle->Init.TxFifoQueueElmtsNbr) {
+      diag_ctx->runtime.session_response_queued = false;
+      uds_session_response_transmitted(((uint64_t)(uintptr_t)diag_ctx->uds_ctx << 32u) | 1u);
+    }
 
   } while(0);
 }

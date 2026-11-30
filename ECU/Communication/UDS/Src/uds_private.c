@@ -18,6 +18,11 @@
 typedef struct {
     uds_session_type_t session;
     time_us_t last_request_time;
+    uds_session_prepare_t prepare;
+    uds_session_transition_t transition;
+    uint64_t transition_owner;
+    uds_session_type_t transition_session;
+    time_us_t transition_time;
 }uds_session_ctx_t;
 
 static uds_session_ctx_t uds_session_ctx = {
@@ -75,8 +80,34 @@ static void uds_response_negative(uds_ctx_t *ctx, uds_response_code_t code)
   ctx->downstream_available = true;
 }
 
+error_t uds_session_register_transition(uds_session_prepare_t prepare, uds_session_transition_t transition)
+{
+  if(prepare == NULL || transition == NULL) {
+    return E_PARAM;
+  }
+  if(uds_session_ctx.transition_owner != 0u) {
+    return E_BUSY;
+  }
+  uds_session_ctx.prepare = prepare;
+  uds_session_ctx.transition = transition;
+  return E_OK;
+}
+
+void uds_session_response_transmitted(uint64_t owner)
+{
+  if(owner != 0u && uds_session_ctx.transition_owner == owner) {
+    uds_session_ctx.transition_owner = 0u;
+    uds_session_ctx.session = uds_session_ctx.transition_session;
+    uds_session_ctx.transition(uds_session_ctx.session);
+  }
+}
+
 uds_session_type_t uds_session_get(void)
 {
+  if(uds_session_ctx.transition_owner != 0u &&
+      time_diff(time_now_us(), uds_session_ctx.transition_time) >= UDS_SESSION_S3_TIMEOUT) {
+    uds_session_ctx.transition_owner = 0u;
+  }
   if(uds_session_ctx.session == UDS_SESSION_EXTENDED_DIAGNOSTIC &&
       time_diff(time_now_us(), uds_session_ctx.last_request_time) >= UDS_SESSION_S3_TIMEOUT) {
     uds_session_ctx.session = UDS_SESSION_DEFAULT;
@@ -167,6 +198,10 @@ void uds_loop_handler(uds_ctx_t *ctx)
 static void uds_sid_diagnostic_session_control(uds_ctx_t *ctx)
 {
   uint8_t subfunction;
+  bool transition = false;
+#ifdef BOOTLOADER
+  uds_response_code_t code;
+#endif /* BOOTLOADER */
 
   do {
     if(ctx->upstream_data_len != 2u) {
@@ -176,6 +211,11 @@ static void uds_sid_diagnostic_session_control(uds_ctx_t *ctx)
 
     subfunction = ctx->upstream_data[1] & 0x7Fu;
 
+    if(uds_session_ctx.transition_owner != 0u) {
+      uds_response_negative(ctx, UDS_RESPONSE_BUSY_REPEAT_REQUEST);
+      break;
+    }
+
     switch(subfunction) {
 #ifdef BOOTLOADER
       case UDS_SESSION_PROGRAMMING:
@@ -184,13 +224,15 @@ static void uds_sid_diagnostic_session_control(uds_ctx_t *ctx)
         }
         break;
       case UDS_SESSION_DEFAULT:
-        /* The boot handoff must be registered before permitting Default Session. */
-        uds_response_negative(ctx, UDS_RESPONSE_CONDITIONS_NOT_CORRECT);
+        transition = true;
         break;
       case UDS_SESSION_EXTENDED_DIAGNOSTIC:
         uds_response_negative(ctx, UDS_RESPONSE_SUBFUNCTION_NOT_SUPPORTED_IN_ACTIVE_SESSION);
         break;
 #else
+      case UDS_SESSION_PROGRAMMING:
+        transition = true;
+        break;
       case UDS_SESSION_DEFAULT:
       case UDS_SESSION_EXTENDED_DIAGNOSTIC:
         uds_session_ctx.session = (uds_session_type_t)subfunction;
@@ -201,6 +243,25 @@ static void uds_sid_diagnostic_session_control(uds_ctx_t *ctx)
         break;
     }
     BREAK_IF(ctx->downstream_available);
+
+    if(transition) {
+      if(!ctx->upstream_physical || (ctx->upstream_data[1] & 0x80u) ||
+          uds_session_ctx.prepare == NULL || uds_session_ctx.transition == NULL ||
+          uds_session_ctx.prepare((uds_session_type_t)subfunction) != E_OK) {
+        uds_response_negative(ctx, UDS_RESPONSE_CONDITIONS_NOT_CORRECT);
+        break;
+      }
+#ifdef BOOTLOADER
+      code = uds_programming_complete(ctx->upstream_owner);
+      if(code != UDS_RESPONSE_OK) {
+        uds_response_negative(ctx, code);
+        break;
+      }
+#endif /* BOOTLOADER */
+      uds_session_ctx.transition_session = (uds_session_type_t)subfunction;
+      uds_session_ctx.transition_owner = ctx->upstream_owner;
+      uds_session_ctx.transition_time = time_now_us();
+    }
 
     if(ctx->upstream_data[1] & 0x80u) {
       ctx->downstream_data_len = 0;

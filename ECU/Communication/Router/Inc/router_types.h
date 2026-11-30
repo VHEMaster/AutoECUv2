@@ -66,6 +66,7 @@ typedef struct {
         bool uds_upstream_pending;
 
         bool isotp_downstream_pending;
+        bool session_response_queued;
     }runtime;
 }router_diag_isotp_ctx_t;
 

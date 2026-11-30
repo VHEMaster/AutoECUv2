@@ -6,6 +6,7 @@
  */
 
 #include "doip_lwip.h"
+#include "uds.h"
 
 #define DOIP_LWIP_TRANSFER_LEN       256u
 #define DOIP_LWIP_LOOP_ITERATIONS    8u
@@ -429,6 +430,13 @@ static void doip_lwip_connection_loop(doip_lwip_connection_t *conn)
 
     doip_lwip_connection_receive(conn);
     doip_lwip_connection_transmit(conn);
+    if(conn->pcb != NULL && conn->unacked == 0u) {
+      doip_connection_t *connection = &ctx->doip_ctx->connections[conn->connection];
+      if(connection->session_response_queued && connection->downstream.read == connection->downstream.write) {
+        connection->session_response_queued = false;
+        uds_session_response_transmitted(((uint64_t)(uintptr_t)connection << 32u) | conn->generation);
+      }
+    }
     if(conn->pcb != NULL) {
       (void)tcp_output(conn->pcb);
     }
