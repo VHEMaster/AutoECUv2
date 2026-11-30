@@ -6,9 +6,9 @@
  */
 
 #include "config_usb.h"
-#ifdef CORE_CM7
+#ifdef ECU_COMM_RPC_CALLER
 #include "config_comm_rpc.h"
-#endif /* CORE_CM7 */
+#endif /* ECU_COMM_RPC_CALLER */
 #ifdef CORE_CM4
 #include "config_ipc_rpc_executor.h"
 #include "ipc_rpc_pack.h"
@@ -23,7 +23,7 @@ typedef struct {
     uint32_t uid[3];
 }usb_rpc_config_t;
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 
 #define ECU_COMM_USB_WINUSB_RX_BUFFER_SIZE      (1024u)
 #define ECU_COMM_USB_WINUSB_TX_BUFFER_SIZE      (2048u)
@@ -45,26 +45,34 @@ static ALIGNED(4) uint8_t ecu_comm_usb_vcp_tx_packet[ECU_COMM_USB_VCP_TX_TRANSFE
 static RAM_D3_SECTION ALIGNED(4) uint8_t ecu_comm_usb_vcp_rx_buffer[ECU_COMM_USB_VCP_RX_BUFFER_SIZE];
 static RAM_D3_SECTION ALIGNED(4) uint8_t ecu_comm_usb_vcp_tx_buffer[ECU_COMM_USB_VCP_TX_BUFFER_SIZE];
 
+#ifndef BOOTLOADER
 static error_t ecu_comm_usb_rpc_executor_configure_unpack(uint32_t arg_index, const void *buffer, uint32_t capacity, uint32_t *p_pos, void *usrdata);
 static error_t ecu_comm_usb_rpc_executor_configure_execute(uint32_t *p_resp_count, error_t *p_result, void *usrdata);
 static error_t ecu_comm_usb_rpc_executor_reset_unpack(uint32_t arg_index, const void *buffer, uint32_t capacity, uint32_t *p_pos, void *usrdata);
 static error_t ecu_comm_usb_rpc_executor_reset_execute(uint32_t *p_resp_count, error_t *p_result, void *usrdata);
-#endif /* CORE_CM4 */
+#endif /* BOOTLOADER */
+#endif /* ECU_COMM_LOCAL */
 
 typedef struct ecu_comm_usb_ctx_tag {
 #ifdef CORE_CM7
+#ifndef BOOTLOADER
     ecu_comm_rpc_ctx_t rpc_configure;
     ecu_comm_rpc_ctx_t rpc_reset;
+#endif /* BOOTLOADER */
     const usb_config_t *config_default;
+#ifndef BOOTLOADER
     usb_rpc_config_t rpc_config;
+#endif /* BOOTLOADER */
 #endif /* CORE_CM7 */
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
     usb_init_ctx_t init;
     usb_ctx_t *ctx;
 
+#ifndef BOOTLOADER
     ecu_comm_instance_t rpc_instance;
     const void *rpc_pointer;
-#endif /* CORE_CM4 */
+#endif /* BOOTLOADER */
+#endif /* ECU_COMM_LOCAL */
 }ecu_comm_usb_ctx_t;
 
 #ifdef CORE_CM7
@@ -82,7 +90,7 @@ static const bool ecu_comm_usb_enabled_default[ECU_COMM_USB_MAX] = {
 
 static RAM_SECTION ecu_comm_usb_ctx_t ecu_comm_usb_ctx[ECU_COMM_USB_MAX] = {
     {
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
         .init = {
             .vid = 0x0483u,
             .pid_composite = 0x5743u,
@@ -119,14 +127,14 @@ static RAM_SECTION ecu_comm_usb_ctx_t ecu_comm_usb_ctx[ECU_COMM_USB_MAX] = {
             .vcp_rx_buffer_size = sizeof(ecu_comm_usb_vcp_rx_buffer),
             .vcp_tx_buffer_size = sizeof(ecu_comm_usb_vcp_tx_buffer),
         },
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 #ifdef CORE_CM7
         .config_default = &ecu_comm_usb_default_config[ECU_COMM_USB_1],
 #endif /* CORE_CM7 */
     },
 };
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 error_t ecu_comm_usb_init(ecu_comm_usb_t instance, usb_ctx_t *ctx)
 {
   error_t err = E_OK;
@@ -144,6 +152,7 @@ error_t ecu_comm_usb_init(ecu_comm_usb_t instance, usb_ctx_t *ctx)
     err = ecu_comm_set_comm_enabled(ECU_COMM_TYPE_USB, instance, false);
     BREAK_IF(err != E_OK);
 
+#ifndef BOOTLOADER
     err = ecu_ipc_rpc_executor_register_func(ECU_IPC_RPC_EXECUTOR_1, ECU_IPC_RPC_FUNC_USB_CONFIGURE, 2u,
         ecu_comm_usb_rpc_executor_configure_unpack, ecu_comm_usb_rpc_executor_configure_execute, NULL, usb_ctx);
     BREAK_IF(err != E_OK);
@@ -151,12 +160,12 @@ error_t ecu_comm_usb_init(ecu_comm_usb_t instance, usb_ctx_t *ctx)
     err = ecu_ipc_rpc_executor_register_func(ECU_IPC_RPC_EXECUTOR_1, ECU_IPC_RPC_FUNC_USB_RESET, 1u,
         ecu_comm_usb_rpc_executor_reset_unpack, ecu_comm_usb_rpc_executor_reset_execute, NULL, usb_ctx);
     BREAK_IF(err != E_OK);
-
+#endif /* BOOTLOADER */
   } while(0);
 
   return err;
 }
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
 #ifdef CORE_CM7
 error_t ecu_comm_usb_get_default_config(ecu_comm_usb_t instance, usb_config_t *config)
@@ -178,7 +187,7 @@ error_t ecu_comm_usb_get_default_config(ecu_comm_usb_t instance, usb_config_t *c
 }
 #endif /* CORE_CM7 */
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
 static error_t ecu_comm_usb_configure_local(ecu_comm_usb_t instance, usb_ctx_t *ctx,
     const usb_config_t *config, const uint32_t uid[3])
 {
@@ -194,7 +203,7 @@ static error_t ecu_comm_usb_configure_local(ecu_comm_usb_t instance, usb_ctx_t *
 
   return err;
 }
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
 error_t ecu_comm_usb_configure(ecu_comm_usb_t instance, const usb_config_t *config)
 {
@@ -206,7 +215,7 @@ error_t ecu_comm_usb_configure(ecu_comm_usb_t instance, const usb_config_t *conf
 
     usb_ctx = &ecu_comm_usb_ctx[instance];
 
-#ifdef CORE_CM7
+#ifdef ECU_COMM_RPC_CALLER
     if(usb_ctx->rpc_configure.fsm.state == IPC_RPC_CALLER_FSM_IDLE) {
       memcpy(&usb_ctx->rpc_config.config, config, sizeof(*config));
       usb_ctx->rpc_config.uid[0] = HAL_GetUIDw0();
@@ -215,12 +224,17 @@ error_t ecu_comm_usb_configure(ecu_comm_usb_t instance, const usb_config_t *conf
     }
     err = ecu_comm_rpc_call(&usb_ctx->rpc_configure, ECU_IPC_RPC_FUNC_USB_CONFIGURE,
         instance, &usb_ctx->rpc_config, sizeof(usb_rpc_config_t), ALIGNOF(usb_rpc_config_t));
-#endif /* CORE_CM7 */
+#endif /* ECU_COMM_RPC_CALLER */
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
     BREAK_IF_ACTION(usb_ctx->ctx == NULL, err = E_INVALACT);
+#ifdef BOOTLOADER
+    const uint32_t uid[] = { HAL_GetUIDw0(), HAL_GetUIDw1(), HAL_GetUIDw2() };
+    err = ecu_comm_usb_configure_local(instance, usb_ctx->ctx, config, uid);
+#else
     err = ecu_comm_usb_configure_local(instance, usb_ctx->ctx, config, usb_ctx->ctx->uid);
-#endif /* CORE_CM4 */
+#endif /* BOOTLOADER */
+#endif /* ECU_COMM_LOCAL */
 
   } while(0);
 
@@ -237,15 +251,15 @@ error_t ecu_comm_usb_reset(ecu_comm_usb_t instance)
 
     usb_ctx = &ecu_comm_usb_ctx[instance];
 
-#ifdef CORE_CM7
+#ifdef ECU_COMM_RPC_CALLER
     err = ecu_comm_rpc_call(&usb_ctx->rpc_reset, ECU_IPC_RPC_FUNC_USB_RESET,
         instance, NULL, 0u, 1u);
-#endif /* CORE_CM7 */
+#endif /* ECU_COMM_RPC_CALLER */
 
-#ifdef CORE_CM4
+#ifdef ECU_COMM_LOCAL
     err = usb_reset(usb_ctx->ctx);
     if(err == E_OK) err = ecu_comm_set_comm_enabled(ECU_COMM_TYPE_USB, instance, false);
-#endif /* CORE_CM4 */
+#endif /* ECU_COMM_LOCAL */
 
   } while(0);
 
@@ -347,5 +361,4 @@ static error_t ecu_comm_usb_rpc_executor_reset_execute(uint32_t *p_resp_count, e
 
   return err;
 }
-
 #endif /* CORE_CM4 */
