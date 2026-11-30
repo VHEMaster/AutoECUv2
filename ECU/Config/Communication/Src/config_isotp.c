@@ -8,10 +8,10 @@
 #include <string.h>
 #include "config_isotp.h"
 #include "ipc_rpc_pack.h"
-#ifdef CORE_CM7
+#if defined(CORE_CM7) && !defined(BOOTLOADER)
 #include "config_comm_rpc.h"
 #include "config_ipc.h"
-#endif /* CORE_CM7 */
+#endif /* CORE_CM7 && !BOOTLOADER */
 #ifdef CORE_CM4
 #include "config_ipc_rpc_executor.h"
 #endif /* CORE_CM4 */
@@ -19,9 +19,10 @@
 
 typedef struct ecu_comm_isotp_ctx_tag ecu_comm_isotp_ctx_t;
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
 static void ecu_comm_isotp_error_callback(isotp_ctx_t *ctx, isotp_error_code_t code, void *userdata);
 
+#ifndef BOOTLOADER
 static error_t ecu_comm_isotp_rpc_executor_configure_unpack(uint32_t arg_index, const void *buffer, uint32_t capacity, uint32_t *p_pos, void *usrdata);
 static error_t ecu_comm_isotp_rpc_executor_configure_execute(uint32_t *p_resp_count, error_t *p_result, void *usrdata);
 static error_t ecu_comm_isotp_rpc_executor_reset_unpack(uint32_t arg_index, const void *buffer, uint32_t capacity, uint32_t *p_pos, void *usrdata);
@@ -36,36 +37,39 @@ static error_t ecu_comm_isotp_rpc_executor_frame_read_downstream_pack(uint32_t a
 static error_t ecu_comm_isotp_rpc_executor_data_read_upstream_unpack(uint32_t arg_index, const void *buffer, uint32_t capacity, uint32_t *p_pos, void *usrdata);
 static error_t ecu_comm_isotp_rpc_executor_data_read_upstream_execute(uint32_t *p_resp_count, error_t *p_result, void *usrdata);
 static error_t ecu_comm_isotp_rpc_executor_data_read_upstream_pack(uint32_t arg_index, void *buffer, uint32_t capacity, uint32_t *p_pos, void *usrdata);
+#endif /* BOOTLOADER */
+#endif /* CORE_CM4 || BOOTLOADER */
 
-#endif /* CORE_CM4 */
-
-#ifdef CORE_CM7
+#if defined(CORE_CM7) && !defined(BOOTLOADER)
 static error_t ecu_comm_isotp_rpc_caller_data_write_downstream_start(uint32_t *func_id, uint32_t *args_count, void *usrdata);
 static error_t ecu_comm_isotp_rpc_caller_data_write_downstream_pack(uint32_t arg_index,
     void *buffer, uint32_t capacity, uint32_t *p_pos, void *usrdata);
-
-#endif /* CORE_CM7 */
+#endif /* CORE_CM7 && !BOOTLOADER */
 
 typedef struct ecu_comm_isotp_ctx_tag {
 #ifdef CORE_CM7
+#ifndef BOOTLOADER
     ecu_comm_rpc_ctx_t rpc_configure;
     ecu_comm_rpc_ctx_t rpc_reset;
     ecu_comm_rpc_ctx_t rpc_frame_write_upstream;
     ecu_comm_rpc_ctx_t rpc_data_write_downstream;
     ecu_comm_rpc_ctx_t rpc_frame_read_downstream;
     ecu_comm_rpc_ctx_t rpc_data_read_upstream;
+#endif /* BOOTLOADER */
     const isotp_config_t *config_default;
 #endif /* CORE_CM7 */
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
     isotp_init_ctx_t init;
     isotp_ctx_t *ctx;
 
+#ifndef BOOTLOADER
     ecu_comm_instance_t rpc_instance;
     const void *rpc_pointer;
     uint8_t rpc_payload[ISOTP_PAYLOAD_LEN_MAX];
     isotp_frame_t rpc_frame;
     uint16_t rpc_length;
-#endif /* CORE_CM4 */
+#endif /* BOOTLOADER */
+#endif /* CORE_CM4 || BOOTLOADER */
 
     isotp_error_code_t error_flag;
 }ecu_comm_isotp_ctx_t;
@@ -88,30 +92,30 @@ static const bool ecu_comm_isotp_enabled_default[ECU_COMM_ISOTP_MAX] = {
 
 static RAM_SECTION ecu_comm_isotp_ctx_t ecu_comm_isotp_ctx[ECU_COMM_ISOTP_MAX] = {
     [ECU_COMM_ISOTP_1] = {
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
       .init = {
           .error_callback = ecu_comm_isotp_error_callback,
           .callback_userdata = NULL,
       },
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 #ifdef CORE_CM7
       .config_default = &ecu_comm_isotp_config_default,
 #endif /* CORE_CM7 */
     },
     [ECU_COMM_ISOTP_2] = {
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
       .init = {
           .error_callback = ecu_comm_isotp_error_callback,
           .callback_userdata = NULL,
       },
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 #ifdef CORE_CM7
       .config_default = &ecu_comm_isotp_config_default,
 #endif /* CORE_CM7 */
     },
 };
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
 error_t ecu_comm_isotp_init(ecu_comm_isotp_t instance, isotp_ctx_t *ctx)
 {
   error_t err = E_OK;
@@ -133,6 +137,7 @@ error_t ecu_comm_isotp_init(ecu_comm_isotp_t instance, isotp_ctx_t *ctx)
     err = ecu_comm_set_comm_enabled(ECU_COMM_TYPE_ISOTP, instance, false);
     BREAK_IF(err != E_OK);
 
+#ifndef BOOTLOADER
     err = ecu_ipc_rpc_executor_register_func(ECU_IPC_RPC_EXECUTOR_1, ECU_IPC_RPC_FUNC_ISOTP_CONFIGURE, 2u,
         ecu_comm_isotp_rpc_executor_configure_unpack, ecu_comm_isotp_rpc_executor_configure_execute, NULL, isotp_ctx);
     BREAK_IF(err != E_OK);
@@ -156,12 +161,12 @@ error_t ecu_comm_isotp_init(ecu_comm_isotp_t instance, isotp_ctx_t *ctx)
     err = ecu_ipc_rpc_executor_register_func(ECU_IPC_RPC_EXECUTOR_1, ECU_IPC_RPC_FUNC_ISOTP_DATA_READ_UPSTREAM, 2u,
         ecu_comm_isotp_rpc_executor_data_read_upstream_unpack, ecu_comm_isotp_rpc_executor_data_read_upstream_execute, ecu_comm_isotp_rpc_executor_data_read_upstream_pack, isotp_ctx);
     BREAK_IF(err != E_OK);
-
+#endif /* BOOTLOADER */
   } while(0);
 
   return err;
 }
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 
 #ifdef CORE_CM7
 error_t ecu_comm_isotp_get_default_config(ecu_comm_isotp_t instance, isotp_config_t *config)
@@ -198,18 +203,18 @@ error_t ecu_comm_isotp_configure(ecu_comm_isotp_t instance, const isotp_config_t
 
     isotp_ctx = &ecu_comm_isotp_ctx[instance];
 
-#ifdef CORE_CM7
+#if defined(CORE_CM7) && !defined(BOOTLOADER)
     err = ecu_comm_rpc_call(&isotp_ctx->rpc_configure, ECU_IPC_RPC_FUNC_ISOTP_CONFIGURE,
         instance, config, sizeof(*config), ALIGNOF(isotp_config_t));
-#endif /* CORE_CM7 */
+#endif /* CORE_CM7 && !BOOTLOADER */
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
     err = isotp_configure(isotp_ctx->ctx, config);
     BREAK_IF(err != E_OK);
 
     err = ecu_comm_set_comm_enabled(ECU_COMM_TYPE_ISOTP, instance, isotp_ctx->ctx->config.enabled);
     BREAK_IF(err != E_OK);
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 
   } while(0);
 
@@ -226,21 +231,21 @@ error_t ecu_comm_isotp_reset(ecu_comm_isotp_t instance)
 
     isotp_ctx = &ecu_comm_isotp_ctx[instance];
 
-#ifdef CORE_CM7
+#if defined(CORE_CM7) && !defined(BOOTLOADER)
     err = ecu_comm_rpc_call(&isotp_ctx->rpc_reset, ECU_IPC_RPC_FUNC_ISOTP_RESET,
         instance, NULL, 0u, 1u);
-#endif /* CORE_CM7 */
+#endif /* CORE_CM7 && !BOOTLOADER */
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
     err = isotp_reset(isotp_ctx->ctx);
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 
   } while(0);
 
   return err;
 }
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
 static void ecu_comm_isotp_error_callback(isotp_ctx_t *ctx, isotp_error_code_t code, void *userdata)
 {
   ecu_comm_isotp_ctx_t *isotp_ctx;
@@ -257,7 +262,7 @@ static void ecu_comm_isotp_error_callback(isotp_ctx_t *ctx, isotp_error_code_t c
 
   } while(0);
 }
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 
 error_t ecu_comm_isotp_frame_write_upstream(ecu_comm_isotp_t instance, const can_message_t *message)
 {
@@ -270,14 +275,14 @@ error_t ecu_comm_isotp_frame_write_upstream(ecu_comm_isotp_t instance, const can
 
     isotp_ctx = &ecu_comm_isotp_ctx[instance];
 
-#ifdef CORE_CM7
+#if defined(CORE_CM7) && !defined(BOOTLOADER)
     err = ecu_comm_rpc_call(&isotp_ctx->rpc_frame_write_upstream, ECU_IPC_RPC_FUNC_ISOTP_FRAME_WRITE_UPSTREAM,
         instance, message, sizeof(*message), ALIGNOF(can_message_t));
-#endif /* CORE_CM7 */
+#endif /* CORE_CM7 && !BOOTLOADER */
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
     err = isotp_frame_write_upstream(isotp_ctx->ctx, message);
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 
   } while(0);
 
@@ -295,14 +300,14 @@ error_t ecu_comm_isotp_frame_read_downstream(ecu_comm_isotp_t instance, isotp_fr
 
     isotp_ctx = &ecu_comm_isotp_ctx[instance];
 
-#ifdef CORE_CM7
+#if defined(CORE_CM7) && !defined(BOOTLOADER)
     err = ecu_comm_rpc_read(&isotp_ctx->rpc_frame_read_downstream, ECU_IPC_RPC_FUNC_ISOTP_FRAME_READ_DOWNSTREAM,
         instance, frame, sizeof(isotp_frame_t), ALIGNOF(isotp_frame_t), NULL);
-#endif /* CORE_CM7 */
+#endif /* CORE_CM7 && !BOOTLOADER */
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
     err = isotp_frame_read_downstream(isotp_ctx->ctx, frame);
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 
   } while(0);
 
@@ -320,7 +325,7 @@ error_t ecu_comm_isotp_data_write_downstream(ecu_comm_isotp_t instance, const ui
 
     isotp_ctx = &ecu_comm_isotp_ctx[instance];
 
-#ifdef CORE_CM7
+#if defined(CORE_CM7) && !defined(BOOTLOADER)
     BREAK_IF_ACTION(length == 0u || length > ISOTP_PAYLOAD_LEN_MAX, err = E_PARAM);
     ecu_comm_rpc_ctx_t *rpc_ctx = &isotp_ctx->rpc_data_write_downstream;
 
@@ -340,11 +345,11 @@ error_t ecu_comm_isotp_data_write_downstream(ecu_comm_isotp_t instance, const ui
     err = ipc_rpc_caller_fsm(rpc_ctx->caller, &rpc_ctx->fsm,
         ecu_comm_isotp_rpc_caller_data_write_downstream_start,
         ecu_comm_isotp_rpc_caller_data_write_downstream_pack, NULL, NULL, rpc_ctx);
-#endif /* CORE_CM7 */
+#endif /* CORE_CM7 && !BOOTLOADER */
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
     err = isotp_data_write_downstream(isotp_ctx->ctx, payload, length);
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 
   } while(0);
 
@@ -363,14 +368,14 @@ error_t ecu_comm_isotp_data_read_upstream(ecu_comm_isotp_t instance, uint8_t *pa
 
     isotp_ctx = &ecu_comm_isotp_ctx[instance];
 
-#ifdef CORE_CM7
+#if defined(CORE_CM7) && !defined(BOOTLOADER)
     err = ecu_comm_rpc_read(&isotp_ctx->rpc_data_read_upstream, ECU_IPC_RPC_FUNC_ISOTP_DATA_READ_UPSTREAM,
         instance, payload, 0u, ALIGNOF(uint8_t), length);
-#endif /* CORE_CM7 */
+#endif /* CORE_CM7 && !BOOTLOADER */
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
     err = isotp_data_read_upstream(isotp_ctx->ctx, payload, length);
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 
   } while(0);
 
@@ -388,15 +393,15 @@ error_t ecu_comm_isotp_get_error_flag(ecu_comm_isotp_t instance, isotp_error_cod
 
     isotp_ctx = &ecu_comm_isotp_ctx[instance];
 
-#ifdef CORE_CM7
+#if defined(CORE_CM7) && !defined(BOOTLOADER)
     (void)isotp_ctx;
     err = E_NOTSUPPORT;
-#endif /* CORE_CM7 */
+#endif /* CORE_CM7 && !BOOTLOADER */
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
     *code = isotp_ctx->error_flag;
     isotp_ctx->error_flag = ISOTP_OK;
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 
   } while(0);
 
@@ -730,10 +735,9 @@ static error_t ecu_comm_isotp_rpc_executor_data_read_upstream_pack(uint32_t arg_
 
   return err;
 }
-
 #endif /* CORE_CM4 */
 
-#ifdef CORE_CM7
+#if defined(CORE_CM7) && !defined(BOOTLOADER)
 static error_t ecu_comm_isotp_rpc_caller_data_write_downstream_start(uint32_t *func_id, uint32_t *args_count, void *usrdata)
 {
   (void)usrdata;
@@ -761,4 +765,4 @@ static error_t ecu_comm_isotp_rpc_caller_data_write_downstream_pack(uint32_t arg
       return E_PARAM;
   }
 }
-#endif /* CORE_CM7 */
+#endif /* CORE_CM7 && !BOOTLOADER */

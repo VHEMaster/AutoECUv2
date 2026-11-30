@@ -6,9 +6,9 @@
  */
 
 #include "config_router.h"
-#ifdef CORE_CM7
+#if defined(CORE_CM7) && !defined(BOOTLOADER)
 #include "config_comm_rpc.h"
-#endif /* CORE_CM7 */
+#endif /* CORE_CM7 && !BOOTLOADER */
 #ifdef CORE_CM4
 #include "config_ipc_rpc_executor.h"
 #include "ipc_rpc_pack.h"
@@ -27,17 +27,21 @@ static error_t ecu_comm_router_rpc_executor_reset_execute(uint32_t *p_resp_count
 
 typedef struct ecu_comm_router_ctx_tag {
 #ifdef CORE_CM7
+#ifndef BOOTLOADER
     ecu_comm_rpc_ctx_t rpc_configure;
     ecu_comm_rpc_ctx_t rpc_reset;
+#endif /* BOOTLOADER */
   const router_config_t *config_default;
 #endif /* CORE_CM7 */
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
   router_init_ctx_t init;
   router_ctx_t *ctx;
 
+#ifndef BOOTLOADER
     ecu_comm_instance_t rpc_instance;
     const void *rpc_pointer;
-#endif /* CORE_CM4 */
+#endif /* BOOTLOADER */
+#endif /* CORE_CM4 || BOOTLOADER */
 }ecu_comm_router_ctx_t;
 
 #ifdef CORE_CM7
@@ -122,20 +126,20 @@ static const bool ecu_comm_router_enabled_default[ECU_COMM_ROUTER_MAX] = {
 
 static RAM_SECTION ecu_comm_router_ctx_t ecu_comm_router_ctx[ECU_COMM_ROUTER_MAX] = {
     [ECU_COMM_ROUTER_1] = {
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
       .init = {
           .signal_rx_callback = NULL,
           .error_callback = NULL,
           .callback_userdata = NULL,
       },
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 #ifdef CORE_CM7
       .config_default = &ecu_comm_router_default_config[ECU_COMM_ROUTER_1],
 #endif /* CORE_CM7 */
     },
 };
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
 error_t ecu_comm_router_init(ecu_comm_router_t instance, router_ctx_t *ctx)
 {
   error_t err = E_OK;
@@ -153,6 +157,7 @@ error_t ecu_comm_router_init(ecu_comm_router_t instance, router_ctx_t *ctx)
     err = ecu_comm_set_comm_enabled(ECU_COMM_TYPE_ROUTER, instance, false);
     BREAK_IF(err != E_OK);
 
+#ifndef BOOTLOADER
     err = ecu_ipc_rpc_executor_register_func(ECU_IPC_RPC_EXECUTOR_1, ECU_IPC_RPC_FUNC_ROUTER_CONFIGURE, 2u,
         ecu_comm_router_rpc_executor_configure_unpack, ecu_comm_router_rpc_executor_configure_execute, NULL, router_ctx);
     BREAK_IF(err != E_OK);
@@ -160,12 +165,12 @@ error_t ecu_comm_router_init(ecu_comm_router_t instance, router_ctx_t *ctx)
     err = ecu_ipc_rpc_executor_register_func(ECU_IPC_RPC_EXECUTOR_1, ECU_IPC_RPC_FUNC_ROUTER_RESET, 1u,
         ecu_comm_router_rpc_executor_reset_unpack, ecu_comm_router_rpc_executor_reset_execute, NULL, router_ctx);
     BREAK_IF(err != E_OK);
-
+#endif /* BOOTLOADER */
   } while(0);
 
   return err;
 }
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 
 #ifdef CORE_CM7
 error_t ecu_comm_router_get_default_config(ecu_comm_router_t instance, router_config_t *config)
@@ -197,18 +202,18 @@ error_t ecu_comm_router_configure(ecu_comm_router_t instance, const router_confi
 
     router_ctx = &ecu_comm_router_ctx[instance];
 
-#ifdef CORE_CM7
+#if defined(CORE_CM7) && !defined(BOOTLOADER)
     err = ecu_comm_rpc_call(&router_ctx->rpc_configure, ECU_IPC_RPC_FUNC_ROUTER_CONFIGURE,
         instance, config, sizeof(*config), ALIGNOF(router_config_t));
-#endif /* CORE_CM7 */
+#endif /* CORE_CM7 && !BOOTLOADER */
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
     err = router_configure(router_ctx->ctx, config);
     BREAK_IF(err != E_OK);
 
     err = ecu_comm_set_comm_enabled(ECU_COMM_TYPE_ROUTER, instance, router_ctx->ctx->config.enabled);
     BREAK_IF(err != E_OK);
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 
   } while(0);
 
@@ -225,14 +230,14 @@ error_t ecu_comm_router_reset(ecu_comm_router_t instance)
 
     router_ctx = &ecu_comm_router_ctx[instance];
 
-#ifdef CORE_CM7
+#if defined(CORE_CM7) && !defined(BOOTLOADER)
     err = ecu_comm_rpc_call(&router_ctx->rpc_reset, ECU_IPC_RPC_FUNC_ROUTER_RESET,
         instance, NULL, 0u, 1u);
-#endif /* CORE_CM7 */
+#endif /* CORE_CM7 && !BOOTLOADER */
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
     err = router_reset(router_ctx->ctx);
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 
   } while(0);
 
@@ -330,5 +335,4 @@ static error_t ecu_comm_router_rpc_executor_reset_execute(uint32_t *p_resp_count
 
   return err;
 }
-
 #endif /* CORE_CM4 */
