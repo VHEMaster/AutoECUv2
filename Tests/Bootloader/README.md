@@ -13,7 +13,7 @@ Do not flash or merge before validating the complete ARM build and hardware beha
 
 The loader keeps the runtime in AXI SRAM, DMA buffers in SRAM D2, a 16 KiB
 stack in DTCM and two DoIP connections. Erase is bounded by a 30-second
-per-bank watchdog and a one-second QSPI marker operation timeout. Session handoff
+per-bank watchdog and a one-second QSPI operation timeout. Session handoff
 uses explicit transport response tokens and a shared 32-bit session state.
 
 Remaining validation: ARM linking and flash/RAM size, startup and reset flags,
@@ -29,3 +29,37 @@ Host programming FSM tests:
 sh Tests/Bootloader/run.sh
 ```
 
+## QSPI programming (Programming Session, physical addressing)
+
+The QSPI address space is 0x90000000–0x907FFFFF (8 MiB).
+0x907FE000–0x907FFFFF is reserved for the application validity record and
+can be read, but must not be erased or written by the diagnostic client.
+
+Use the same diagnostic connection for all operations:
+
+| Request | Positive response | Operation |
+| --- | --- | --- |
+| 23 44 [address:4] [size:4] | 63 [data] | Read 1–512 bytes |
+| 3D 44 [address:4] [size:4] [data] | 7D 44 [address:4] [size:4] | Write 2–512 bytes |
+| 31 01 FF 01 [address:4] | 71 01 FF 01 | Erase one 8 KiB sector |
+
+All fields are big endian. Writes must have even address and size, stay within
+one 512-byte page, and target erased bytes or repeat exactly the existing data.
+The backend reads back every write. Reads may have odd address/size.
+Erase addresses must be aligned to 8 KiB. The erase routine does not erase any
+internal flash. It returns NRC 0x78 while erase is active, then 0x71 01 FF 01 on completion.
+
+Example: erase 0x90000000, write two bytes, read them back:
+
+```
+31 01 FF 01 90 00 00 00
+3D 44 90 00 00 00 00 00 00 02 12 34
+23 44 90 00 00 00 00 00 00 02
+```
+
+Raw QSPI operations do not modify the internal application validity record.
+To leave Programming Session after QSPI-only access, the previous application
+must already be valid. Do not erase or write the mirrored configuration copies
+without preserving the data needed by the application. The existing PC HEX
+flasher is internal-flash-only; these QSPI commands are available over UDS
+to a diagnostic client. No automatic sector preservation or QSPI HEX import.
