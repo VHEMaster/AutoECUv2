@@ -16,18 +16,19 @@ STATIC_INLINE const ecu_core_runtime_value_ctx_t *calcdata_virtual_select_value(
   if(diag->valid) {
     return diag;
   }
-  if(policy == CALCDATA_SOURCE_INTERNAL_ONLY || policy == CALCDATA_SOURCE_INTERNAL_PREFERRED) {
-    if(internal->valid) {
-      return internal;
-    }
-    if(policy == CALCDATA_SOURCE_INTERNAL_ONLY) {
-      return NULL;
-    }
+  if(policy == CALCDATA_SOURCE_INTERNAL_ONLY) {
+    return internal;
+  }
+  if(policy == CALCDATA_SOURCE_EXTERNAL_ONLY) {
+    return external;
+  }
+  if(policy == CALCDATA_SOURCE_INTERNAL_PREFERRED && internal->valid) {
+    return internal;
   }
   if(external->valid) {
     return external;
   }
-  if(policy != CALCDATA_SOURCE_EXTERNAL_ONLY && internal->valid) {
+  if(internal->valid) {
     return internal;
   }
   return NULL;
