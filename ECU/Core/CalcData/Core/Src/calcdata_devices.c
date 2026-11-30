@@ -147,33 +147,34 @@ static void calcdata_device_read_stepper(ecu_core_ctx_t *ctx, ecu_device_instanc
 
 static void calcdata_device_write_wbo2(ecu_core_ctx_t *ctx, ecu_device_instance_t instance, void *userdata)
 {
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).devices[ECU_DEVICE_TYPE_WBO2][instance].params[ECU_COMMON_WRITE];
+  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.devices[ECU_DEVICE_TYPE_WBO2][instance].params[ECU_COMMON_WRITE];
 
   if(params_wr_ctx[ECU_DEVICE_WBO2_WRITE_PARAM_HEATUP_TYPE].valid) {
     (void)ecu_devices_wbo2_set_heatup(instance, params_wr_ctx[ECU_DEVICE_WBO2_WRITE_PARAM_HEATUP_TYPE].value);
-    params_wr_ctx[ECU_DEVICE_WBO2_WRITE_PARAM_HEATUP_TYPE].valid = false;
   }
 }
 
 static void calcdata_device_write_stepper(ecu_core_ctx_t *ctx, ecu_device_instance_t instance, void *userdata)
 {
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).devices[ECU_DEVICE_TYPE_STEPPER][instance].params[ECU_COMMON_WRITE];
+  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.devices[ECU_DEVICE_TYPE_STEPPER][instance].params[ECU_COMMON_WRITE];
 
   if(params_wr_ctx[ECU_DEVICE_STEPPER_WRITE_PARAM_ENABLED].valid) {
     (void)ecu_devices_stepper_enable(instance, params_wr_ctx[ECU_DEVICE_STEPPER_WRITE_PARAM_ENABLED].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
-    params_wr_ctx[ECU_DEVICE_STEPPER_WRITE_PARAM_ENABLED].valid = false;
   }
   if(params_wr_ctx[ECU_DEVICE_STEPPER_WRITE_PARAM_POS_RESET].valid) {
     (void)ecu_devices_stepper_pos_reset(instance, params_wr_ctx[ECU_DEVICE_STEPPER_WRITE_PARAM_POS_RESET].value);
-    params_wr_ctx[ECU_DEVICE_STEPPER_WRITE_PARAM_POS_RESET].valid = false;
+    for(ecu_core_runtime_parameters_virtual_source_t source = 0; source < ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_MAX; source++) {
+      ctx->runtime.global.parameters_virtual[source].devices[ECU_DEVICE_TYPE_STEPPER][instance].params[ECU_COMMON_WRITE][ECU_DEVICE_STEPPER_WRITE_PARAM_POS_RESET].valid = false;
+    }
   }
   if(params_wr_ctx[ECU_DEVICE_STEPPER_WRITE_PARAM_POS_TARGET].valid) {
     (void)ecu_devices_stepper_set_target(instance, params_wr_ctx[ECU_DEVICE_STEPPER_WRITE_PARAM_POS_TARGET].value);
-    params_wr_ctx[ECU_DEVICE_STEPPER_WRITE_PARAM_POS_TARGET].valid = false;
   }
   if(params_wr_ctx[ECU_DEVICE_STEPPER_WRITE_PARAM_POS_CURRENT].valid) {
     (void)ecu_devices_stepper_set_current(instance, params_wr_ctx[ECU_DEVICE_STEPPER_WRITE_PARAM_POS_CURRENT].value);
-    params_wr_ctx[ECU_DEVICE_STEPPER_WRITE_PARAM_POS_CURRENT].valid = false;
+    for(ecu_core_runtime_parameters_virtual_source_t source = 0; source < ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_MAX; source++) {
+      ctx->runtime.global.parameters_virtual[source].devices[ECU_DEVICE_TYPE_STEPPER][instance].params[ECU_COMMON_WRITE][ECU_DEVICE_STEPPER_WRITE_PARAM_POS_CURRENT].valid = false;
+    }
   }
 }
 

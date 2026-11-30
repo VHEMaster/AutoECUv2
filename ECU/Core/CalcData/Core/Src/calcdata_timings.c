@@ -23,22 +23,22 @@ static void calcdata_timing_write_knockwindow(ecu_core_ctx_t *ctx, void *userdat
 
 static const ecu_core_calcdata_timings_ctx_t ecu_core_calcdata_timings_ctx = {
     .timings = {
-        [ECU_TIMING_TYPE_BASE] = {
+        [ECU_TIMING_TYPE_IGNITION] = {
             .func_read = calcdata_timing_read_ignition,
             .func_write = calcdata_timing_write_ignition,
             .userdata = NULL,
         },
-        [ECU_TIMING_TYPE_IGNITION] = {
+        [ECU_TIMING_TYPE_INJECTION] = {
             .func_read = calcdata_timing_read_injection,
             .func_write = calcdata_timing_write_injection,
             .userdata = NULL,
         },
-        [ECU_TIMING_TYPE_INJECTION] = {
+        [ECU_TIMING_TYPE_CYBALANCE] = {
             .func_read = calcdata_timing_read_cybalance,
             .func_write = calcdata_timing_write_cybalance,
             .userdata = NULL,
         },
-        [ECU_TIMING_TYPE_CYBALANCE] = {
+        [ECU_TIMING_TYPE_KNOCKWINDOW] = {
             .func_read = calcdata_timing_read_knockwindow,
             .func_write = calcdata_timing_write_knockwindow,
             .userdata = NULL,
@@ -204,7 +204,7 @@ static void calcdata_timing_read_knockwindow(ecu_core_ctx_t *ctx, void *userdata
 static void calcdata_timing_write_ignition(ecu_core_ctx_t *ctx, void *userdata)
 {
   error_t err;
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).timings[ECU_TIMING_TYPE_IGNITION][ECU_TIMING_IGNITION_1].params[ECU_COMMON_WRITE];
+  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.timings[ECU_TIMING_TYPE_IGNITION][ECU_TIMING_IGNITION_1].params[ECU_COMMON_WRITE];
   ignition_runtime_ctx_t *dst_ctx;
   ignition_runtime_input_ctx_t *input_ctx;
   ecu_timing_ignition_write_params_t param_index;
@@ -223,22 +223,20 @@ static void calcdata_timing_write_ignition(ecu_core_ctx_t *ctx, void *userdata)
     param_index = param_index_base + ECU_TIMING_IGNITION_WRITE_PARAM_B1_ALLOWED - ECU_TIMING_IGNITION_WRITE_PARAM_B1_START;
     if(params_wr_ctx[param_index].valid) {
       input_ctx->allowed.value = params_wr_ctx[param_index].value;
-      input_ctx->allowed.valid = true;
-      params_wr_ctx[param_index].valid = false;
     }
+    input_ctx->allowed.valid = params_wr_ctx[param_index].valid;
     param_index = param_index_base + ECU_TIMING_IGNITION_WRITE_PARAM_B1_ADVANCE - ECU_TIMING_IGNITION_WRITE_PARAM_B1_START;
     if(params_wr_ctx[param_index].valid) {
       input_ctx->ignition_advance.value = params_wr_ctx[param_index].value;
-      input_ctx->ignition_advance.valid = true;
-      params_wr_ctx[param_index].valid = false;
     }
+    input_ctx->ignition_advance.valid = params_wr_ctx[param_index].valid;
   }
 }
 
 static void calcdata_timing_write_injection(ecu_core_ctx_t *ctx, void *userdata)
 {
   error_t err;
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).timings[ECU_TIMING_TYPE_INJECTION][ECU_TIMING_INJECTION_1].params[ECU_COMMON_WRITE];
+  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.timings[ECU_TIMING_TYPE_INJECTION][ECU_TIMING_INJECTION_1].params[ECU_COMMON_WRITE];
   injection_runtime_ctx_t *dst_ctx;
   injection_runtime_input_ctx_t *input_ctx;
   ecu_timing_injection_write_params_t param_index;
@@ -257,30 +255,27 @@ static void calcdata_timing_write_injection(ecu_core_ctx_t *ctx, void *userdata)
     param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_ALLOWED - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
     if(params_wr_ctx[param_index].valid) {
       input_ctx->allowed.value = params_wr_ctx[param_index].value;
-      input_ctx->allowed.valid = true;
-      params_wr_ctx[param_index].valid = false;
     }
+    input_ctx->allowed.valid = params_wr_ctx[param_index].valid;
 
     param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_INJECTION_MASS - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
     if(params_wr_ctx[param_index].valid) {
       input_ctx->injection_mass.value = params_wr_ctx[param_index].value;
-      input_ctx->injection_mass.valid = true;
-      params_wr_ctx[param_index].valid = false;
     }
+    input_ctx->injection_mass.valid = params_wr_ctx[param_index].valid;
 
     param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_INJECTION_PHASE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
     if(params_wr_ctx[param_index].valid) {
       input_ctx->injection_phase.value = params_wr_ctx[param_index].value;
-      input_ctx->injection_phase.valid = true;
-      params_wr_ctx[param_index].valid = false;
     }
+    input_ctx->injection_phase.valid = params_wr_ctx[param_index].valid;
   }
 }
 
 static void calcdata_timing_write_cybalance(ecu_core_ctx_t *ctx, void *userdata)
 {
   error_t err;
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).timings[ECU_TIMING_TYPE_CYBALANCE][ECU_TIMING_CYBALANCE_1].params[ECU_COMMON_WRITE];
+  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.timings[ECU_TIMING_TYPE_CYBALANCE][ECU_TIMING_CYBALANCE_1].params[ECU_COMMON_WRITE];
   cybalance_runtime_ctx_t *dst_ctx;
 
   // TODO: assign proper instance
@@ -297,11 +292,11 @@ static void calcdata_timing_write_cybalance(ecu_core_ctx_t *ctx, void *userdata)
 static void calcdata_timing_write_knockwindow(ecu_core_ctx_t *ctx, void *userdata)
 {
   error_t err;
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).timings[ECU_TIMING_TYPE_KNOCKWINDOW][ECU_TIMING_KNOCKWINDOW_1].params[ECU_COMMON_WRITE];
+  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.timings[ECU_TIMING_TYPE_KNOCKWINDOW][ECU_TIMING_KNOCKWINDOW_1].params[ECU_COMMON_WRITE];
   knockwindow_runtime_ctx_t *dst_ctx;
   knockwindow_runtime_input_ctx_t *input_ctx;
   ecu_timing_knockwindow_write_params_t param_index;
-  ecu_timing_injection_write_params_t param_index_base;
+  ecu_timing_knockwindow_write_params_t param_index_base;
 
   // TODO: assign proper instance
   err = ecu_timings_knockwindow_get_runtime_data_ptr(ECU_TIMING_KNOCKWINDOW_1, &dst_ctx);
@@ -316,22 +311,19 @@ static void calcdata_timing_write_knockwindow(ecu_core_ctx_t *ctx, void *userdat
     param_index = param_index_base + ECU_TIMING_KNOCKWINDOW_WRITE_PARAM_B1_ALLOWED - ECU_TIMING_KNOCKWINDOW_WRITE_PARAM_B1_START;
     if(params_wr_ctx[param_index].valid) {
       input_ctx->allowed.value = params_wr_ctx[param_index].value;
-      input_ctx->allowed.valid = true;
-      params_wr_ctx[param_index].valid = false;
     }
+    input_ctx->allowed.valid = params_wr_ctx[param_index].valid;
 
     param_index = param_index_base + ECU_TIMING_KNOCKWINDOW_WRITE_PARAM_B1_KNOCK_WINDOW_START - ECU_TIMING_KNOCKWINDOW_WRITE_PARAM_B1_START;
     if(params_wr_ctx[param_index].valid) {
       input_ctx->knock_window_start.value = params_wr_ctx[param_index].value;
-      input_ctx->knock_window_start.valid = true;
-      params_wr_ctx[param_index].valid = false;
     }
+    input_ctx->knock_window_start.valid = params_wr_ctx[param_index].valid;
 
     param_index = param_index_base + ECU_TIMING_KNOCKWINDOW_WRITE_PARAM_B1_KNOCK_WINDOW_END - ECU_TIMING_KNOCKWINDOW_WRITE_PARAM_B1_START;
     if(params_wr_ctx[param_index].valid) {
       input_ctx->knock_window_end.value = params_wr_ctx[param_index].value;
-      input_ctx->knock_window_end.valid = true;
-      params_wr_ctx[param_index].valid = false;
     }
+    input_ctx->knock_window_end.valid = params_wr_ctx[param_index].valid;
   }
 }

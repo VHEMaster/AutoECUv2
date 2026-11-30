@@ -204,7 +204,9 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
     for(ecu_bank_t b = 0; b < banks_count; b++) {
       input_allowed_b[b] = runtime->input_banked[b].allowed.value > ECU_RUNTIME_PARAMETER_FALSE ? true : false;
       input_valid_b[b] = runtime->input_banked[b].allowed.valid;
-      input_valid_b[b] &= runtime->input_banked[b].ignition_advance.valid;
+      if(input_allowed_b[b]) {
+        input_valid_b[b] &= runtime->input_banked[b].ignition_advance.valid;
+      }
       input_valid &= input_valid_b[b];
     }
     use_ignition_acceptance = config->use_ignition_acceptance;

@@ -197,91 +197,81 @@ static void calcdata_module_read_ignpower(ecu_core_ctx_t *ctx, ecu_module_instan
 
 static void calcdata_module_write_etc(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
-  ecu_core_runtime_value_ctx_t *param_wr_ctx;
+  const ecu_core_runtime_value_ctx_t *param_wr_ctx;
 
   param_wr_ctx = &CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, ETC, instance)[ECU_MODULE_ETC_WRITE_PARAM_ENABLED];
   if(param_wr_ctx->valid) {
       (void)ecu_modules_etc_set_enabled(instance, param_wr_ctx->value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
-      param_wr_ctx->valid = false;
   }
   param_wr_ctx = &CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, ETC, instance)[ECU_MODULE_ETC_WRITE_PARAM_POS_TARGET];
   if(param_wr_ctx->valid) {
       (void)ecu_modules_etc_set_target_position(instance, param_wr_ctx->value);
-      param_wr_ctx->valid = false;
   }
 }
 
 static void calcdata_module_write_vvt(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_VVT][instance].params[ECU_COMMON_WRITE];
+  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.modules[ECU_MODULE_TYPE_VVT][instance].params[ECU_COMMON_WRITE];
 
   if(params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_ENABLED].valid) {
     (void)ecu_modules_vvt_set_enabled(instance, params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_ENABLED].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
-    params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_ENABLED].valid = false;
   }
   if(params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_POS_TARGET].valid) {
     (void)ecu_modules_vvt_set_target_position(instance, params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_POS_TARGET].value);
-    params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_POS_TARGET].valid = false;
   }
   if(params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_DUTYCYCLE_TARGET].valid) {
     (void)ecu_modules_vvt_set_target_dutycycle(instance, params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_DUTYCYCLE_TARGET].value);
-    params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_DUTYCYCLE_TARGET].valid = false;
   }
 }
 
 static void calcdata_module_write_coolingfan(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_COOLINGFAN][instance].params[ECU_COMMON_WRITE];
+  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.modules[ECU_MODULE_TYPE_COOLINGFAN][instance].params[ECU_COMMON_WRITE];
 
   if(params_wr_ctx[ECU_MODULE_COOLINGFAN_WRITE_PARAM_ACTIVATE_TRIGGER].valid) {
     (void)ecu_modules_coolingfan_activate_trigger(instance, params_wr_ctx[ECU_MODULE_COOLINGFAN_WRITE_PARAM_ACTIVATE_TRIGGER].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
-    params_wr_ctx[ECU_MODULE_COOLINGFAN_WRITE_PARAM_ACTIVATE_TRIGGER].valid = false;
   }
   if(params_wr_ctx[ECU_MODULE_COOLINGFAN_WRITE_PARAM_EMERGENCY_TRIGGER].valid) {
     (void)ecu_modules_coolingfan_emergency_trigger(instance, params_wr_ctx[ECU_MODULE_COOLINGFAN_WRITE_PARAM_EMERGENCY_TRIGGER].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
-        params_wr_ctx[ECU_MODULE_COOLINGFAN_WRITE_PARAM_EMERGENCY_TRIGGER].valid = false;
   }
 }
 
 static void calcdata_module_write_ignpower(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_IGNPOWER][instance].params[ECU_COMMON_WRITE];
+  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.modules[ECU_MODULE_TYPE_IGNPOWER][instance].params[ECU_COMMON_WRITE];
 
   if(params_wr_ctx[ECU_MODULE_IGNPOWER_WRITE_PARAM_OPERATING].valid) {
     (void)ecu_modules_ignpower_set_operating(instance, params_wr_ctx[ECU_MODULE_IGNPOWER_WRITE_PARAM_OPERATING].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
-    params_wr_ctx[ECU_MODULE_IGNPOWER_WRITE_PARAM_OPERATING].valid = false;
   }
   if(params_wr_ctx[ECU_MODULE_IGNPOWER_WRITE_PARAM_OPERATING_TRIGGER_SIGNAL].valid) {
     (void)ecu_modules_ignpower_trigger_operating_signal(instance);
-    params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_POS_TARGET].valid = false;
+    for(ecu_core_runtime_parameters_virtual_source_t source = 0; source < ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_MAX; source++) {
+      ctx->runtime.global.parameters_virtual[source].modules[ECU_MODULE_TYPE_IGNPOWER][instance].params[ECU_COMMON_WRITE][ECU_MODULE_IGNPOWER_WRITE_PARAM_OPERATING_TRIGGER_SIGNAL].valid = false;
+    }
   }
 }
 
 static void calcdata_module_write_indication(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_INDICATION][instance].params[ECU_COMMON_WRITE];
+  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.modules[ECU_MODULE_TYPE_INDICATION][instance].params[ECU_COMMON_WRITE];
 
   if(params_wr_ctx[ECU_MODULE_INDICATION_WRITE_PARAM_SET_MANUAL_ENGAGED].valid) {
     (void)ecu_modules_indication_manual_set(instance, params_wr_ctx[ECU_MODULE_INDICATION_WRITE_PARAM_SET_MANUAL_ENGAGED].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
-    params_wr_ctx[ECU_MODULE_INDICATION_WRITE_PARAM_SET_MANUAL_ENGAGED].valid = false;
   }
 }
 
 static void calcdata_module_write_wgcv(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_WGCV][instance].params[ECU_COMMON_WRITE];
+  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.modules[ECU_MODULE_TYPE_WGCV][instance].params[ECU_COMMON_WRITE];
 
   if(params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_ENABLED].valid) {
     (void)ecu_modules_wgcv_set_enabled(instance, params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_ENABLED].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
-    params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_ENABLED].valid = false;
   }
   if(params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_TARGET_BOOST].valid) {
     (void)ecu_modules_wgcv_set_target_boost(instance, params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_TARGET_BOOST].value);
-    params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_TARGET_BOOST].valid = false;
   }
   if(params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_TARGET_DUTYCYCLE].valid) {
     (void)ecu_modules_wgcv_set_dutycycle(instance, params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_TARGET_DUTYCYCLE].value);
-    params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_TARGET_DUTYCYCLE].valid = false;
   }
 }
 

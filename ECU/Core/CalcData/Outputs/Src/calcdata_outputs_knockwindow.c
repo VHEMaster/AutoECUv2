@@ -20,7 +20,7 @@ void calcdata_outputs_knockwindow(ecu_core_ctx_t *ctx)
 
   ecu_core_runtime_global_instance_parameters_ctx_t *output_ptr;
   ecu_timing_knockwindow_write_params_t param_index;
-  ecu_timing_injection_write_params_t param_index_base;
+  ecu_timing_knockwindow_write_params_t param_index_base;
 
   output_ptr = &ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].timings[ECU_TIMING_TYPE_KNOCKWINDOW][ECU_TIMING_KNOCKWINDOW_1];
 

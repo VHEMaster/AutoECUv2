@@ -21,12 +21,13 @@ typedef enum {
 
 void calcdata_outputs_stepper(ecu_core_ctx_t *ctx)
 {
-  error_t err;
   time_us_t now = time_now_us();
   const uint32_t banks_count = ctx->runtime.global.banks_count;
   time_float_s_t running_time_current = ctx->runtime.global.misc.running_time_current;
   bool runup_flag = ctx->runtime.global.misc.runup_flag;
   bool idle_flag = ctx->runtime.global.misc.idle_flag;
+
+  ecu_core_runtime_global_instance_parameters_ctx_t *output_ptr;
 
   const ecu_config_calcdata_setup_idle_t *setup_idle;
   ecu_core_runtime_banked_stepper_bank_ctx_t *stepper_bank_ctx;
@@ -90,14 +91,6 @@ void calcdata_outputs_stepper(ecu_core_ctx_t *ctx)
     stepper_idlevalve_used = true;
     for(ecu_bank_t bank = ECU_BANK_2; bank < banks_count; bank++) {
       stepper_instances[bank] = stepper_instances[ECU_BANK_1];
-    }
-  }
-
-  if(stepper_idlevalve_used) {
-    for(ecu_bank_t bank = 0; bank < banks_count; bank++) {
-      if(stepper_instances[bank] < ECU_DEVICE_STEPPER_MAX) {
-        (void)ecu_devices_stepper_enable(stepper_instances[bank], true);
-      }
     }
   }
 
@@ -224,7 +217,7 @@ void calcdata_outputs_stepper(ecu_core_ctx_t *ctx)
   }
 
   for(ecu_bank_t bank = 0; bank < banks_count; bank++) {
-    if(output_stepper_bank[bank].valid) {
+    if(stepper_instances[bank] < ECU_DEVICE_STEPPER_MAX && output_stepper_bank[bank].valid) {
       output_stepper_pos[stepper_instances[bank]].valid = true;
       output_stepper_pos[stepper_instances[bank]].value += output_stepper_bank[bank].value;
       output_stepper_pos_values_count[stepper_instances[bank]]++;
@@ -232,21 +225,21 @@ void calcdata_outputs_stepper(ecu_core_ctx_t *ctx)
   }
 
   for(ecu_device_stepper_t device = 0; device < ECU_DEVICE_STEPPER_MAX; device++) {
-    if(output_stepper_pos[device].valid && output_stepper_pos_values_count[device] > 0) {
-      err = ecu_devices_stepper_enable(device, true);
-      if(err != E_OK) {
-        //TODO: error flag
-      }
+    output_ptr = &ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].devices[ECU_DEVICE_TYPE_STEPPER][device];
 
+    if(output_stepper_pos[device].valid && output_stepper_pos_values_count[device] > 0) {
       target_pos = output_stepper_pos[device].value;
       target_pos /= output_stepper_pos_values_count[device];
-      err = ecu_devices_stepper_set_target(device, target_pos);
-      if(err != E_OK) {
-        //TODO: error flag
-      }
+
+      output_ptr->params[ECU_COMMON_WRITE][ECU_DEVICE_STEPPER_WRITE_PARAM_POS_TARGET].value = target_pos;
+      output_ptr->params[ECU_COMMON_WRITE][ECU_DEVICE_STEPPER_WRITE_PARAM_POS_TARGET].valid = true;
+
+      output_ptr->params[ECU_COMMON_WRITE][ECU_DEVICE_STEPPER_WRITE_PARAM_ENABLED].value = ECU_RUNTIME_PARAMETER_TRUE;
+      output_ptr->params[ECU_COMMON_WRITE][ECU_DEVICE_STEPPER_WRITE_PARAM_ENABLED].valid = true;
 
     } else {
-      (void)ecu_devices_stepper_enable(device, false);
+      output_ptr->params[ECU_COMMON_WRITE][ECU_DEVICE_STEPPER_WRITE_PARAM_ENABLED].value = ECU_RUNTIME_PARAMETER_FALSE;
+      output_ptr->params[ECU_COMMON_WRITE][ECU_DEVICE_STEPPER_WRITE_PARAM_ENABLED].valid = true;
     }
   }
 

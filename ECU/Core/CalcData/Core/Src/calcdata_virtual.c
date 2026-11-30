@@ -67,6 +67,7 @@
         value_sim->valid = false; \
         value_dest->valid = false; \
       } \
+      ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_WRITE][param].valid = false; \
     } \
   } \
 }
@@ -229,4 +230,5 @@ static void calcdata_virtual_write_timings(ecu_core_ctx_t *ctx)
 {
   CALCDATA_VIRTUAL_WRITE(ctx, TIMING, timing, IGNITION, ignition);
   CALCDATA_VIRTUAL_WRITE(ctx, TIMING, timing, INJECTION, injection);
+  CALCDATA_VIRTUAL_WRITE(ctx, TIMING, timing, KNOCKWINDOW, knockwindow);
 }

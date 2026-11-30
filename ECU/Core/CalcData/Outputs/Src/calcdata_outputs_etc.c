@@ -113,14 +113,6 @@ void calcdata_outputs_etc(ecu_core_ctx_t *ctx)
   }
 
   if(etc_used) {
-    for(ecu_bank_t bank = 0; bank < banks_count; bank++) {
-      if(etc_instances[bank] < ECU_MODULE_ETC_MAX) {
-        (void)ecu_modules_etc_set_enabled(etc_instances[bank], true);
-      }
-    }
-  }
-
-  if(etc_used) {
     setup_idle = &ctx->calibration->calcdata.setup.idle;
     for(ecu_bank_t bank = 0; bank < banks_count; bank++) {
       etc_bank_ctx = &ctx->runtime.banked.misc.banks[bank].etc;
@@ -262,7 +254,7 @@ void calcdata_outputs_etc(ecu_core_ctx_t *ctx)
   }
 
   for(ecu_bank_t bank = 0; bank < banks_count; bank++) {
-    if(output_etc_bank[bank].valid) {
+    if(etc_instances[bank] < ECU_MODULE_ETC_MAX && output_etc_bank[bank].valid) {
       output_etc_pos[etc_instances[bank]].valid = true;
       output_etc_pos[etc_instances[bank]].value += output_etc_bank[bank].value;
       output_etc_pos_values_count[etc_instances[bank]]++;
