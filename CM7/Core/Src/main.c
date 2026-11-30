@@ -21,7 +21,11 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#ifndef BOOTLOADER
 #include "middlelayer.h"
+#else
+#include "time.h"
+#endif /* BOOTLOADER */
 #include "multicore_boot.h"
 /* USER CODE END Includes */
 
@@ -197,6 +201,7 @@ static void MPU_Config(void)
   * @brief  The application entry point.
   * @retval int
   */
+#ifndef BOOTLOADER
 int main(void)
 {
   /* USER CODE BEGIN 1 */
@@ -280,6 +285,92 @@ int main(void)
   }
   /* USER CODE END 3 */
 }
+#else
+static void bootloader_gpio_output(GPIO_TypeDef *port, uint16_t pins, GPIO_PinState value)
+{
+  GPIO_InitTypeDef config = {
+      .Pin = pins,
+      .Mode = GPIO_MODE_OUTPUT_PP,
+      .Pull = GPIO_NOPULL,
+      .Speed = GPIO_SPEED_FREQ_LOW,
+  };
+
+  HAL_GPIO_WritePin(port, pins, value);
+  HAL_GPIO_Init(port, &config);
+}
+
+static void bootloader_gpio_init(void)
+{
+  __HAL_RCC_GPIOA_CLK_ENABLE();
+  __HAL_RCC_GPIOB_CLK_ENABLE();
+  __HAL_RCC_GPIOC_CLK_ENABLE();
+  __HAL_RCC_GPIOD_CLK_ENABLE();
+  __HAL_RCC_GPIOE_CLK_ENABLE();
+  __HAL_RCC_GPIOF_CLK_ENABLE();
+  __HAL_RCC_GPIOG_CLK_ENABLE();
+  __HAL_RCC_GPIOI_CLK_ENABLE();
+  __HAL_RCC_GPIOJ_CLK_ENABLE();
+  __HAL_RCC_GPIOK_CLK_ENABLE();
+
+  /* Keep the same disabled output levels as the application startup. */
+  bootloader_gpio_output(LOGIC_OE_GPIO_Port, LOGIC_OE_Pin, GPIO_PIN_SET);
+  bootloader_gpio_output(LAMBDA_HEATER_NEN_GPIO_Port, LAMBDA_HEATER_NEN_Pin, GPIO_PIN_SET);
+  bootloader_gpio_output(GPIOB, IGN_NEN_Pin | MOTOR1_DIS_Pin | MOTOR2_DIS_Pin, GPIO_PIN_SET);
+  bootloader_gpio_output(GPIOF, IGN_CH1_Pin | IGN_CH2_Pin | IGN_CH3_Pin | IGN_CH4_Pin |
+      IGN_CH5_Pin | IGN_CH6_Pin | IGN_CH7_Pin | IGN_CH8_Pin | MOTOR1_DIR_Pin | MOTOR2_DIR_Pin, GPIO_PIN_RESET);
+  bootloader_gpio_output(GPIOG, OUTS_RESET_Pin | LAMBDA_NRST_Pin, GPIO_PIN_RESET);
+  bootloader_gpio_output(FLEXIO_NRST_GPIO_Port, FLEXIO_NRST_Pin, GPIO_PIN_RESET);
+  bootloader_gpio_output(GPIOA, OUTS1_IN9_Pin | OUTS1_IN10_Pin, GPIO_PIN_SET);
+  bootloader_gpio_output(GPIOB, OUTS1_IN11_Pin | OUTS1_IN12_Pin, GPIO_PIN_SET);
+  bootloader_gpio_output(GPIOD, STEP_I0_Pin | STEP_I1_Pin | STEP_PH1_Pin | STEP_PH2_Pin, GPIO_PIN_RESET);
+  bootloader_gpio_output(GPIOE, FLEXIO1_SYNC_Pin | FLEXIO2_SYNC_Pin, GPIO_PIN_RESET);
+  bootloader_gpio_output(GPIOC, SPI6_NSS_TCS1_Pin | SPI6_NSS_TCS2_Pin, GPIO_PIN_SET);
+  bootloader_gpio_output(GPIOB, SPI3_NSS_FLEXIO2_Pin | SPI6_NSS_KNOCK_Pin, GPIO_PIN_SET);
+  bootloader_gpio_output(GPIOG, SPI5_NSS_OUTSM1_Pin | SPI5_NSS_OUTSM2_Pin | SPI5_NSS_OUTS1_Pin |
+      SPI5_NSS_OUTS2_Pin | SPI6_NSS_LAMBDA1_Pin | SPI6_NSS_LAMBDA2_Pin, GPIO_PIN_SET);
+  bootloader_gpio_output(GPIOD, SPI2_NSS_FLEXIO1_Pin, GPIO_PIN_SET);
+
+  /* Retain the board's existing loopback-pin initialization. */
+  HAL_GPIO_WritePin(FDCAN1_LBK_GPIO_Port, FDCAN1_LBK_Pin, GPIO_PIN_SET);
+  GPIO_InitTypeDef config = {
+      .Pin = FDCAN1_LBK_Pin,
+      .Mode = GPIO_MODE_INPUT,
+      .Pull = GPIO_NOPULL,
+      .Speed = GPIO_SPEED_FREQ_LOW,
+  };
+  HAL_GPIO_Init(FDCAN1_LBK_GPIO_Port, &config);
+}
+
+void bootloader_hw_init(void)
+{
+  HAL_Init();
+  bootloader_gpio_init();
+  SystemClock_Config();
+  PeriphCommonClock_Config();
+
+  __HAL_RCC_MDMA_CLK_ENABLE();
+  HAL_NVIC_SetPriority(MDMA_IRQn, NVIC_PRIO_MDMA, 0);
+  HAL_NVIC_EnableIRQ(MDMA_IRQn);
+  MX_QUADSPI_Init();
+
+  __HAL_RCC_TIM2_CLK_ENABLE();
+  TIM2->PSC = 2u;
+  TIM2->ARR = UINT32_MAX;
+  TIM2->EGR = TIM_EGR_UG;
+  TIM2->SR = 0u;
+  TIM2->CR1 = TIM_CR1_CEN;
+
+  __HAL_RCC_TIM5_CLK_ENABLE();
+  TIM5->PSC = 239u;
+  TIM5->ARR = UINT32_MAX;
+  TIM5->EGR = TIM_EGR_UG;
+  TIM5->SR = 0u;
+  TIM5->CR1 = TIM_CR1_CEN;
+
+  time_init_tickbase(&TIM2->CNT);
+  time_init_timebase(&TIM5->CNT);
+}
+#endif /* BOOTLOADER */
 
 /**
   * @brief System Clock Configuration
@@ -2142,13 +2233,19 @@ static void MX_GPIO_Init(void)
 
   /* EXTI interrupt init*/
   HAL_NVIC_SetPriority(EXTI4_IRQn, NVIC_PRIO_EXTI_4, 0);
+#ifndef BOOTLOADER
   HAL_NVIC_EnableIRQ(EXTI4_IRQn);
+#endif /* BOOTLOADER */
 
   HAL_NVIC_SetPriority(EXTI9_5_IRQn, NVIC_PRIO_EXTI_5_9, 0);
+#ifndef BOOTLOADER
   HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);
+#endif /* BOOTLOADER */
 
   HAL_NVIC_SetPriority(EXTI15_10_IRQn, NVIC_PRIO_EXTI_10_15, 0);
+#ifndef BOOTLOADER
   HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
+#endif /* BOOTLOADER */
 
 /* USER CODE BEGIN MX_GPIO_Init_2 */
 
