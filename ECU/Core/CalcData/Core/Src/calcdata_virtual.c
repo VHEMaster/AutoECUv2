@@ -312,6 +312,8 @@ static void calcdata_virtual_read_timings(ecu_core_ctx_t *ctx)
 {
   CALCDATA_VIRTUAL_READ(ctx, TIMING, timing, IGNITION, ignition);
   CALCDATA_VIRTUAL_READ(ctx, TIMING, timing, INJECTION, injection);
+  CALCDATA_VIRTUAL_READ(ctx, TIMING, timing, KNOCKWINDOW, knockwindow);
+  CALCDATA_VIRTUAL_READ(ctx, TIMING, timing, CYBALANCE, cybalance);
 }
 
 static void calcdata_virtual_write_devices(ecu_core_ctx_t *ctx)
@@ -335,4 +337,5 @@ static void calcdata_virtual_write_timings(ecu_core_ctx_t *ctx)
   CALCDATA_VIRTUAL_WRITE(ctx, TIMING, timing, IGNITION, ignition);
   CALCDATA_VIRTUAL_WRITE(ctx, TIMING, timing, INJECTION, injection);
   CALCDATA_VIRTUAL_WRITE(ctx, TIMING, timing, KNOCKWINDOW, knockwindow);
+  CALCDATA_VIRTUAL_WRITE(ctx, TIMING, timing, CYBALANCE, cybalance);
 }

@@ -49,12 +49,22 @@ static const ecu_core_calcdata_timings_ctx_t ecu_core_calcdata_timings_ctx = {
 void core_calcdata_timings_read(ecu_core_ctx_t *ctx)
 {
   const ecu_core_calcdata_timing_ctx_t *timing_ctx;
+  ecu_core_runtime_global_instance_parameters_ctx_t *parameters;
+  bool enabled = false;
 
   for(uint32_t type = 0; type < ECU_TIMING_TYPE_MAX; type++) {
     timing_ctx = &ecu_core_calcdata_timings_ctx.timings[type];
 
     if(timing_ctx->func_read != NULL) {
-      timing_ctx->func_read(ctx, timing_ctx->userdata);
+      (void)ecu_timings_get_timing_enabled(type, 0, &enabled);
+      if(enabled) {
+        timing_ctx->func_read(ctx, timing_ctx->userdata);
+      } else {
+        parameters = &CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).timings[type][0];
+        for(ecu_runtime_param_index_t p = 0; p < parameters->count[ECU_COMMON_READ]; p++) {
+          parameters->params[ECU_COMMON_READ][p].valid = false;
+        }
+      }
     }
   }
 }
@@ -62,11 +72,14 @@ void core_calcdata_timings_read(ecu_core_ctx_t *ctx)
 void core_calcdata_timings_write(ecu_core_ctx_t *ctx)
 {
   const ecu_core_calcdata_timing_ctx_t *timing_ctx;
+  bool enabled = false;;
 
   for(uint32_t type = 0; type < ECU_TIMING_TYPE_MAX; type++) {
     timing_ctx = &ecu_core_calcdata_timings_ctx.timings[type];
 
-    if(timing_ctx->func_write != NULL) {
+    (void)ecu_timings_get_timing_enabled(type, 0, &enabled);
+
+    if(enabled && timing_ctx->func_write != NULL) {
       timing_ctx->func_write(ctx, timing_ctx->userdata);
     }
   }
