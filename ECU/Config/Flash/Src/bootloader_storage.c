@@ -19,7 +19,14 @@ _Static_assert(BOOTLOADER_QSPI_PAGE_SIZE == ECU_FLASH_PAGE_SIZE, "QSPI page size
 #define BOOTLOADER_STORAGE_TIMEOUT_MS  1000u
 
 static qspi_ctx_t *bootloader_storage_ctx;
+static bool bootloader_storage_erasing;
+static uint32_t bootloader_storage_erase_started;
 static BUFFER_DMA ALIGNED_CACHE uint32_t bootloader_storage_buffer[8u];
+#define BOOTLOADER_STORAGE_QSPI_BUFFER_SIZE \
+    ((BOOTLOADER_QSPI_PAGE_SIZE + 2u + ALIGNMENT_CACHE - 1u) & ~(ALIGNMENT_CACHE - 1u))
+
+static BUFFER_DMA ALIGNED_CACHE uint8_t bootloader_storage_qspi_buffer[BOOTLOADER_STORAGE_QSPI_BUFFER_SIZE];
+
 static const uint32_t bootloader_storage_valid_marker[8u] = {
     BOOTLOADER_STORAGE_MARKER,
     ~BOOTLOADER_STORAGE_MARKER,
@@ -175,5 +182,134 @@ error_t bootloader_storage_complete(void)
   return err;
 }
 
+
+static error_t bootloader_storage_qspi_read_buffer(uint32_t offset, uint32_t length)
+{
+  error_t err = qspi_fast_read(bootloader_storage_ctx, offset, bootloader_storage_qspi_buffer, length);
+
+  if(err == E_OK) {
+    err = bootloader_storage_sync();
+  }
+  return err;
+}
+
+error_t bootloader_storage_qspi_read(uint32_t address, uint8_t *data, uint16_t length)
+{
+  error_t err = E_OK;
+  uint32_t offset;
+  uint32_t prefix;
+  uint32_t size;
+
+  do {
+    BREAK_IF_ACTION(data == NULL || length > BOOTLOADER_QSPI_PAGE_SIZE ||
+        !bootloader_qspi_range_valid(address, length, false), err = E_PARAM);
+    BREAK_IF_ACTION(bootloader_storage_ctx == NULL, err = E_NOTRDY);
+
+    offset = address - BOOTLOADER_QSPI_ADDRESS;
+    prefix = offset & 1u;
+    size = (prefix + length + 1u) & ~1u;
+    err = qspi_lock(bootloader_storage_ctx);
+    BREAK_IF(err != E_OK);
+
+    err = bootloader_storage_qspi_read_buffer(offset - prefix, size);
+    if(err == E_OK) {
+      memcpy(data, &bootloader_storage_qspi_buffer[prefix], length);
+    }
+    err = bootloader_storage_unlock(err);
+
+  } while(0);
+
+  return err;
+}
+
+error_t bootloader_storage_qspi_write(uint32_t address, const uint8_t *data, uint16_t length)
+{
+  error_t err = E_OK;
+  uint32_t offset;
+
+  do {
+    BREAK_IF_ACTION(data == NULL || length > BOOTLOADER_QSPI_PAGE_SIZE ||
+        !bootloader_qspi_page_valid(address, length), err = E_PARAM);
+    offset = address - BOOTLOADER_QSPI_ADDRESS;
+    BREAK_IF_ACTION(bootloader_storage_ctx == NULL, err = E_NOTRDY);
+
+    err = qspi_lock(bootloader_storage_ctx);
+    BREAK_IF(err != E_OK);
+
+    do {
+      err = bootloader_storage_qspi_read_buffer(offset, length);
+      BREAK_IF(err != E_OK);
+      BREAK_IF(memcmp(bootloader_storage_qspi_buffer, data, length) == 0);
+
+      for(uint32_t i = 0u; i < length; i++) {
+        BREAK_IF_ACTION(bootloader_storage_qspi_buffer[i] != UINT8_MAX, err = E_INVALACT);
+      }
+      BREAK_IF(err != E_OK);
+
+      memcpy(bootloader_storage_qspi_buffer, data, length);
+      err = qspi_page_write(bootloader_storage_ctx, offset, bootloader_storage_qspi_buffer, length);
+      BREAK_IF(err != E_OK);
+      err = bootloader_storage_sync();
+      BREAK_IF(err != E_OK);
+      err = bootloader_storage_qspi_read_buffer(offset, length);
+      BREAK_IF(err != E_OK);
+      BREAK_IF_ACTION(memcmp(bootloader_storage_qspi_buffer, data, length) != 0, err = E_BADVALUE);
+
+    } while(0);
+
+    err = bootloader_storage_unlock(err);
+
+  } while(0);
+
+  return err;
+}
+
+error_t bootloader_storage_qspi_erase_start(uint32_t address)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(!bootloader_qspi_range_valid(address, BOOTLOADER_QSPI_SECTOR_SIZE, true) ||
+        (address % BOOTLOADER_QSPI_SECTOR_SIZE) != 0u, err = E_PARAM);
+    BREAK_IF_ACTION(bootloader_storage_ctx == NULL, err = E_NOTRDY);
+
+    err = qspi_lock(bootloader_storage_ctx);
+    BREAK_IF(err != E_OK);
+    err = qspi_sector_erase(bootloader_storage_ctx, address - BOOTLOADER_QSPI_ADDRESS);
+    if(err == E_OK) {
+      bootloader_storage_erase_started = HAL_GetTick();
+      bootloader_storage_erasing = true;
+    } else {
+      err = bootloader_storage_unlock(err);
+    }
+
+  } while(0);
+
+  return err;
+}
+
+error_t bootloader_storage_qspi_erase_poll(void)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(!bootloader_storage_erasing, err = E_INVALACT);
+
+    qspi_loop_fast(bootloader_storage_ctx);
+    err = qspi_sync(bootloader_storage_ctx);
+    if(err == E_AGAIN) {
+      if((uint32_t)(HAL_GetTick() - bootloader_storage_erase_started) >= BOOTLOADER_STORAGE_TIMEOUT_MS) {
+        NVIC_SystemReset();
+      }
+      break;
+    }
+
+    bootloader_storage_erasing = false;
+    err = bootloader_storage_unlock(err);
+
+  } while(0);
+
+  return err;
+}
 
 #endif /* BOOTLOADER */
