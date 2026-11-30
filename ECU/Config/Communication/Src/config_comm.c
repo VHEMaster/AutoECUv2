@@ -9,8 +9,12 @@
 #include "compiler.h"
 #include "bool.h"
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
 
+#ifdef BOOTLOADER
+#define ECU_COMM_MAX (ECU_COMM_CAN_MAX + ECU_COMM_KWP_MAX + ECU_COMM_ISOTP_MAX + ECU_COMM_UDS_MAX + \
+    ECU_COMM_ROUTER_MAX + ECU_COMM_RS422_MAX + ECU_COMM_LWIPDRV_MAX + ECU_COMM_DOIP_MAX + ECU_COMM_USB_MAX)
+#else
 #define ECU_COMM_MAX (      \
     ECU_COMM_CAN_MAX      + \
     ECU_COMM_KWP_MAX      + \
@@ -24,6 +28,7 @@
     ECU_COMM_DOIP_MAX     + \
     ECU_COMM_USB_MAX      + \
     ECU_COMM_TUNERSTUDIO_MAX)
+#endif /* BOOTLOADER */
 
 typedef enum {
   ECU_COMM_LOOP_TYPE_MAIN = 0,
@@ -76,14 +81,20 @@ static RAM_SECTION can_ctx_t ecu_config_can_ctx[ECU_COMM_CAN_MAX] = {0};
 static RAM_SECTION kwp_ctx_t ecu_config_kwp_ctx[ECU_COMM_KWP_MAX] = {0};
 static RAM_SECTION isotp_ctx_t ecu_config_isotp_ctx[ECU_COMM_ISOTP_MAX] = {0};
 static RAM_SECTION uds_ctx_t ecu_config_uds_ctx[ECU_COMM_UDS_MAX] = {0};
+#ifndef BOOTLOADER
 static RAM_SECTION obd2_ctx_t ecu_config_obd2_ctx[ECU_COMM_OBD2_MAX] = {0};
+#endif /* BOOTLOADER */
 static RAM_SECTION router_ctx_t ecu_config_router_ctx[ECU_COMM_ROUTER_MAX] = {0};
+#ifndef BOOTLOADER
 static RAM_SECTION signals_ctx_t ecu_config_signals_ctx[ECU_COMM_SIGNALS_MAX] = {0};
+#endif /* BOOTLOADER */
 static RAM_SECTION rs422_ctx_t ecu_config_rs422_ctx[ECU_COMM_RS422_MAX] = {0};
 static RAM_SECTION lwipdrv_ctx_t ecu_config_lwipdrv_ctx[ECU_COMM_LWIPDRV_MAX] = {0};
 static RAM_D3_SECTION doip_ctx_t ecu_config_doip_ctx[ECU_COMM_DOIP_MAX] = {0};
 static RAM_SECTION usb_ctx_t ecu_config_usb_ctx[ECU_COMM_USB_MAX] = {0};
+#ifndef BOOTLOADER
 static RAM_SECTION tunerstudio_ctx_t ecu_config_tunerstudio_ctx[ECU_COMM_TUNERSTUDIO_MAX] = {0};
+#endif /* BOOTLOADER */
 
 static const ecu_config_comm_config_t ecu_config_comm = {
     .interfaces = {
@@ -111,24 +122,28 @@ static const ecu_config_comm_config_t ecu_config_comm = {
             .loop_comm = (ecu_comm_loop_func_t)NULL,
             .instance_max = ECU_COMM_UDS_MAX,
         },
+#ifndef BOOTLOADER
         [ECU_COMM_TYPE_OBD2] = {
             .loop_slow = (ecu_comm_loop_func_t)NULL,
             .loop_main = (ecu_comm_loop_func_t)obd2_loop,
             .loop_comm = (ecu_comm_loop_func_t)NULL,
             .instance_max = ECU_COMM_OBD2_MAX,
         },
+#endif /* BOOTLOADER */
         [ECU_COMM_TYPE_ROUTER] = {
             .loop_slow = (ecu_comm_loop_func_t)router_loop_slow,
             .loop_main = (ecu_comm_loop_func_t)router_loop_main,
             .loop_comm = (ecu_comm_loop_func_t)router_loop_comm,
             .instance_max = ECU_COMM_ROUTER_MAX,
         },
+#ifndef BOOTLOADER
         [ECU_COMM_TYPE_SIGNALS] = {
             .loop_slow = (ecu_comm_loop_func_t)signals_loop_slow,
             .loop_main = (ecu_comm_loop_func_t)signals_loop_main,
             .loop_comm = (ecu_comm_loop_func_t)signals_loop_comm,
             .instance_max = ECU_COMM_SIGNALS_MAX,
         },
+#endif /* BOOTLOADER */
         [ECU_COMM_TYPE_RS422] = {
             .loop_slow = (ecu_comm_loop_func_t)rs422_loop_slow,
             .loop_main = (ecu_comm_loop_func_t)rs422_loop_main,
@@ -153,12 +168,14 @@ static const ecu_config_comm_config_t ecu_config_comm = {
             .loop_comm = (ecu_comm_loop_func_t)NULL,
             .instance_max = ECU_COMM_USB_MAX,
         },
+#ifndef BOOTLOADER
         [ECU_COMM_TYPE_TUNERSTUDIO] = {
             .loop_slow = (ecu_comm_loop_func_t)NULL,
             .loop_main = (ecu_comm_loop_func_t)tunerstudio_loop_main,
             .loop_comm = (ecu_comm_loop_func_t)NULL,
             .instance_max = ECU_COMM_TUNERSTUDIO_MAX,
         },
+#endif /* BOOTLOADER */
     },
     .comm = {
         {
@@ -196,31 +213,39 @@ static const ecu_config_comm_config_t ecu_config_comm = {
             .instance = ECU_COMM_UDS_3,
             .ctx = &ecu_config_uds_ctx[ECU_COMM_UDS_3],
         },
+#ifndef BOOTLOADER
         {
             .type = ECU_COMM_TYPE_OBD2,
             .instance = ECU_COMM_OBD2_1,
             .ctx = &ecu_config_obd2_ctx[ECU_COMM_OBD2_1],
         },
+#endif /* BOOTLOADER */
+#ifndef BOOTLOADER
         {
             .type = ECU_COMM_TYPE_OBD2,
             .instance = ECU_COMM_OBD2_2,
             .ctx = &ecu_config_obd2_ctx[ECU_COMM_OBD2_2],
         },
+#endif /* BOOTLOADER */
+#ifndef BOOTLOADER
         {
             .type = ECU_COMM_TYPE_OBD2,
             .instance = ECU_COMM_OBD2_3,
             .ctx = &ecu_config_obd2_ctx[ECU_COMM_OBD2_3],
         },
+#endif /* BOOTLOADER */
         {
             .type = ECU_COMM_TYPE_ROUTER,
             .instance = ECU_COMM_ROUTER_1,
             .ctx = &ecu_config_router_ctx[ECU_COMM_ROUTER_1],
         },
+#ifndef BOOTLOADER
         {
             .type = ECU_COMM_TYPE_SIGNALS,
             .instance = ECU_COMM_SIGNALS_1,
             .ctx = &ecu_config_signals_ctx[ECU_COMM_SIGNALS_1],
         },
+#endif /* BOOTLOADER */
         {
             .type = ECU_COMM_TYPE_RS422,
             .instance = ECU_COMM_RS422_1,
@@ -241,11 +266,13 @@ static const ecu_config_comm_config_t ecu_config_comm = {
             .instance = ECU_COMM_USB_1,
             .ctx = &ecu_config_usb_ctx[ECU_COMM_USB_1],
         },
+#ifndef BOOTLOADER
         {
             .type = ECU_COMM_TYPE_TUNERSTUDIO,
             .instance = ECU_COMM_TUNERSTUDIO_1,
             .ctx = &ecu_config_tunerstudio_ctx[ECU_COMM_TUNERSTUDIO_1],
         },
+#endif /* BOOTLOADER */
     },
 };
 
@@ -559,4 +586,4 @@ error_t ecu_comm_get_usb_ctx(ecu_comm_usb_t instance, usb_ctx_t **ctx)
   return ecu_comm_get_comm_ctx(ECU_COMM_TYPE_USB, instance, (void**)ctx);
 }
 
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */

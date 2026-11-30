@@ -11,13 +11,13 @@
 #include "config_comm.h"
 #include "versioned_doip.h"
 #include "doip_types.h"
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
 #include "doip.h"
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
 error_t ecu_comm_doip_init(ecu_comm_doip_t instance, doip_ctx_t *ctx);
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 error_t ecu_comm_doip_get_default_config(ecu_comm_doip_t instance, doip_config_t *config);
 error_t ecu_comm_doip_configure(ecu_comm_doip_t instance, const doip_config_t *config);
 error_t ecu_comm_doip_reset(ecu_comm_doip_t instance);

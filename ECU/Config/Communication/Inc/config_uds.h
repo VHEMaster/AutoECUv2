@@ -10,13 +10,13 @@
 
 #include "config_comm.h"
 #include "versioned_uds.h"
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
 #include "uds.h"
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 
-#ifdef CORE_CM4
+#if defined(CORE_CM4) || defined(BOOTLOADER)
 error_t ecu_comm_uds_init(ecu_comm_uds_t instance, uds_ctx_t *ctx);
-#endif /* CORE_CM4 */
+#endif /* CORE_CM4 || BOOTLOADER */
 error_t ecu_comm_uds_get_default_config(ecu_comm_uds_t instance, uds_config_t *config);
 error_t ecu_comm_uds_configure(ecu_comm_uds_t instance, const uds_config_t *config);
 error_t ecu_comm_uds_reset(ecu_comm_uds_t instance);
