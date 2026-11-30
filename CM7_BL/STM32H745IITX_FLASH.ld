@@ -42,7 +42,7 @@ SECTIONS
     . = ALIGN(32);
     _sbss = .;
     *(.bss .bss.* COMMON)
-    *(.rambss .rambss.* .dmabss .dmabss.*)
+    *(.rambss .rambss.* .dmabss .dmabss.* .sharedbss .sharedbss.*)
     . = ALIGN(32);
     _ebss = .;
     _end = .;

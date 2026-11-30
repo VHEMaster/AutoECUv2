@@ -68,6 +68,11 @@ Reset_Handler:
   isb
   ldr r0, =SystemInit
   blx r0
+  ldr r0, =g_pfnVectors
+  ldr r1, =0xE000ED08
+  str r0, [r1]
+  dsb
+  isb
   cpsie i
   ldr r0, =main
   blx r0
