@@ -68,6 +68,7 @@ extern DMA_HandleTypeDef hdma_usart3_tx;
 /**
   * Initializes the Global MSP.
   */
+#ifndef BOOTLOADER
 void HAL_MspInit(void)
 {
   /* USER CODE BEGIN MspInit 0 */
@@ -105,6 +106,7 @@ void HAL_MspInit(void)
 
   /* USER CODE END MspInit 1 */
 }
+#endif /* BOOTLOADER */
 
 /**
 * @brief FDCAN MSP Initialization
