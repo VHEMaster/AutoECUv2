@@ -43,7 +43,7 @@ _Min_Stack_Size = 0x4000; /* required amount of stack */
 /* Memories definition */
 MEMORY
 {
-  FLASH  (rx)    			: ORIGIN = 0x08000000, LENGTH = 1024K    /* Memory is divided. Actual start is 0x08000000 and actual length is 2048K */
+  FLASH  (rx)    			: ORIGIN = 0x08040000, LENGTH = 768K
   
   RAM_D1 (xrw)   			: ORIGIN = 0x24000000, LENGTH =  512K
   RAM_D2 (xrw)   			: ORIGIN = 0x30000000, LENGTH = 128K
