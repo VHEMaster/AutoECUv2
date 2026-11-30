@@ -1009,6 +1009,22 @@ error_t flash_mem_layout_init(void)
       address += layout->blocks_info[b].block_size;
     }
 
+    /* Reserve the final sector in the mirrored configuration address space. */
+    for(uint32_t s = 0u; s < layout->sections; s++) {
+      const flash_mem_layout_section_info_t *section = &layout->sections_info[s];
+      uint32_t size;
+
+      BREAK_IF_ACTION(section->block_index >= layout->blocks, err = E_INVALACT);
+      block_index = section->block_index;
+      BREAK_IF_ACTION(section->sector_index >= layout->blocks_info[block_index].sectors_count, err = E_INVALACT);
+      address = layout->blocks_addresses[block_index] + layout->sector_size * section->sector_index;
+      size = section->uses_full_block ? layout->blocks_info[block_index].block_size :
+          ((section->section_length + layout->sector_size - 1u) / layout->sector_size) * layout->sector_size;
+      BREAK_IF_ACTION(address >= ECU_FLASH_CONFIG_COPY_SIZE - ECU_FLASH_SECTOR_SIZE ||
+          size > ECU_FLASH_CONFIG_COPY_SIZE - ECU_FLASH_SECTOR_SIZE - address, err = E_INVALACT);
+    }
+    BREAK_IF(err != E_OK);
+
     for(flash_section_type_t t = 0; t < layout->section_type_max; t++) {
       for(flash_section_index_t i = 0; i < layout->section_index_max; i++) {
         index = ECU_FLASH_SECTION_TYPE_INDEX_TO_LAYOUT(layout, t, i);
