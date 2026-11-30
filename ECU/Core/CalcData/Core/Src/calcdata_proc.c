@@ -653,9 +653,9 @@ INLINE error_t core_calcdata_proc_get_output_ptr(ecu_core_ctx_t *ctx, ecu_bank_t
     BREAK_IF_ACTION(output_data_index >= CALCDATA_OUTPUT_MAX, err = E_PARAM);
     BREAK_IF_ACTION(bank >= ECU_BANK_MAX, err = E_PARAM);
 
-     final = &ctx->runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_BANK][bank].params[ECU_COMMON_READ][calcdata_output_param_mapping[output_data_index]];
+    final = &ctx->runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_BANK][bank].params[ECU_COMMON_READ][calcdata_output_param_mapping[output_data_index]];
 
-    if(final->valid) {
+    if(final->valid || calcdata_virtual_is_overridden(ctx, ECU_CALCDATA_TYPE_BANK, bank, calcdata_output_param_mapping[output_data_index])) {
       *value = final;
     } else {
       variations = ctx->calibration->calcdata.output_data.items[output_data_index].variations;
