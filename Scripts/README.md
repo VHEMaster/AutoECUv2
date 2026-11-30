@@ -28,7 +28,7 @@ Existing `.launch` files are not included or modified by the archive.
 
 A CubeIDE Launch Group is supported: enabled child launch configurations are resolved by name; only entries with `fDownload=true` are selected. Both cores must have a download-enabled ELF in the group (or in the combined hardware launch). No guessed filenames or fallback firmware.
 
-Build the firmware in CubeIDE first. These scripts do **not** run a build, GDB server, launch custom debug commands or change option bytes.
+Build the firmware in CubeIDE first. These scripts do **not** run a build, GDB server, or launch custom debug commands. They set the core boot option bytes to `BCM4=0` and `BCM7=1` after writing and verifying the selected images; CM7 starts CM4 explicitly during application startup.
 
 ## Usage
 
@@ -114,7 +114,7 @@ ELF load addresses are checked against the project linker banks:
 
 Only nonempty `PT_LOAD` segments are checked; RAM-only or nonstandard load images are rejected. Flash addresses come from ELF, not from command-line offsets. No mass erase is performed. Normal CubeProgrammer sector erase is used.
 
-DualCore performs CM4 write and verify, CM7 write and verify, then reset in one CLI call.
+DualCore performs CM4 write and verify, CM7 write and verify, then set the core boot option bytes and reset in one CLI call.
 
 The command returns the programmer's exit code. Input errors return `1`.
 
