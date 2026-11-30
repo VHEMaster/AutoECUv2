@@ -176,6 +176,12 @@ typedef struct {
 typedef struct ecu_config_common_ctx_tag {
     const ecu_config_common_config_t *config;
     ipc_sharedmemory_ctx_t *ipc_ctx;
+#ifdef CORE_CM7
+    ipc_fifo_reader_ctx_t *external_fifo;
+#endif /* CORE_CM7 */
+#ifdef CORE_CM4
+    ipc_fifo_writer_ctx_t *external_fifo;
+#endif /* CORE_CM4 */
     ecu_config_common_shareable_ctx_t *sharedmemory;
     uint32_t sharedmemory_bytes;
 
@@ -250,24 +256,6 @@ static const ecu_config_common_config_t ecu_config_common_config = {
 
 static RAM_SECTION ecu_config_common_ctx_t ecu_config_common_ctx;
 
-typedef union {
-    uint32_t raw;
-    float value;
-}ecu_config_common_external_value_t;
-
-_Static_assert(sizeof(float) == sizeof(uint32_t), "External mailbox word size");
-
-static void ecu_config_common_external_store(ecu_core_runtime_value_ctx_t *parameter, const ecu_core_runtime_value_ctx_t *value)
-{
-  ecu_config_common_external_value_t word = { .value = NAN };
-
-  if(value != NULL && value->valid) {
-    word.value = value->value;
-  }
-
-  ATOMIC_STORE_ANY(parameter->value, word.value);
-}
-
 #ifdef CORE_CM7
 error_t ecu_config_common_init(ecu_core_ctx_t *ctx)
 {
@@ -327,6 +315,14 @@ void ecu_config_common_ipc_init(void)
     ecu_config_common_ctx.config = &ecu_config_common_config;
 #endif /* CORE_CM4 */
 
+#ifdef CORE_CM7
+    err = ecu_ipc_get_fifo_reader_ctx(ECU_IPC_FIFO_READER_1, &ecu_config_common_ctx.external_fifo);
+#endif /* CORE_CM7 */
+#ifdef CORE_CM4
+    err = ecu_ipc_get_fifo_writer_ctx(ECU_IPC_FIFO_WRITER_1, &ecu_config_common_ctx.external_fifo);
+#endif /* CORE_CM4 */
+    BREAK_IF(err != E_OK);
+
     err = ecu_ipc_get_sharedmemory_ctx(ecu_config_common_ctx.config->sharedmemory_index, &ecu_config_common_ctx.ipc_ctx);
     BREAK_IF(err != E_OK);
 
@@ -339,10 +335,6 @@ void ecu_config_common_ipc_init(void)
     BREAK_IF_ACTION(ecu_config_common_ctx.sharedmemory_bytes < sizeof(ecu_config_common_shareable_ctx_t), err = E_FAULT);
 
 #ifdef CORE_CM7
-    for(uint32_t p = 0; p < ECU_CONFIG_PARAMETERS_MAX; p++) {
-      ecu_config_common_external_store(&ecu_config_common_ctx.shareable.sources[ECU_COMMON_OVERALL_SOURCE_EXTERNAL].values[p], NULL);
-    }
-
     do {
       err = ecu_config_common_mdma_init();
       BREAK_IF(err != E_OK);
@@ -362,8 +354,6 @@ void ecu_config_common_ipc_init(void)
       err = E_OK;
     }
 
-    memset(&ecu_config_common_ctx.shareable.sources[ECU_COMMON_OVERALL_SOURCE_EXTERNAL], 0,
-        sizeof(ecu_config_common_ctx.shareable.sources[ECU_COMMON_OVERALL_SOURCE_EXTERNAL]));
 #endif /* CORE_CM7 */
 
     ecu_config_common_ctx.ipc_initialized = true;
@@ -383,11 +373,8 @@ void ecu_config_common_ipc_loop(void)
     BREAK_IF(ecu_config_common_ctx.ipc_initialized != true);
 
 #ifdef CORE_CM7
-    CacheClean(&ecu_config_common_ctx.shareable.sources[ECU_COMMON_OVERALL_SOURCE_FINAL],
-        sizeof(ecu_config_common_ctx.shareable.sources[ECU_COMMON_OVERALL_SOURCE_FINAL]));
-    err = ecu_config_common_mdma_copy(&ecu_config_common_ctx.sharedmemory->sources[ECU_COMMON_OVERALL_SOURCE_FINAL],
-        &ecu_config_common_ctx.shareable.sources[ECU_COMMON_OVERALL_SOURCE_FINAL],
-        sizeof(ecu_config_common_ctx.shareable.sources[ECU_COMMON_OVERALL_SOURCE_FINAL]));
+    CacheClean(&ecu_config_common_ctx.shareable.sources, sizeof(ecu_config_common_ctx.shareable.sources));
+    err = ecu_config_common_mdma_copy(ecu_config_common_ctx.sharedmemory->sources, &ecu_config_common_ctx.shareable.sources, sizeof(ecu_config_common_ctx.shareable.sources));
     if(err != E_OK) {
       // TODO: do we readlly need this?
       //memcpy(ecu_config_common_ctx.sharedmemory, &ecu_config_common_ctx.shareable, sizeof(ecu_config_common_shareable_ctx_t));
@@ -623,51 +610,80 @@ error_t ecu_config_common_get_parameter_ptr_by_id(ecu_config_parameter_id_t id, 
   return ecu_config_common_get_source_parameter_ptr_by_id(id, ECU_COMMON_OVERALL_SOURCE_FINAL, ptr);
 }
 
-error_t ecu_config_common_get_external_parameter_ptr_by_id(ecu_config_parameter_id_t id, ecu_core_runtime_value_ctx_t **ptr)
+error_t ecu_config_common_set_external_parameter(ecu_config_parameter_id_t id, const ecu_core_runtime_value_ctx_t *value)
 {
-  return ecu_config_common_get_source_parameter_ptr_by_id(id, ECU_COMMON_OVERALL_SOURCE_EXTERNAL, ptr);
-}
-
-void ecu_config_common_set_external_parameter(ecu_core_runtime_value_ctx_t *parameter, const ecu_core_runtime_value_ctx_t *value)
-{
-  if(parameter != NULL) {
+  error_t err = E_OK;
+#ifdef CORE_CM7
+  ecu_core_runtime_value_ctx_t *parameter;
+#endif /* CORE_CM7 */
 #ifdef CORE_CM4
-    ecu_config_common_external_store(parameter, value);
-#else
+  ecu_config_common_external_parameter_t item;
+#endif /* CORE_CM4 */
+
+  do {
+#ifdef CORE_CM7
+    err = ecu_config_common_get_source_parameter_ptr_by_id(id, ECU_COMMON_OVERALL_SOURCE_EXTERNAL, &parameter);
+    BREAK_IF(err != E_OK);
     if(value != NULL) {
       *parameter = *value;
     } else {
       parameter->valid = false;
     }
+#endif /* CORE_CM7 */
+
+#ifdef CORE_CM4
+    BREAK_IF_ACTION(!ecu_config_common_ctx.ipc_initialized, err = E_NOTRDY);
+
+    item.id = id;
+    if(value != NULL) {
+      item.value.value = value->value;
+      item.value.valid = value->valid;
+    } else {
+      item.value.value = 0;
+      item.value.valid = false;
+    }
+
+    err = ipc_fifo_writer_lock(ecu_config_common_ctx.external_fifo);
+    BREAK_IF(err != E_OK);
+
+    do {
+      err = ipc_fifo_writer_push(ecu_config_common_ctx.external_fifo, &item);
+      BREAK_IF(err != E_OK);
+    } while(0);
+
+    (void)ipc_fifo_writer_unlock(ecu_config_common_ctx.external_fifo);
+
 #endif /* CORE_CM4 */
-  }
+  } while(0);
+
+  return err;
 }
 
 #ifdef CORE_CM7
 void ecu_config_common_external_read(void)
 {
-  const ecu_config_common_external_value_t invalid = { .value = NAN };
-  const ecu_core_runtime_value_ctx_t *src;
-  ecu_core_runtime_value_ctx_t *dest;
-  ecu_config_common_external_value_t word;
+  error_t err;
+  uint32_t count;
+  ecu_config_common_external_parameter_t item;
 
-  if(!ecu_config_common_ctx.ipc_initialized) {
-    return;
-  }
+  do {
+    BREAK_IF(!ecu_config_common_ctx.ipc_initialized);
+    err = ipc_fifo_reader_lock(ecu_config_common_ctx.external_fifo);
+    BREAK_IF(err != E_OK);
 
-  src = ecu_config_common_ctx.sharedmemory->sources[ECU_COMMON_OVERALL_SOURCE_EXTERNAL].values;
-  dest = ecu_config_common_ctx.shareable.sources[ECU_COMMON_OVERALL_SOURCE_EXTERNAL].values;
+    err = ipc_fifo_reader_get_used(ecu_config_common_ctx.external_fifo, &count);
+    if(err == E_OK) {
+      for(uint32_t i = 0; i < count; i++) {
+        err = ipc_fifo_reader_pull(ecu_config_common_ctx.external_fifo, &item);
+        BREAK_IF(err != E_OK);
 
-  for(uint32_t p = 0; p < ecu_config_common_ctx.params_allocated; p++) {
-    ATOMIC_LOAD_ANY(src[p].value, word.value);
-
-    if(word.raw != invalid.raw) {
-      dest[p].value = word.value;
-      dest[p].valid = true;
-    } else {
-      dest[p].valid = false;
+        (void)ecu_config_common_set_external_parameter(item.id, &item.value);
+      }
     }
-  }
+
+    (void)ipc_fifo_reader_unlock(ecu_config_common_ctx.external_fifo);
+
+  } while(0);
 }
 #endif /* CORE_CM7 */
 

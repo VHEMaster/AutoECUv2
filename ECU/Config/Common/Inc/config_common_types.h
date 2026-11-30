@@ -188,4 +188,9 @@ typedef union {
   }bitfield;
 }ecu_config_parameter_id_t;
 
+typedef struct {
+    ecu_config_parameter_id_t id;
+    ecu_core_runtime_value_ctx_t value;
+}ecu_config_common_external_parameter_t;
+
 #endif /* CONFIG_COMMON_INC_CONFIG_COMMON_TYPES_H_ */

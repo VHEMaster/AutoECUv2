@@ -7,6 +7,7 @@
 
 #include "config_ipc_fifo_reader.h"
 #include "compiler.h"
+#include "config_common_types.h"
 
 #define ECU_IPC_FIFO_READER_BUFFER_SIZE (128u)
 
@@ -23,8 +24,14 @@
 static IPC_FIFO_READER_HEADER_SECTION
 ipc_fifo_header_ctx_t ecu_config_fifo_reader_headers[ECU_IPC_FIFO_READER_MAX];
 
-static IPC_FIFO_READER_BUFFER_SECTION
-uint32_t ecu_config_fifo_reader_buffers[ECU_IPC_FIFO_READER_MAX][ECU_IPC_FIFO_READER_BUFFER_SIZE];
+static IPC_FIFO_READER_BUFFER_SECTION struct {
+#ifdef CORE_CM7
+    ecu_config_common_external_parameter_t buffer_1[ECU_IPC_FIFO_READER_BUFFER_SIZE];
+#else
+    uint32_t buffer_1[ECU_IPC_FIFO_READER_BUFFER_SIZE];
+#endif /* CORE_CM7 */
+    uint32_t buffer_2[ECU_IPC_FIFO_READER_BUFFER_SIZE];
+}ecu_config_fifo_reader_buffers;
 
 typedef struct {
     struct {
@@ -41,19 +48,19 @@ static RAM_SECTION ecu_ipc_fifo_reader_ctx_t ecu_ipc_fifo_reader_ctx[ECU_IPC_FIF
     [ECU_IPC_FIFO_READER_1] = {
       .init = {
           .instance = ECU_IPC_FIFO_READER_1,
-          .itemsize = sizeof(ecu_config_fifo_reader_buffers[0][0]),
-          .itemscount = ITEMSOF(ecu_config_fifo_reader_buffers[0]),
+          .itemsize = sizeof(ecu_config_fifo_reader_buffers.buffer_1[0]),
+          .itemscount = ITEMSOF(ecu_config_fifo_reader_buffers.buffer_1),
           .header = &ecu_config_fifo_reader_headers[ECU_IPC_FIFO_READER_1],
-          .buffer = ecu_config_fifo_reader_buffers[ECU_IPC_FIFO_READER_1],
+          .buffer = ecu_config_fifo_reader_buffers.buffer_1,
       },
     },
     [ECU_IPC_FIFO_READER_2] = {
       .init = {
           .instance = ECU_IPC_FIFO_READER_2,
-          .itemsize = sizeof(ecu_config_fifo_reader_buffers[0][0]),
-          .itemscount = ITEMSOF(ecu_config_fifo_reader_buffers[0]),
+          .itemsize = sizeof(ecu_config_fifo_reader_buffers.buffer_2[0]),
+          .itemscount = ITEMSOF(ecu_config_fifo_reader_buffers.buffer_2),
           .header = &ecu_config_fifo_reader_headers[ECU_IPC_FIFO_READER_2],
-          .buffer = ecu_config_fifo_reader_buffers[ECU_IPC_FIFO_READER_2],
+          .buffer = ecu_config_fifo_reader_buffers.buffer_2,
       },
     },
 };

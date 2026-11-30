@@ -270,7 +270,7 @@ error_t signals_config_build(signals_ctx_t *ctx)
           signal_runtime = &ctx->runtime.messages_upstream.signal_tree[ctx->runtime.messages_upstream.signals_used];
           signal_runtime->signal_config = signal_config;
 
-          err = ecu_config_common_get_external_parameter_ptr_by_id(signal_config->parameter_id, &value);
+          err = ecu_config_common_get_parameter_ptr_by_id(signal_config->parameter_id, &value);
           BREAK_IF(err != E_OK);
           BREAK_IF_ACTION(value == NULL, err = E_BADRESP);
           signal_runtime->parameter_ptr = value;
@@ -338,9 +338,10 @@ void signals_handle_upstream(signals_ctx_t *ctx)
           time_diff(now, message->last) > message->message_config->upstream_timeout) {
         err = E_TIMEOUT;
 
-        (void)signals_invalidate_upstream_message(message);
-
-        message->last = now;
+        err = signals_invalidate_upstream_message(message);
+        if(err == E_OK) {
+          message->last = now;
+        }
       }
 
       if(++message_index >= messages_used) {
@@ -569,7 +570,8 @@ static error_t signals_handle_upstream_message(signals_runtime_messages_fifo_ite
       value.valid = true;
       value.value = signal->value.phy_value;
       if(signal->parameter_ptr != NULL) {
-        ecu_config_common_set_external_parameter(signal->parameter_ptr, &value);
+        err = ecu_config_common_set_external_parameter(signal->signal_config->parameter_id, &value);
+        BREAK_IF(err != E_OK);
       }
       signal = signal->next;
     }
@@ -897,7 +899,8 @@ static error_t signals_invalidate_upstream_message(signals_runtime_message_ctx_t
     signal = message->signals_tree;
     while(signal != NULL) {
       if(signal->parameter_ptr != NULL) {
-        ecu_config_common_set_external_parameter(signal->parameter_ptr, NULL);
+        err = ecu_config_common_set_external_parameter(signal->signal_config->parameter_id, NULL);
+        BREAK_IF(err != E_OK);
       }
       signal = signal->next;
     }

@@ -7,6 +7,21 @@
 
 #include "signals.h"
 #include "signals_private.h"
+#include "config_common.h"
+
+static error_t signals_invalidate_external_parameters(signals_ctx_t *ctx)
+{
+  error_t err = E_OK;
+  signals_runtime_signal_tree_t *signal;
+
+  for(uint32_t i = 0; i < ctx->runtime.messages_upstream.signals_used; i++) {
+    signal = &ctx->runtime.messages_upstream.signal_tree[i];
+    err = ecu_config_common_set_external_parameter(signal->signal_config->parameter_id, NULL);
+    BREAK_IF(err != E_OK);
+  }
+
+  return err;
+}
 
 error_t signals_init(signals_ctx_t *ctx, const signals_init_ctx_t *init)
 {
@@ -35,6 +50,8 @@ error_t signals_configure(signals_ctx_t *ctx, const signals_config_t *config)
     BREAK_IF_ACTION(ctx->initialized == false, err = E_INVALACT);
     BREAK_IF_ACTION(config == NULL, err = E_PARAM);
 
+    err = signals_invalidate_external_parameters(ctx);
+    BREAK_IF(err != E_OK);
     ctx->configured = false;
     memcpy(&ctx->config, config, sizeof(signals_config_t));
     memset(&ctx->runtime, 0u, sizeof(signals_runtime_ctx_t));
@@ -82,6 +99,7 @@ void signals_loop_comm(signals_ctx_t *ctx)
     BREAK_IF(ctx->configured == false);
 
     if(ctx->reset_trigger) {
+      BREAK_IF(signals_invalidate_external_parameters(ctx) != E_OK);
       memset(ctx, 0u, sizeof(signals_ctx_t));
       return;
     }
