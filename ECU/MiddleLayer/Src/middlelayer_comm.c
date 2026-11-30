@@ -53,7 +53,7 @@ void middlelayer_comm_loop_comm(void)
   ecu_comm_loop_comm();
 }
 
-void middlelayer_comm_init(void)
+error_t middlelayer_comm_init(void)
 {
   error_t err = E_OK;
   void *comm_ctx;
@@ -81,6 +81,7 @@ void middlelayer_comm_init(void)
     }
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
+#ifndef BOOTLOADER
     for(int i = 0; i < ECU_COMM_KWP_MAX; i++) {
       err = ecu_comm_get_comm_ctx(ECU_COMM_TYPE_KWP, i, &comm_ctx);
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
@@ -92,6 +93,7 @@ void middlelayer_comm_init(void)
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
     }
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+#endif /* BOOTLOADER */
 
     for(int i = 0; i < ECU_COMM_ISOTP_MAX; i++) {
       err = ecu_comm_get_comm_ctx(ECU_COMM_TYPE_ISOTP, i, &comm_ctx);
@@ -117,6 +119,7 @@ void middlelayer_comm_init(void)
     }
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
+#ifndef BOOTLOADER
     for(int i = 0; i < ECU_COMM_OBD2_MAX; i++) {
       err = ecu_comm_get_comm_ctx(ECU_COMM_TYPE_OBD2, i, &comm_ctx);
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
@@ -128,6 +131,7 @@ void middlelayer_comm_init(void)
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
     }
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+#endif /* BOOTLOADER */
 
     for(int i = 0; i < ECU_COMM_ROUTER_MAX; i++) {
       err = ecu_comm_get_comm_ctx(ECU_COMM_TYPE_ROUTER, i, &comm_ctx);
@@ -141,6 +145,7 @@ void middlelayer_comm_init(void)
     }
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
+#ifndef BOOTLOADER
     for(int i = 0; i < ECU_COMM_SIGNALS_MAX; i++) {
       err = ecu_comm_get_comm_ctx(ECU_COMM_TYPE_SIGNALS, i, &comm_ctx);
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
@@ -152,6 +157,7 @@ void middlelayer_comm_init(void)
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
     }
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+#endif /* BOOTLOADER */
 
     for(int i = 0; i < ECU_COMM_RS422_MAX; i++) {
       err = ecu_comm_get_comm_ctx(ECU_COMM_TYPE_RS422, i, &comm_ctx);
@@ -198,6 +204,7 @@ void middlelayer_comm_init(void)
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
     }
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+#ifndef BOOTLOADER
     for(int i = 0; i < ECU_COMM_TUNERSTUDIO_MAX; i++) {
       err = ecu_comm_get_comm_ctx(ECU_COMM_TYPE_TUNERSTUDIO, i, &comm_ctx);
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
@@ -209,6 +216,49 @@ void middlelayer_comm_init(void)
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
     }
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+#endif /* BOOTLOADER */
 
   } while(0);
+
+  return err;
 }
+
+#ifdef BOOTLOADER
+#define BOOTLOADER_CONFIGURE_COMM(name, max) \
+  for(int i = 0; i < (max); i++) { \
+    name##_config_t config; \
+    err = ecu_comm_##name##_get_default_config(i, &config); \
+    BREAK_IF(err != E_OK); \
+    uint32_t started = HAL_GetTick(); \
+    do { \
+      err = ecu_comm_##name##_configure(i, &config); \
+      if(err == E_AGAIN) { \
+        ecu_comm_loop_main(); \
+        if((uint32_t)(HAL_GetTick() - started) >= 3000u) { \
+          err = E_TIMEOUT; \
+        } \
+      } \
+    } while(err == E_AGAIN); \
+    BREAK_IF(err != E_OK); \
+  } \
+  BREAK_IF(err != E_OK)
+
+error_t middlelayer_comm_bootloader_configure(void)
+{
+  error_t err = E_OK;
+
+  do {
+    BOOTLOADER_CONFIGURE_COMM(can, ECU_COMM_CAN_MAX);
+    BOOTLOADER_CONFIGURE_COMM(rs422, ECU_COMM_RS422_MAX);
+    BOOTLOADER_CONFIGURE_COMM(usb, ECU_COMM_USB_MAX);
+    BOOTLOADER_CONFIGURE_COMM(isotp, ECU_COMM_ISOTP_MAX);
+    BOOTLOADER_CONFIGURE_COMM(uds, ECU_COMM_UDS_MAX);
+    BOOTLOADER_CONFIGURE_COMM(doip, ECU_COMM_DOIP_MAX);
+    BOOTLOADER_CONFIGURE_COMM(router, ECU_COMM_ROUTER_MAX);
+    BOOTLOADER_CONFIGURE_COMM(lwipdrv, ECU_COMM_LWIPDRV_MAX);
+  } while(0);
+
+  return err;
+}
+#undef BOOTLOADER_CONFIGURE_COMM
+#endif /* BOOTLOADER */
