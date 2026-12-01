@@ -473,7 +473,6 @@ void core_calcdata_proc_input_interp_invalidate(ecu_core_ctx_t *ctx)
   while(count--) {
     **ptr++ = false;
   }
-
 }
 
 void core_calcdata_proc_output_invalidate(ecu_core_ctx_t *ctx)
@@ -502,7 +501,7 @@ error_t core_calcdata_proc_set_input(ecu_core_ctx_t *ctx, ecu_bank_t bank,
       input_data_item = &ctx->runtime.banked.source.banks[b].inputs[input_data_index];
       if(value != NULL) {
         if(memcmp(&input_data_item->value, value, sizeof(*value)) != 0) {
-          memcpy(&input_data_item->value, value, sizeof(*value));
+          input_data_item->value = *value;
           for(ecu_config_calcdata_relation_input_varianted_index_t v = 0;
               v < CALCDATA_RELATION_INPUT_VARIANTED_ITEM_MAX; v++) {
             input_data_item->interpolation[v].valid = false;
@@ -538,7 +537,7 @@ INLINE error_t core_calcdata_proc_get_input(ecu_core_ctx_t *ctx, ecu_bank_t bank
 
     input_data_item = &ctx->runtime.banked.source.banks[bank].inputs[input_data_index].value;
 
-    memcpy(value, input_data_item, sizeof(*value));
+    *value = *input_data_item;
 
   } while(0);
 
@@ -626,7 +625,7 @@ INLINE error_t core_calcdata_proc_get_output_varianted(ecu_core_ctx_t *ctx, ecu_
     err = core_calcdata_proc_get_output_varianted_ptr(ctx, bank, output_data_index, variant, &output_data_value);
     BREAK_IF(err != E_OK);
 
-    memcpy(value, output_data_value, sizeof(*value));
+    *value = *output_data_value;
 
   } while(0);
 
@@ -647,7 +646,7 @@ INLINE error_t core_calcdata_proc_get_output(ecu_core_ctx_t *ctx, ecu_bank_t ban
     BREAK_IF(err != E_OK);
 
     if(output_data_value != NULL) {
-      memcpy(value, output_data_value, sizeof(*value));
+      *value = *output_data_value;
     } else {
       value->valid = false;
       value->value = ctx->calibration->calcdata.output_data.items[output_data_index].data_failsafe.value;
