@@ -68,7 +68,22 @@ sMathInterpolateInput math_interpolate_input(float value, const float *table, ui
 }
 
 OPTIMIZE_FAST
-float math_interpolate_1d(const sMathInterpolateInput *input, const float *table)
+float math_interpolate_1d_limit(const sMathInterpolateInput *input, const float *table)
+{
+  float result;
+  float output[2];
+  float mult = CLAMPF(input->mult, 0.0f, 1.0f);
+
+  output[0] = table[input->indexes[0]];
+  output[1] = table[input->indexes[1]];
+
+  result = (output[1] - output[0]) * mult + output[0];
+
+  return result;
+}
+
+OPTIMIZE_FAST
+float math_interpolate_1d_nolimit(const sMathInterpolateInput *input, const float *table)
 {
   float result;
   float output[2];
@@ -84,18 +99,40 @@ float math_interpolate_1d(const sMathInterpolateInput *input, const float *table
 OPTIMIZE_FAST
 float math_interpolate_1d_ex(const sMathInterpolateInput *input, const float *table, bool limit)
 {
-  sMathInterpolateInput input_local;
   if(limit) {
-    input_local = *input;
-    input_local.mult = CLAMPF(input_local.mult, 0.0f, 1.0f);
-    input = &input_local;
+    return math_interpolate_1d_limit(input, table);
+  } else {
+    return math_interpolate_1d_nolimit(input, table);
   }
 
-  return math_interpolate_1d(input, table);
 }
 
 OPTIMIZE_FAST
-float math_interpolate_2d(const sMathInterpolateInput *input_x, const sMathInterpolateInput *input_y,
+float math_interpolate_2d_limit(const sMathInterpolateInput *input_x, const sMathInterpolateInput *input_y,
+    uint32_t x_size, const float (*table)[x_size])
+{
+  float result = 0.0f;
+  float output_1d[2];
+  float input_2d[2][2];
+  float mult[2];
+
+  mult[0] = CLAMPF(input_x->mult, 0.0f, 1.0f);
+  mult[1] = CLAMPF(input_y->mult, 0.0f, 1.0f);
+
+  input_2d[0][0] = table[input_y->indexes[0]][input_x->indexes[0]];
+  input_2d[0][1] = table[input_y->indexes[0]][input_x->indexes[1]];
+  input_2d[1][0] = table[input_y->indexes[1]][input_x->indexes[0]];
+  input_2d[1][1] = table[input_y->indexes[1]][input_x->indexes[1]];
+
+  output_1d[0] = (input_2d[0][1] - input_2d[0][0]) * mult[0] + input_2d[0][0];
+  output_1d[1] = (input_2d[1][1] - input_2d[1][0]) * mult[0] + input_2d[1][0];
+  result = (output_1d[1] - output_1d[0]) * mult[1] + output_1d[0];
+
+  return result;
+}
+
+OPTIMIZE_FAST
+float math_interpolate_2d_nolimit(const sMathInterpolateInput *input_x, const sMathInterpolateInput *input_y,
     uint32_t x_size, const float (*table)[x_size])
 {
   float result = 0.0f;
@@ -118,19 +155,11 @@ OPTIMIZE_FAST
 float math_interpolate_2d_ex(const sMathInterpolateInput *input_x, const sMathInterpolateInput *input_y,
     uint32_t x_size, const float (*table)[x_size], bool limit)
 {
-  sMathInterpolateInput input_x_local;
-  sMathInterpolateInput input_y_local;
-
   if(limit) {
-    input_x_local = *input_x;
-    input_y_local = *input_y;
-    input_x_local.mult = CLAMPF(input_x_local.mult, 0.0f, 1.0f);
-    input_y_local.mult = CLAMPF(input_y_local.mult, 0.0f, 1.0f);
-    input_x = &input_x_local;
-    input_y = &input_y_local;
+    return math_interpolate_2d_limit(input_x, input_y, x_size, table);
+  } else {
+    return math_interpolate_2d_nolimit(input_x, input_y, x_size, table);
   }
-
-  return math_interpolate_2d(input_x, input_y, x_size, table);
 }
 
 OPTIMIZE_FAST

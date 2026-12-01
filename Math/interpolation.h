@@ -21,13 +21,20 @@ typedef struct {
     float offset;
 }sMathInterpolationTransform;
 
+#define math_interpolate_1d(x,y) math_interpolate_1d_nolimit(x,y)
+#define math_interpolate_2d(x,y,a,b) math_interpolate_2d_nolimit(x,y,a,b)
+
 void math_interpolate_test(void);
 
 sMathInterpolateInput math_interpolate_input(float value, const float *table, uint32_t size);
 
-float math_interpolate_1d(const sMathInterpolateInput *input, const float *table);
+float math_interpolate_1d_limit(const sMathInterpolateInput *input, const float *table);
+float math_interpolate_1d_nolimit(const sMathInterpolateInput *input, const float *table);
 float math_interpolate_1d_ex(const sMathInterpolateInput *input, const float *table, bool limit);
-float math_interpolate_2d(const sMathInterpolateInput *input_x, const sMathInterpolateInput *input_y,
+
+float math_interpolate_2d_limit(const sMathInterpolateInput *input_x, const sMathInterpolateInput *input_y,
+    uint32_t x_size, const float (*table)[x_size]);
+float math_interpolate_2d_nolimit(const sMathInterpolateInput *input_x, const sMathInterpolateInput *input_y,
     uint32_t x_size, const float (*table)[x_size]);
 float math_interpolate_2d_ex(const sMathInterpolateInput *input_x, const sMathInterpolateInput *input_y,
     uint32_t x_size, const float (*table)[x_size], bool limit);
