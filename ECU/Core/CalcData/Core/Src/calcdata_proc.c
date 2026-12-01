@@ -467,21 +467,23 @@ error_t core_calcdata_proc_init(ecu_core_ctx_t *ctx)
 
 void core_calcdata_proc_input_interp_invalidate(ecu_core_ctx_t *ctx)
 {
-  bool **ptr = ctx->runtime.banked.source.input_interp_valid_flags;
-  uint32_t count = ITEMSOF(ctx->runtime.banked.source.input_interp_valid_flags);
+  const uint32_t count = ITEMSOF(ctx->runtime.banked.source.input_interp_valid_flags);
+  bool **ptr_cur = ctx->runtime.banked.source.input_interp_valid_flags;
+  bool **ptr_end = &ptr_cur[count];
 
-  while(count--) {
-    **ptr++ = false;
+  while(ptr_cur < ptr_end) {
+    **ptr_cur++ = false;
   }
 }
 
 void core_calcdata_proc_output_invalidate(ecu_core_ctx_t *ctx)
 {
-  bool **ptr = ctx->runtime.banked.source.output_valid_flags;
-  uint32_t count = ITEMSOF(ctx->runtime.banked.source.output_valid_flags);
+  const uint32_t count = ITEMSOF(ctx->runtime.banked.source.output_valid_flags);
+  bool **ptr_cur = ctx->runtime.banked.source.output_valid_flags;
+  bool **ptr_end = &ptr_cur[count];
 
-  while(count--) {
-    **ptr++ = false;
+  while(ptr_cur < ptr_end) {
+    **ptr_cur++ = false;
   }
 }
 
@@ -493,6 +495,8 @@ error_t core_calcdata_proc_set_input(ecu_core_ctx_t *ctx, ecu_bank_t bank,
 
   const uint32_t banks_count = ctx->runtime.global.banks_count;
   ecu_core_runtime_banked_source_bank_input_ctx_t *input_data_item;
+  ecu_core_runtime_interpolation_ctx_t *interp_cur;
+  ecu_core_runtime_interpolation_ctx_t *interp_end;
   bool equals;
 
   do {
@@ -511,9 +515,12 @@ error_t core_calcdata_proc_set_input(ecu_core_ctx_t *ctx, ecu_bank_t bank,
       }
 
       if(equals == false) {
-        for(ecu_config_calcdata_relation_input_varianted_index_t v = 0;
-            v < CALCDATA_RELATION_INPUT_VARIANTED_ITEM_MAX; v++) {
-          input_data_item->interpolation[v].valid = false;
+        interp_cur = input_data_item->interpolation;
+        interp_end = &interp_cur[CALCDATA_RELATION_INPUT_VARIANTED_ITEM_MAX];
+
+        while(interp_cur < interp_end) {
+          interp_cur->valid = false;
+          interp_cur++;
         }
       }
 
