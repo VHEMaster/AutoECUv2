@@ -179,25 +179,17 @@ static void calcdata_device_write_stepper(ecu_core_ctx_t *ctx, ecu_device_instan
 static void calcdata_device_invalidate_stepper(ecu_core_ctx_t *ctx, ecu_device_instance_t instance, void *userdata)
 {
   ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).devices[ECU_DEVICE_TYPE_STEPPER][instance].params[ECU_COMMON_READ];
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).devices[ECU_DEVICE_TYPE_STEPPER][instance].params[ECU_COMMON_WRITE];
 
   for(ecu_runtime_param_index_t i = 0; i < ECU_DEVICE_STEPPER_READ_PARAM_MAX; i++) {
     params_rd_ctx[i].valid = false;
-  }
-  for(ecu_runtime_param_index_t i = 0; i < ECU_DEVICE_STEPPER_WRITE_PARAM_MAX; i++) {
-    params_wr_ctx[i].valid = false;
   }
 }
 
 static void calcdata_device_invalidate_wbo2(ecu_core_ctx_t *ctx, ecu_device_instance_t instance, void *userdata)
 {
   ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).devices[ECU_DEVICE_TYPE_WBO2][instance].params[ECU_COMMON_READ];
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).devices[ECU_DEVICE_TYPE_WBO2][instance].params[ECU_COMMON_WRITE];
 
   for(ecu_runtime_param_index_t i = 0; i < ECU_DEVICE_WBO2_READ_PARAM_MAX; i++) {
     params_rd_ctx[i].valid = false;
-  }
-  for(ecu_runtime_param_index_t i = 0; i < ECU_DEVICE_WBO2_WRITE_PARAM_MAX; i++) {
-    params_wr_ctx[i].valid = false;
   }
 }

@@ -278,6 +278,7 @@ void calcdata_virtual_prepare_write(ecu_core_ctx_t *ctx)
   CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, TIMING, timing, IGNITION, ignition);
   CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, TIMING, timing, INJECTION, injection);
   CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, TIMING, timing, KNOCKWINDOW, knockwindow);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, TIMING, timing, CYBALANCE, cybalance);
 }
 
 void calcdata_virtual_write(ecu_core_ctx_t *ctx)

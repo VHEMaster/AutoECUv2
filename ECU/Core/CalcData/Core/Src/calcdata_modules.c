@@ -276,80 +276,57 @@ static void calcdata_module_write_wgcv(ecu_core_ctx_t *ctx, ecu_module_instance_
 static void calcdata_module_invalidate_etc(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
   ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_ETC][instance].params[ECU_COMMON_READ];
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_ETC][instance].params[ECU_COMMON_WRITE];
 
   for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_ETC_READ_PARAM_MAX; i++) {
     params_rd_ctx[i].valid = false;
-  }
-  for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_ETC_WRITE_PARAM_MAX; i++) {
-    params_wr_ctx[i].valid = false;
   }
 }
 
 static void calcdata_module_invalidate_vvt(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
   ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_VVT][instance].params[ECU_COMMON_READ];
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_VVT][instance].params[ECU_COMMON_WRITE];
 
   for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_VVT_READ_PARAM_MAX; i++) {
     params_rd_ctx[i].valid = false;
   }
-  for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_VVT_WRITE_PARAM_MAX; i++) {
-    params_wr_ctx[i].valid = false;
-  }
+
 }
 
 static void calcdata_module_invalidate_coolingfan(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
   ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_COOLINGFAN][instance].params[ECU_COMMON_READ];
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_COOLINGFAN][instance].params[ECU_COMMON_WRITE];
 
   for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_COOLINGFAN_READ_PARAM_MAX; i++) {
     params_rd_ctx[i].valid = false;
   }
 
-  for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_COOLINGFAN_WRITE_PARAM_MAX; i++) {
-    params_wr_ctx[i].valid = false;
-  }
 }
 
 static void calcdata_module_invalidate_ignpower(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
   ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_IGNPOWER][instance].params[ECU_COMMON_READ];
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_IGNPOWER][instance].params[ECU_COMMON_WRITE];
 
   for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_IGNPOWER_READ_PARAM_MAX; i++) {
     params_rd_ctx[i].valid = false;
-  }
-  for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_IGNPOWER_WRITE_PARAM_MAX; i++) {
-    params_wr_ctx[i].valid = false;
   }
 }
 
 static void calcdata_module_invalidate_indication(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
   ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_INDICATION][instance].params[ECU_COMMON_READ];
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_INDICATION][instance].params[ECU_COMMON_WRITE];
 
   for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_INDICATION_READ_PARAM_MAX; i++) {
     params_rd_ctx[i].valid = false;
   }
 
-  for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_INDICATION_WRITE_PARAM_MAX; i++) {
-    params_wr_ctx[i].valid = false;
-  }
 }
 
 static void calcdata_module_invalidate_wgcv(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
   ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_WGCV][instance].params[ECU_COMMON_READ];
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_WGCV][instance].params[ECU_COMMON_WRITE];
 
   for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_WGCV_READ_PARAM_MAX; i++) {
     params_rd_ctx[i].valid = false;
   }
 
-  for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_WGCV_WRITE_PARAM_MAX; i++) {
-    params_wr_ctx[i].valid = false;
-  }
 }
