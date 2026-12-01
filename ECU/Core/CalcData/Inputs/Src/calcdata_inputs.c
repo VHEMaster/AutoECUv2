@@ -24,7 +24,7 @@ static void calcdata_inputs_use_virtual(ecu_core_ctx_t *ctx, ecu_calcdata_bank_r
 
 void core_calcdata_inputs_process(ecu_core_ctx_t *ctx, ecu_core_calcdata_inputs_stage_t stage)
 {
-  const ecu_config_calcdata_processing_t *processing = &ctx->calibration->calcdata.processing;
+  const ecu_config_calcdata_processing_flags_t *processing = &ctx->calibration->calcdata.processing_flags;
 
   switch(stage) {
     case CORE_CALCDATA_INPUTS_STAGE_1:

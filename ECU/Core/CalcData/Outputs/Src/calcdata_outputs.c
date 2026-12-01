@@ -18,7 +18,7 @@
 
 void core_calcdata_outputs_process(ecu_core_ctx_t *ctx, ecu_core_calcdata_outputs_stage_t stage)
 {
-  const ecu_config_calcdata_processing_t *processing = &ctx->calibration->calcdata.processing;
+  const ecu_config_calcdata_processing_flags_t *processing = &ctx->calibration->calcdata.processing_flags;
 
   switch(stage) {
     case CORE_CALCDATA_OUTPUTS_STAGE_1:

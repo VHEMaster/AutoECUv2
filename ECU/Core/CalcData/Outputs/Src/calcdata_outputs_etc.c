@@ -21,7 +21,6 @@ typedef enum {
 
 void calcdata_outputs_etc(ecu_core_ctx_t *ctx)
 {
-  error_t err;
   time_us_t now = time_now_us();
   const uint32_t banks_count = ctx->runtime.global.banks_count;
   time_float_s_t running_time_current = ctx->runtime.global.misc.running_time_current;

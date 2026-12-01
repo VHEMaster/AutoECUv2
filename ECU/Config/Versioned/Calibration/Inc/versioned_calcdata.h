@@ -338,6 +338,7 @@ typedef struct {
 
 typedef struct {
     bool disable_engine;
+
     bool disable_air;
     bool disable_idle;
     bool disable_ignition;
@@ -346,10 +347,10 @@ typedef struct {
     bool disable_stepper;
     bool disable_knockwindow;
     bool disable_startup;
-}ecu_config_calcdata_processing_t;
+}ecu_config_calcdata_processing_flags_t;
 
 typedef struct {
-    ecu_config_calcdata_processing_t processing;
+    ecu_config_calcdata_processing_flags_t processing_flags;
     ecu_config_calcdata_source_policies_t source_policies;
     ecu_config_calcdata_relation_input_varianted_items_t relation_sources;
     ecu_config_calcdata_output_data_varianted_items_t output_data;

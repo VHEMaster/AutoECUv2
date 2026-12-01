@@ -14,6 +14,7 @@
 #include "config_calcdata_output_data.h"
 #include "config_calcdata_setup.h"
 #include "config_calcdata_source_policies.h"
+#include "config_calcdata_processing_flags.h"
 
 error_t ecu_calibration_calcdata_get_default_config(ecu_calibration_instance_t instance, ecu_config_calcdata_t *config)
 {
@@ -26,7 +27,7 @@ error_t ecu_calibration_calcdata_get_default_config(ecu_calibration_instance_t i
     ecu_calibration_calcdata_output_data_get_default_config(instance, &config->output_data);
     ecu_calibration_calcdata_setup_get_default_config(instance, &config->setup);
     ecu_calibration_calcdata_source_policies_get_default_config(instance, &config->source_policies);
-    memset(&config->processing, 0u, sizeof(config->processing));
+    ecu_calibration_calcdata_processing_flags_get_default_config(instance, &config->processing_flags);
 
   } while(0);
 

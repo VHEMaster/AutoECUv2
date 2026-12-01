@@ -126,7 +126,7 @@ void calcdata_outputs_injection(ecu_core_ctx_t *ctx)
 
 
     if(runup_flag) {
-      if(input_cycle_charge->valid /* && input_inj_phase->valid && input_inj_afr->valid */) {
+      if(input_cycle_charge->valid /* && input_inj_phase->valid */ && input_inj_afr->valid) {
         value_cycle_charge = input_cycle_charge->value;
         value_afr = input_inj_afr->value;
         output_inj_mass_run = value_cycle_charge / value_afr;
