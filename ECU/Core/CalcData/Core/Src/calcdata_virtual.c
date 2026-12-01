@@ -72,9 +72,6 @@ static void calcdata_virtual_read_parameters(ecu_core_runtime_value_ctx_t *dest,
       }
     } else {
       dest[p].valid = false;
-      if(mirror) {
-        simulated[p].valid = false;
-      }
     }
   }
 }
@@ -114,7 +111,6 @@ static void calcdata_virtual_write_parameters(ecu_core_runtime_value_ctx_t *dest
       simulated[p].value = value->value;
     } else {
       dest[p].valid = false;
-      simulated[p].valid = false;
     }
   }
 }
