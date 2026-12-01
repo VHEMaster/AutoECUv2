@@ -500,7 +500,7 @@ error_t core_calcdata_proc_set_input(ecu_core_ctx_t *ctx, ecu_bank_t bank,
     for(ecu_bank_t b = bank >= ECU_BANK_MAX ? 0 : bank; b < banks_count; b++) {
       input_data_item = &ctx->runtime.banked.source.banks[b].inputs[input_data_index];
       if(value != NULL) {
-        if(memcmp(&input_data_item->value, value, sizeof(*value)) != 0) {
+        if(ecu_value_equals(&input_data_item->value, value) == false) {
           input_data_item->value = *value;
           for(ecu_config_calcdata_relation_input_varianted_index_t v = 0;
               v < CALCDATA_RELATION_INPUT_VARIANTED_ITEM_MAX; v++) {
@@ -757,8 +757,7 @@ error_t core_calcdata_proc_calc_output(ecu_core_ctx_t *ctx,
           for(ecu_bank_t b = 0; b < banks_count; b++) {
             source_values_x[b] = &ctx->runtime.banked.source.banks[b].inputs[source_x->source];
             source_interp_x[b] = &source_values_x[b]->interpolation[source_x->variant];
-
-            if(banks_equal && b && memcmp(source_values_x[0], source_values_x[b], sizeof(**source_values_x)) != 0) {
+            if(banks_equal && b && ecu_value_equals(&source_values_x[0]->value, &source_values_x[b]->value) == false) {
               banks_equal = false;
             }
           }
@@ -806,8 +805,9 @@ error_t core_calcdata_proc_calc_output(ecu_core_ctx_t *ctx,
             source_interp_x[b] = &source_values_x[b]->interpolation[source_x->variant];
             source_interp_y[b] = &source_values_y[b]->interpolation[source_y->variant];
 
-            if(banks_equal && b && (memcmp(source_values_x[0], source_values_x[b], sizeof(**source_values_x)) != 0 ||
-                memcmp(source_values_y[0], source_values_y[b], sizeof(**source_values_y)) != 0)) {
+            if(banks_equal && b && (
+                ecu_value_equals(&source_values_x[0]->value, &source_values_x[b]->value) == false ||
+                ecu_value_equals(&source_values_y[0]->value, &source_values_y[b]->value) == false)) {
               banks_equal = false;
             }
           }

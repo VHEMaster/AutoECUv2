@@ -28,4 +28,9 @@ typedef struct {
     bool valid;
 }ecu_core_runtime_value_ctx_t;
 
+STATIC_INLINE bool ecu_value_equals(const ecu_core_runtime_value_ctx_t *val1, const ecu_core_runtime_value_ctx_t *val2)
+{
+  return val1->valid == val2->valid && val1->value == val2->value;
+}
+
 #endif /* COMMON_INC_COMMON_H_ */
