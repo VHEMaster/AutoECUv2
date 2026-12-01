@@ -112,11 +112,13 @@ void calcdata_outputs_ignition(ecu_core_ctx_t *ctx)
         (void)core_calcdata_proc_get_output_ptr(ctx, bank, CALCDATA_OUTPUT_IDLE_IGN_ADV_PID_RPM_D, &pid_rpm_ka[IGN_PID_D]);
 
         if(idle_flag && !output_value.valid) {
-          pid_rpm_k.Kp = pid_rpm_ka[IGN_PID_P]->valid ? pid_rpm_ka[IGN_PID_P]->value : 0.0f;
-          pid_rpm_k.Ki = pid_rpm_ka[IGN_PID_I]->valid ? pid_rpm_ka[IGN_PID_I]->value : 0.0f;
-          pid_rpm_k.Kd = pid_rpm_ka[IGN_PID_D]->valid ? pid_rpm_ka[IGN_PID_D]->value : 0.0f;
+          pid_rpm_k.Kp = ecu_get_value_safe(pid_rpm_ka[IGN_PID_P], 0.0f);
+          pid_rpm_k.Ki = ecu_get_value_safe(pid_rpm_ka[IGN_PID_I], 0.0f);
+          pid_rpm_k.Kd = ecu_get_value_safe(pid_rpm_ka[IGN_PID_D], 0.0f);
         } else {
-          memset(&pid_rpm_k, 0, sizeof(pid_rpm_k));
+          pid_rpm_k.Kp = 0.0f;
+          pid_rpm_k.Ki = 0.0f;
+          pid_rpm_k.Kd = 0.0f;
         }
 
         math_pid_set_clamp(pid_rpm, setup_idle->ign_pid_rpm_min, setup_idle->ign_pid_rpm_max);

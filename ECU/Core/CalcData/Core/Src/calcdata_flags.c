@@ -25,9 +25,8 @@ void calcdata_flags_update(ecu_core_ctx_t *ctx)
     ctx->runtime.global.misc.econ_idle_flag = params[ECU_CALCDATA_GLOBAL_READ_PARAM_ECON_IDLE_FLAG].valid &&
         params[ECU_CALCDATA_GLOBAL_READ_PARAM_ECON_IDLE_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
 
-    ctx->runtime.global.misc.runned_time_overall = params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL].valid ?
-        params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL].value : 0.0f;
+    ctx->runtime.global.misc.runned_time_overall = ecu_get_value_safe(&params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL], 0.0f);
 
-    ctx->runtime.global.misc.running_time_current = params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT].valid ?
-        params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT].value : 0.0f;
+    ctx->runtime.global.misc.running_time_current = ecu_get_value_safe(&params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT], 0.0f);
+
 }

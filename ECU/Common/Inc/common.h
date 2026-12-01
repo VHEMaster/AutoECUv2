@@ -33,4 +33,9 @@ STATIC_INLINE bool ecu_value_equals(const ecu_core_runtime_value_ctx_t *val1, co
   return val1->valid == val2->valid && val1->value == val2->value;
 }
 
+STATIC_INLINE float ecu_get_value_safe(const ecu_core_runtime_value_ctx_t *val, float safevalue)
+{
+  return val->valid ? val->value : safevalue;
+}
+
 #endif /* COMMON_INC_COMMON_H_ */

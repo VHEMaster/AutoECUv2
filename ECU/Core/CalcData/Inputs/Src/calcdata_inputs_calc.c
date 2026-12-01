@@ -23,7 +23,7 @@ STATIC_INLINE float calcdata_inputs_calc_global_publish(ecu_core_ctx_t *ctx,
   };
   const ecu_core_runtime_value_ctx_t *final = calcdata_virtual_publish(ctx, ECU_CALCDATA_TYPE_GLOBAL, 0, param, &calculated);
 
-  return final->valid ? final->value : 0.0f;
+  return ecu_get_value_safe(final, 0.0f);
 }
 
 void calcdata_inputs_calc_runup_flag(ecu_core_ctx_t *ctx)

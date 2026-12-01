@@ -140,14 +140,14 @@ void calcdata_outputs_stepper(ecu_core_ctx_t *ctx)
         (void)core_calcdata_proc_get_output_ptr(ctx, bank, CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_MAF_I, &pid_maf_ka[STEPPER_PID_I]);
         (void)core_calcdata_proc_get_output_ptr(ctx, bank, CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_MAF_D, &pid_maf_ka[STEPPER_PID_D]);
 
-        pid_rpm_k.Kp = pid_rpm_ka[STEPPER_PID_P]->valid ? pid_rpm_ka[STEPPER_PID_P]->value : 0.0f;
-        pid_maf_k.Kp = pid_maf_ka[STEPPER_PID_P]->valid ? pid_maf_ka[STEPPER_PID_P]->value : 0.0f;
+        pid_rpm_k.Kp = ecu_get_value_safe(pid_rpm_ka[STEPPER_PID_P], 0.0f);
+        pid_maf_k.Kp = ecu_get_value_safe(pid_maf_ka[STEPPER_PID_P], 0.0f);
 
         if(idle_flag && !runup_transition_moving) {
-          pid_rpm_k.Ki = pid_rpm_ka[STEPPER_PID_I]->valid ? pid_rpm_ka[STEPPER_PID_I]->value : 0.0f;
-          pid_rpm_k.Kd = pid_rpm_ka[STEPPER_PID_D]->valid ? pid_rpm_ka[STEPPER_PID_D]->value : 0.0f;
-          pid_maf_k.Ki = pid_maf_ka[STEPPER_PID_I]->valid ? pid_maf_ka[STEPPER_PID_I]->value : 0.0f;
-          pid_maf_k.Kd = pid_maf_ka[STEPPER_PID_D]->valid ? pid_maf_ka[STEPPER_PID_D]->value : 0.0f;
+          pid_rpm_k.Ki = ecu_get_value_safe(pid_rpm_ka[STEPPER_PID_I], 0.0f);
+          pid_rpm_k.Kd = ecu_get_value_safe(pid_rpm_ka[STEPPER_PID_D], 0.0f);
+          pid_maf_k.Ki = ecu_get_value_safe(pid_maf_ka[STEPPER_PID_I], 0.0f);
+          pid_maf_k.Kd = ecu_get_value_safe(pid_maf_ka[STEPPER_PID_D], 0.0f);
         } else {
           pid_rpm_k.Ki = 0.0f;
           pid_rpm_k.Kd = 0.0f;
