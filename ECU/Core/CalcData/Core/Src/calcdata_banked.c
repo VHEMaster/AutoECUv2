@@ -111,7 +111,7 @@ void core_calcdata_banked_apply(ecu_core_ctx_t *ctx)
   const uint32_t count = ITEMSOF(core_calcdata_banked_apply_funcs);
   uint32_t index = ctx->runtime.banked.banked_io_process_index;
 
-  if(ctx->runtime.banked.banked_initialized == false) {
+  if(ctx->runtime.banked.banked_initialized == true) {
     core_calcdata_banked_apply_funcs[index](ctx);
 
     if(++index >= count) {
