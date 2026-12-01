@@ -90,6 +90,9 @@ typedef struct {
 }ecu_core_runtime_banked_source_bank_ctx_t;
 
 typedef struct {
+    bool *input_interp_valid_flags[ECU_BANK_MAX * CALCDATA_RELATION_INPUT_SOURCE_MAX * CALCDATA_RELATION_INPUT_VARIANTED_ITEM_MAX];
+    bool *output_valid_flags[ECU_BANK_MAX * CALCDATA_OUTPUT_MAX * CALCDATA_OUTPUT_VARIANTED_ITEM_MAX];
+
     ecu_core_runtime_banked_source_bank_ctx_t banks[ECU_BANK_MAX];
 }ecu_core_runtime_banked_source_ctx_t;
 

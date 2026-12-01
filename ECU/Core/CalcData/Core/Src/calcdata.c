@@ -32,6 +32,19 @@ static void calcdata_inputs_write_internal(ecu_core_ctx_t *ctx);
 
 TIME_MSMT_TYPE time_calcdata = {0};
 
+error_t core_calcdata_init(ecu_core_ctx_t *ctx)
+{
+  error_t err = E_OK;
+
+  do {
+    err = core_calcdata_proc_init(ctx);
+    BREAK_IF(err != E_OK);
+
+  } while(0);
+
+  return err;
+}
+
 void core_calcdata_loop_slow(ecu_core_ctx_t *ctx)
 {
   ecu_config_common_external_read();

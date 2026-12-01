@@ -45,6 +45,9 @@ void core_init(void)
     err = core_comm_init(ctx);
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
+    err = core_calcdata_init(ctx);
+    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+
     core_init_request(ctx);
 
   } while(0);

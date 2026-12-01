@@ -72,6 +72,7 @@ typedef struct {
   ecu_core_calcdata_timing_ctx_t timings[ECU_TIMING_TYPE_MAX];
 }ecu_core_calcdata_timings_ctx_t;
 
+error_t core_calcdata_init(ecu_core_ctx_t *ctx);
 void core_calcdata_loop_slow(ecu_core_ctx_t *ctx);
 
 #endif /* CORE_CALCDATA_INC_CORE_CALCDATA_H_ */

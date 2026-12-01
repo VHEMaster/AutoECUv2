@@ -10,8 +10,10 @@
 
 #include "calcdata.h"
 
-error_t core_calcdata_proc_input_interp_invalidate(ecu_core_ctx_t *ctx);
-error_t core_calcdata_proc_output_invalidate(ecu_core_ctx_t *ctx);
+error_t core_calcdata_proc_init(ecu_core_ctx_t *ctx);
+
+void core_calcdata_proc_input_interp_invalidate(ecu_core_ctx_t *ctx);
+void core_calcdata_proc_output_invalidate(ecu_core_ctx_t *ctx);
 
 error_t core_calcdata_proc_set_input(ecu_core_ctx_t *ctx, ecu_bank_t bank,
     ecu_config_calcdata_relation_input_source_index_t input_data_index,

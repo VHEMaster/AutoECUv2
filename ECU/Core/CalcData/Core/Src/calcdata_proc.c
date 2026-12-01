@@ -434,15 +434,29 @@ static const uint32_t table_sizes[ECU_CONFIG_TABLE_MAX] = {
     [ECU_CONFIG_TABLE_1D_8_31] = 8,
 };
 
-error_t core_calcdata_proc_input_interp_invalidate(ecu_core_ctx_t *ctx)
+error_t core_calcdata_proc_init(ecu_core_ctx_t *ctx)
 {
   error_t err = E_OK;
+  uint32_t index;
+  bool **ptr;
 
   do {
+    ptr = ctx->runtime.banked.source.input_interp_valid_flags;
+    index = 0;
     for(ecu_bank_t b = 0; b < ECU_BANK_MAX; b++) {
       for(ecu_config_calcdata_relation_input_source_index_t i = 0; i < CALCDATA_RELATION_INPUT_SOURCE_MAX; i++) {
         for(ecu_config_calcdata_relation_input_varianted_index_t v = 0; v < CALCDATA_RELATION_INPUT_VARIANTED_ITEM_MAX; v++) {
-          ctx->runtime.banked.source.banks[b].inputs[i].interpolation[v].valid = false;
+          ptr[index++] = &ctx->runtime.banked.source.banks[b].inputs[i].interpolation[v].valid;
+        }
+      }
+    }
+
+    ptr = ctx->runtime.banked.source.output_valid_flags;
+    index = 0;
+    for(ecu_bank_t b = 0; b < ECU_BANK_MAX; b++) {
+      for(ecu_config_calcdata_output_data_index_t o = 0; o < CALCDATA_OUTPUT_MAX; o++) {
+        for(ecu_config_calcdata_output_varianted_index_t v = 0; v < CALCDATA_OUTPUT_VARIANTED_ITEM_MAX; v++) {
+          ptr[index++] = &ctx->runtime.banked.source.banks[b].outputs[o].variants[v].valid;
         }
       }
     }
@@ -451,21 +465,25 @@ error_t core_calcdata_proc_input_interp_invalidate(ecu_core_ctx_t *ctx)
   return err;
 }
 
-error_t core_calcdata_proc_output_invalidate(ecu_core_ctx_t *ctx)
+void core_calcdata_proc_input_interp_invalidate(ecu_core_ctx_t *ctx)
 {
-  error_t err = E_OK;
+  bool **ptr = ctx->runtime.banked.source.input_interp_valid_flags;
+  uint32_t count = ITEMSOF(ctx->runtime.banked.source.input_interp_valid_flags);
 
-  do {
-    for(ecu_bank_t b = 0; b < ECU_BANK_MAX; b++) {
-      for(ecu_config_calcdata_output_data_index_t o = 0; o < CALCDATA_OUTPUT_MAX; o++) {
-        for(ecu_config_calcdata_output_varianted_index_t v = 0; v < CALCDATA_OUTPUT_VARIANTED_ITEM_MAX; v++) {
-          ctx->runtime.banked.source.banks[b].outputs[o].variants[v].valid = false;
-        }
-      }
-    }
-  } while(0);
+  while(count--) {
+    **ptr++ = false;
+  }
 
-  return err;
+}
+
+void core_calcdata_proc_output_invalidate(ecu_core_ctx_t *ctx)
+{
+  bool **ptr = ctx->runtime.banked.source.output_valid_flags;
+  uint32_t count = ITEMSOF(ctx->runtime.banked.source.output_valid_flags);
+
+  while(count--) {
+    **ptr++ = false;
+  }
 }
 
 error_t core_calcdata_proc_set_input(ecu_core_ctx_t *ctx, ecu_bank_t bank,
