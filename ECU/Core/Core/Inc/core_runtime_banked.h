@@ -131,6 +131,9 @@ typedef struct {
 }ecu_core_runtime_banked_misc_ctx_t;
 
 typedef struct {
+    bool banked_initialized;
+    uint32_t banked_io_process_index;
+
     ecu_core_runtime_banked_raw_ctx_t raw;
     ecu_core_runtime_banked_source_ctx_t source;
     ecu_core_runtime_banked_misc_ctx_t misc;
