@@ -500,19 +500,15 @@ error_t core_calcdata_proc_set_input(ecu_core_ctx_t *ctx, ecu_bank_t bank,
     for(ecu_bank_t b = bank >= ECU_BANK_MAX ? 0 : bank; b < banks_count; b++) {
       input_data_item = &ctx->runtime.banked.source.banks[b].inputs[input_data_index];
       if(value != NULL) {
-        if(ecu_value_equals(&input_data_item->value, value) == false) {
-          input_data_item->value = *value;
-          for(ecu_config_calcdata_relation_input_varianted_index_t v = 0;
-              v < CALCDATA_RELATION_INPUT_VARIANTED_ITEM_MAX; v++) {
-            input_data_item->interpolation[v].valid = false;
-          }
-        }
+        CONTINUE_IF(ecu_value_equals(&input_data_item->value, value));
+        input_data_item->value = *value;
       } else {
         input_data_item->value.valid = false;
-        for(ecu_config_calcdata_relation_input_varianted_index_t v = 0;
-            v < CALCDATA_RELATION_INPUT_VARIANTED_ITEM_MAX; v++) {
-          input_data_item->interpolation[v].valid = false;
-        }
+      }
+
+      for(ecu_config_calcdata_relation_input_varianted_index_t v = 0;
+          v < CALCDATA_RELATION_INPUT_VARIANTED_ITEM_MAX; v++) {
+        input_data_item->interpolation[v].valid = false;
       }
 
       BREAK_IF(bank < ECU_BANK_MAX);
@@ -589,10 +585,9 @@ error_t core_calcdata_proc_get_output_varianted_ptr(ecu_core_ctx_t *ctx, ecu_ban
 
   do {
     BREAK_IF_ACTION(value == NULL, err = E_PARAM);
-    *value = NULL;
-    BREAK_IF_ACTION(variant >= CALCDATA_OUTPUT_VARIANTED_ITEM_MAX, err = E_PARAM);
-    BREAK_IF_ACTION(output_data_index >= CALCDATA_OUTPUT_MAX, err = E_PARAM);
-    BREAK_IF_ACTION(bank >= ECU_BANK_MAX, err = E_PARAM);
+    BREAK_IF_ACTION(variant >= CALCDATA_OUTPUT_VARIANTED_ITEM_MAX, (*value = NULL, err = E_PARAM));
+    BREAK_IF_ACTION(output_data_index >= CALCDATA_OUTPUT_MAX, (*value = NULL, err = E_PARAM));
+    BREAK_IF_ACTION(bank >= ECU_BANK_MAX, (*value = NULL, err = E_PARAM));
 
     param = calcdata_output_param_mapping[output_data_index];
     final = &ctx->runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_BANK][bank].params[ECU_COMMON_READ][param];
@@ -666,9 +661,9 @@ INLINE error_t core_calcdata_proc_get_output_ptr(ecu_core_ctx_t *ctx, ecu_bank_t
 
   do {
     BREAK_IF_ACTION(value == NULL, err = E_PARAM);
-    *value = NULL;
-    BREAK_IF_ACTION(output_data_index >= CALCDATA_OUTPUT_MAX, err = E_PARAM);
-    BREAK_IF_ACTION(bank >= ECU_BANK_MAX, err = E_PARAM);
+
+    BREAK_IF_ACTION(output_data_index >= CALCDATA_OUTPUT_MAX, (*value = NULL, err = E_PARAM));
+    BREAK_IF_ACTION(bank >= ECU_BANK_MAX, (*value = NULL, err = E_PARAM));
 
     final = &ctx->runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_BANK][bank].params[ECU_COMMON_READ][calcdata_output_param_mapping[output_data_index]];
 
