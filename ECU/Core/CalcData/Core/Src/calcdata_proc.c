@@ -485,6 +485,24 @@ void core_calcdata_proc_output_invalidate(ecu_core_ctx_t *ctx)
   }
 }
 
+STATIC_INLINE bool calcdata_proc_value_equal(
+    const ecu_core_runtime_value_ctx_t *a,
+    const ecu_core_runtime_value_ctx_t *b)
+{
+  return a->valid == b->valid &&
+      a->value == b->value;
+}
+
+STATIC_INLINE bool calcdata_proc_interp_equal(
+    const ecu_core_runtime_interpolation_ctx_t *a,
+    const ecu_core_runtime_interpolation_ctx_t *b)
+{
+  return a->valid == b->valid &&
+      a->ctx.indexes[0] == b->ctx.indexes[0] &&
+      a->ctx.indexes[1] == b->ctx.indexes[1] &&
+      a->ctx.mult == b->ctx.mult;
+}
+
 error_t core_calcdata_proc_set_input(ecu_core_ctx_t *ctx, ecu_bank_t bank,
     ecu_config_calcdata_relation_input_source_index_t input_data_index,
     const ecu_core_runtime_value_ctx_t *value)
@@ -500,7 +518,7 @@ error_t core_calcdata_proc_set_input(ecu_core_ctx_t *ctx, ecu_bank_t bank,
     for(ecu_bank_t b = bank >= ECU_BANK_MAX ? 0 : bank; b < banks_count; b++) {
       input_data_item = &ctx->runtime.banked.source.banks[b].inputs[input_data_index];
       if(value != NULL) {
-        if(memcmp(&input_data_item->value, value, sizeof(*value)) != 0) {
+        if(!calcdata_proc_value_equal(&input_data_item->value, value)) {
           input_data_item->value = *value;
           for(ecu_config_calcdata_relation_input_varianted_index_t v = 0;
               v < CALCDATA_RELATION_INPUT_VARIANTED_ITEM_MAX; v++) {
@@ -758,7 +776,8 @@ error_t core_calcdata_proc_calc_output(ecu_core_ctx_t *ctx,
             source_values_x[b] = &ctx->runtime.banked.source.banks[b].inputs[source_x->source];
             source_interp_x[b] = &source_values_x[b]->interpolation[source_x->variant];
 
-            if(banks_equal && b && memcmp(source_values_x[0], source_values_x[b], sizeof(**source_values_x)) != 0) {
+            if(banks_equal && b &&
+                !calcdata_proc_value_equal(&source_values_x[0]->value, &source_values_x[b]->value)) {
               banks_equal = false;
             }
           }
@@ -806,8 +825,9 @@ error_t core_calcdata_proc_calc_output(ecu_core_ctx_t *ctx,
             source_interp_x[b] = &source_values_x[b]->interpolation[source_x->variant];
             source_interp_y[b] = &source_values_y[b]->interpolation[source_y->variant];
 
-            if(banks_equal && b && (memcmp(source_values_x[0], source_values_x[b], sizeof(**source_values_x)) != 0 ||
-                memcmp(source_values_y[0], source_values_y[b], sizeof(**source_values_y)) != 0)) {
+            if(banks_equal && b &&
+                (!calcdata_proc_value_equal(&source_values_x[0]->value, &source_values_x[b]->value) ||
+                 !calcdata_proc_value_equal(&source_values_y[0]->value, &source_values_y[b]->value))) {
               banks_equal = false;
             }
           }
