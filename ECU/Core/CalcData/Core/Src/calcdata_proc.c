@@ -493,22 +493,28 @@ error_t core_calcdata_proc_set_input(ecu_core_ctx_t *ctx, ecu_bank_t bank,
 
   const uint32_t banks_count = ctx->runtime.global.banks_count;
   ecu_core_runtime_banked_source_bank_input_ctx_t *input_data_item;
+  bool equals;
 
   do {
     BREAK_IF_ACTION(input_data_index >= CALCDATA_RELATION_INPUT_SOURCE_MAX, err = E_PARAM);
 
     for(ecu_bank_t b = bank >= ECU_BANK_MAX ? 0 : bank; b < banks_count; b++) {
+      equals = false;
       input_data_item = &ctx->runtime.banked.source.banks[b].inputs[input_data_index];
       if(value != NULL) {
-        CONTINUE_IF(ecu_value_equals(&input_data_item->value, value));
-        input_data_item->value = *value;
+        equals = ecu_value_equals(&input_data_item->value, value);
+        if(equals == false) {
+          input_data_item->value = *value;
+        }
       } else {
         input_data_item->value.valid = false;
       }
 
-      for(ecu_config_calcdata_relation_input_varianted_index_t v = 0;
-          v < CALCDATA_RELATION_INPUT_VARIANTED_ITEM_MAX; v++) {
-        input_data_item->interpolation[v].valid = false;
+      if(equals == false) {
+        for(ecu_config_calcdata_relation_input_varianted_index_t v = 0;
+            v < CALCDATA_RELATION_INPUT_VARIANTED_ITEM_MAX; v++) {
+          input_data_item->interpolation[v].valid = false;
+        }
       }
 
       BREAK_IF(bank < ECU_BANK_MAX);
