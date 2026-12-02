@@ -350,6 +350,14 @@ static void calcdata_sensor_read_tps(ecu_core_ctx_t *ctx, ecu_sensor_instance_t 
     params_rd_ctx[param_index].value = data.voltages[1];
     params_rd_ctx[param_index].valid = true;
 
+    param_index = ECU_SENSOR_TPS_READ_PARAM_THROTTLE_GEOMETRIC_AREA_REL;
+    params_rd_ctx[param_index].value = data.geometric_area_rel;
+    params_rd_ctx[param_index].valid = data.geometric_area_valid;
+
+    param_index = ECU_SENSOR_TPS_READ_PARAM_THROTTLE_GEOMETRIC_AREA_ABS;
+    params_rd_ctx[param_index].value = data.geometric_area_abs;
+    params_rd_ctx[param_index].valid = data.geometric_area_valid;
+
     param_index = ECU_SENSOR_TPS_READ_PARAM_TRUSTED;
     params_rd_ctx[param_index].value = data.position_valid ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
     params_rd_ctx[param_index].valid = true;

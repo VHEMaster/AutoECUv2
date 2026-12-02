@@ -52,15 +52,15 @@ error_t tps_configure(tps_ctx_t *ctx, const tps_config_t *config)
     }
 
     ctx->configured = false;
-    memset(&ctx->model, 0u, sizeof(ctx->model));
+    memset(&ctx->geometric_area, 0u, sizeof(ctx->geometric_area));
 
     if(&ctx->config != config) {
       memcpy(&ctx->config, config, sizeof(tps_config_t));
     }
 
     if(ctx->config.enabled == true) {
-      if(ctx->config.calculate_effective_area == true) {
-        err = tps_model_init(ctx, &ctx->config.effective_area);
+      if(ctx->config.calculate_geometric_area == true) {
+        err = tps_area_init(ctx, &ctx->config.geometric_area);
         BREAK_IF(err != E_OK);
       }
 
@@ -100,6 +100,7 @@ error_t tps_reset(tps_ctx_t *ctx)
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
 
     ctx->configured = false;
+    memset(&ctx->geometric_area, 0u, sizeof(ctx->geometric_area));
 
     for(int i = 0; i < TPS_CONFIG_SIGNALS_MAX; i++) {
       if(ctx->pins_locked[i] == true) {
@@ -126,6 +127,9 @@ void tps_loop_slow(tps_ctx_t *ctx)
   bool signal_failed;
   uint8_t signals_ok;
   bool position_valid = false;
+
+  float geometric_area_abs, geometric_area_rel;
+  bool geometric_area_valid;
 
   do {
     BREAK_IF(ctx == NULL);
@@ -225,6 +229,20 @@ void tps_loop_slow(tps_ctx_t *ctx)
         pos_diff = CLAMPF(pos_diff, -allowed_rate, allowed_rate);
         pos += pos_diff;
 
+        geometric_area_valid = false;
+        geometric_area_abs = 0.0f;
+        geometric_area_rel = 0.0f;
+        if(ctx->config.calculate_geometric_area && position_valid && ctx->geometric_area.valid) {
+          err = tps_area_calculate(ctx, pos, &geometric_area_rel, &geometric_area_abs);
+          if(err == E_OK) {
+            geometric_area_valid = true;
+          }
+        }
+
+        ctx->data.geometric_area_abs = geometric_area_abs;
+        ctx->data.geometric_area_rel = geometric_area_rel;
+        ctx->data.geometric_area_valid = geometric_area_valid;
+
         ctx->data.position = pos;
         ctx->poll_delta = time_delta;
         ctx->data.position_valid = position_valid;
@@ -240,6 +258,9 @@ void tps_loop_slow(tps_ctx_t *ctx)
       ctx->data.position_imbalance = 0;
       ctx->data.position_unfiltered = 0;
       ctx->data.position = 0;
+      ctx->data.geometric_area_abs = 0;
+      ctx->data.geometric_area_rel = 0;
+      ctx->data.geometric_area_valid = false;
     }
   } while(0);
 }

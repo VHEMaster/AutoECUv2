@@ -35,8 +35,7 @@ typedef struct {
     float shaft_diameter;
     float plate_thickness;
     float angle_closed_deg;
-    float discharge_coefficient;
-}tps_config_effective_area_t;
+}tps_config_geometric_area_t;
 
 typedef struct {
     bool enabled;
@@ -55,8 +54,8 @@ typedef struct {
 
     time_delta_us_t boot_time;
 
-    bool calculate_effective_area;
-    tps_config_effective_area_t effective_area;
+    bool calculate_geometric_area;
+    tps_config_geometric_area_t geometric_area;
 
     uint32_t align ALIGNED_CACHE;
 }tps_config_v1_t ALIGNED_CACHE;

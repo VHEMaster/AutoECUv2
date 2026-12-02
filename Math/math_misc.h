@@ -10,12 +10,14 @@
 
 #include "compiler.h"
 #include "math_misc.h"
+#include "math_fast.h"
 #include "interpolation.h"
 #include <float.h>
 #include <stddef.h>
 
 #define MATH_MISC_FLOW_FACTOR_TABLE_SIZE  (32u)
 #define MATH_MISC_FLOW_CRITICAL_DROP      (0.4717182123f)
+#define MATH_MISC_AIR_GAS_CONSTANT        (287.05f)
 
 extern const float math_misc_flow_factor_table[MATH_MISC_FLOW_FACTOR_TABLE_SIZE];
 
@@ -153,6 +155,27 @@ STATIC_INLINE float math_flow_factor(float relative_pressure_drop)
   input.mult = position - (float)index;
 
   return math_interpolate_1d_nolimit(&input, math_misc_flow_factor_table);
+}
+
+OPTIMIZE_FAST
+STATIC_INLINE float math_calc_airflow_gps(float geometric_area, float discharge_coefficient,
+    float pressure_upstream, float pressure_downstream, float temperature_upstream)
+{
+  float x, g, airflow;
+
+  RETURN_IF(pressure_downstream >= pressure_upstream, 0.0f);
+  RETURN_IF(geometric_area <= 0.0f, 0.0f);
+  RETURN_IF(discharge_coefficient <= 0.0f, 0.0f);
+
+  x = (pressure_upstream - pressure_downstream) / pressure_upstream;
+  x = MINF(x, MATH_MISC_FLOW_CRITICAL_DROP);
+
+  g = math_flow_factor(x);
+
+  airflow = geometric_area * pressure_upstream * discharge_coefficient;
+  airflow *= fast_sqrt((20000.0f / MATH_MISC_AIR_GAS_CONSTANT * x * g) / (temperature_upstream + 273.15f));
+
+  return airflow;
 }
 
 #endif /* MATH_MISC_H_ */

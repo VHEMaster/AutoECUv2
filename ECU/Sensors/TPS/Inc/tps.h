@@ -13,12 +13,6 @@
 #include "time.h"
 #include "versioned_tps.h"
 
-#define TPS_MODEL_FLOW_CRITICAL_G       (0.4969674216f)
-#define TPS_MODEL_AIR_GAS_CONSTANT      (287.05f)
-
-#define TPS_MODEL_AREA_TABLE_MAX        (32u)
-#define TPS_MODEL_FLOW_TABLE_MAX        (32u)
-
 typedef union {
     uint32_t data;
     struct {
@@ -38,8 +32,11 @@ typedef struct {
     float position_unfiltered;
     float position_imbalance;
     float position;
+    float geometric_area_abs;
+    float geometric_area_rel;
     bool data_valid;
     bool position_valid;
+    bool geometric_area_valid;
 }tps_data_t;
 
 typedef struct {
@@ -52,24 +49,22 @@ typedef struct {
     float tan_closed;
     float area_max;
     float inv_area_max;
-}tps_model_coffs_t;
+}tps_geometric_area_coffs_t;
 
 typedef struct {
     float relative;
-    float geometric_mm2;
-    float effective_relative;
-    float effective_mm2;
-}tps_model_area_t;
+    float geometric;
+}tps_geometric_area_item_t;
 
 typedef struct {
-    tps_model_area_t values[TPS_MODEL_AREA_TABLE_MAX];
-}tps_model_area_table_t;
+    tps_geometric_area_item_t values[TPS_POSITION_TABLE_SIZE];
+}tps_geometric_area_table_t;
 
 typedef struct {
     bool valid;
-    tps_model_area_table_t area_table;
-    tps_model_coffs_t coffs;
-}tps_model_ctx_t;
+    tps_geometric_area_table_t area_table;
+    tps_geometric_area_coffs_t coffs;
+}tps_geometric_area_ctx_t;
 
 typedef struct {
     uint32_t dummy;
@@ -78,7 +73,7 @@ typedef struct {
 typedef struct {
     tps_init_ctx_t init;
     tps_config_t config;
-    tps_model_ctx_t model;
+    tps_geometric_area_ctx_t geometric_area;
     bool ready;
     bool configured;
 

@@ -11,27 +11,25 @@
 #include "math_fast.h"
 #include "math_misc.h"
 
-STATIC_INLINE void tps_model_segment(float x, float *y, float *j)
+STATIC_INLINE void tps_area_segment(float x, float *y, float *j)
 {
   *y = fast_sqrt((1.0f - x) * (1.0f + x));
   *j = 0.5f * FMAF(x, *y, acosf(x));
 }
 
-static error_t throttle_model_calc_area(const tps_model_coffs_t *coeffs,
-    float position, float discharge_coefficient, tps_model_area_t *result)
+static error_t tps_area_calc(const tps_geometric_area_coffs_t *coeffs,
+    float position, tps_geometric_area_item_t *result)
 {
   float delta, sh, ch, v;
   float g, k, h, a;
   float x0, x1, y0, y1, j0, j1;
   float area;
-  tps_model_area_t value;
+  tps_geometric_area_item_t value;
 
   RETURN_IF(coeffs == NULL || result == NULL ||
       !isfinite(position) ||
-      !isfinite(discharge_coefficient) ||
       !(coeffs->area_max > 0.0f) ||
-      !(position >= 0.0f && position <= 100.0f) ||
-      !(discharge_coefficient >= 0.0f), E_PARAM);
+      !(position >= 0.0f && position <= 100.0f), E_PARAM);
 
   a = coeffs->shaft_ratio;
 
@@ -66,12 +64,12 @@ static error_t throttle_model_calc_area(const tps_model_coffs_t *coeffs,
         x1 = CLAMPF((a - h) / k, x0, 1.0f);
       }
 
-      tps_model_segment(x0, &y0, &j0);
+      tps_area_segment(x0, &y0, &j0);
       if(x1 == x0) {
         area = coeffs->area_scale * FMAF(g, j0, -h * y0);
 
       } else {
-        tps_model_segment(x1, &y1, &j1);
+        tps_area_segment(x1, &y1, &j1);
         area = coeffs->area_scale * (FMAF(-a, y0 - y1, j0 - j1) +
             FMAF(g, j1, -h * y1));
       }
@@ -79,54 +77,49 @@ static error_t throttle_model_calc_area(const tps_model_coffs_t *coeffs,
   }
 
   area = CLAMPF(area, 0.0f, coeffs->area_max);
-  value.geometric_mm2 = area;
+  value.geometric = area;
   value.relative = area >= coeffs->area_max ? 1.0f :
       area * coeffs->inv_area_max;
-  value.effective_mm2 = area * discharge_coefficient;
-  value.effective_relative = value.relative * discharge_coefficient;
-
-  RETURN_IF(!isfinite(value.effective_mm2) ||
-      !isfinite(value.effective_relative), E_OVERFLOW);
 
   *result = value;
 
   return E_OK;
 }
 
-error_t tps_model_init(tps_ctx_t *ctx, const tps_config_effective_area_t *model_config)
+error_t tps_area_init(tps_ctx_t *ctx, const tps_config_geometric_area_t *config)
 {
   error_t err = E_OK;
-  tps_model_area_t area;
-  tps_model_coffs_t *c;
+  tps_geometric_area_item_t area;
+  tps_geometric_area_coffs_t *c;
   float x, y, j;
   float position;
 
   do {
 
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
-    ctx->model.valid = false;
+    ctx->geometric_area.valid = false;
 
-    BREAK_IF_ACTION(model_config == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(config == NULL, err = E_PARAM);
 
-    BREAK_IF_ACTION(!isfinite(model_config->body_diameter) ||
-        !isfinite(model_config->shaft_diameter) ||
-        !isfinite(model_config->plate_thickness) ||
-        !isfinite(model_config->angle_closed_deg), err = E_PARAM);
+    BREAK_IF_ACTION(!isfinite(config->body_diameter) ||
+        !isfinite(config->shaft_diameter) ||
+        !isfinite(config->plate_thickness) ||
+        !isfinite(config->angle_closed_deg), err = E_PARAM);
 
-    BREAK_IF_ACTION(model_config->body_diameter <= 0.0f ||
-        !(model_config->shaft_diameter > 0.0f && model_config->shaft_diameter < model_config->body_diameter) ||
-        !(model_config->plate_thickness > 0.0f && model_config->plate_thickness < model_config->body_diameter) ||
-        !(model_config->angle_closed_deg > 0.0f && model_config->angle_closed_deg < 90.0f), err = E_PARAM);
+    BREAK_IF_ACTION(config->body_diameter <= 0.0f ||
+        !(config->shaft_diameter > 0.0f && config->shaft_diameter < config->body_diameter) ||
+        !(config->plate_thickness > 0.0f && config->plate_thickness < config->body_diameter) ||
+        !(config->angle_closed_deg > 0.0f && config->angle_closed_deg < 90.0f), err = E_PARAM);
 
 
-    BREAK_IF_ACTION(model_config->position_table[0u] != 0.0f, err = E_PARAM);
-    BREAK_IF_ACTION(model_config->position_table[TPS_POSITION_TABLE_SIZE - 1u] != 100.0f, err = E_PARAM);
+    BREAK_IF_ACTION(config->position_table[0u] != 0.0f, err = E_PARAM);
+    BREAK_IF_ACTION(config->position_table[TPS_POSITION_TABLE_SIZE - 1u] != 100.0f, err = E_PARAM);
 
-    c = &ctx->model.coffs;
-    c->area_scale = model_config->body_diameter * model_config->body_diameter;
-    c->shaft_ratio = model_config->shaft_diameter / model_config->body_diameter;
-    c->plate_ratio = model_config->plate_thickness / model_config->body_diameter;
-    c->angle_closed = model_config->angle_closed_deg / (180.0f / (float)M_PI);
+    c = &ctx->geometric_area.coffs;
+    c->area_scale = config->body_diameter * config->body_diameter;
+    c->shaft_ratio = config->shaft_diameter / config->body_diameter;
+    c->plate_ratio = config->plate_thickness / config->body_diameter;
+    c->angle_closed = config->angle_closed_deg / (180.0f / (float)M_PI);
     c->angle_range = (float)M_PI_2 - c->angle_closed;
 
     BREAK_IF_ACTION(!(c->angle_range > 0.0f), err = E_PARAM);
@@ -135,7 +128,7 @@ error_t tps_model_init(tps_ctx_t *ctx, const tps_config_effective_area_t *model_
     c->plate_ratio_scaled = c->plate_ratio / cosf(c->angle_closed);
 
     x = MAXF(c->shaft_ratio, c->plate_ratio);
-    tps_model_segment(x, &y, &j);
+    tps_area_segment(x, &y, &j);
     c->area_max = c->area_scale * FMAF(-x, y, j);
 
     BREAK_IF_ACTION(!isfinite(c->area_max) || !(c->area_max > 0.0f), err = E_BADVALUE);
@@ -144,19 +137,53 @@ error_t tps_model_init(tps_ctx_t *ctx, const tps_config_effective_area_t *model_
     BREAK_IF_ACTION(!isfinite(c->inv_area_max), err = E_OVERFLOW);
 
     for(uint32_t i = 0; i < TPS_POSITION_TABLE_SIZE; i++) {
-      position = model_config->position_table[i];
+      position = config->position_table[i];
 
-      err = throttle_model_calc_area(&ctx->model.coffs, position, model_config->discharge_coefficient, &area);
+      err = tps_area_calc(&ctx->geometric_area.coffs, position, &area);
       BREAK_IF(err != E_OK);
 
-      ctx->model.area_table.values[i] = area;
+      ctx->geometric_area.area_table.values[i] = area;
     }
     BREAK_IF(err != E_OK);
 
-    ctx->model.valid = true;
+    ctx->geometric_area.valid = true;
 
   } while(0);
 
   return err;
 }
 
+error_t tps_area_calculate(tps_ctx_t *ctx, float position, float *p_area_rel, float *p_area_abs)
+{
+  error_t err = E_OK;
+  sMathInterpolateInput input;
+  float area_rel, area_abs;
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(ctx->geometric_area.valid != true, err = E_INVALACT);
+
+    position = CLAMPF(position, 0.0f, 100.0f);
+
+    input = math_interpolate_input(position,
+        ctx->config.geometric_area.position_table,
+        TPS_POSITION_TABLE_SIZE);
+
+    if(p_area_rel != NULL) {
+      area_rel = math_interpolate_1d_offset(&input,
+          &ctx->geometric_area.area_table.values[0].relative,
+          sizeof(tps_geometric_area_item_t));
+      *p_area_rel = area_rel;
+    }
+
+    if(p_area_abs != NULL) {
+      area_abs = math_interpolate_1d_offset(&input,
+          &ctx->geometric_area.area_table.values[0].geometric,
+          sizeof(tps_geometric_area_item_t));
+      *p_area_abs = area_abs;
+    }
+
+  } while(0);
+
+  return err;
+}

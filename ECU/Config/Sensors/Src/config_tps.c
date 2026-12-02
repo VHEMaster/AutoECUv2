@@ -48,8 +48,8 @@ static const tps_config_t ecu_sensors_tps_config_default = {
 
     .boot_time = 50 * TIME_US_IN_MS,
 
-    .calculate_effective_area = true,
-    .effective_area = {
+    .calculate_geometric_area = true,
+    .geometric_area = {
         .position_table = {
             0.0f, 0.8f, 1.6f, 2.4f, 3.2f, 4.1f, 5.1f, 6.3f,
             7.5f, 8.9f, 10.3f, 12.1f, 13.8f, 15.8f, 17.8f, 20.2f,
@@ -60,7 +60,6 @@ static const tps_config_t ecu_sensors_tps_config_default = {
         .shaft_diameter = 10.0f,
         .plate_thickness = 2.0f,
         .angle_closed_deg = 6.75f,
-        .discharge_coefficient = 0.7f,
     },
 };
 
