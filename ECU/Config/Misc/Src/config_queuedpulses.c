@@ -9,34 +9,11 @@
 #include "config_extern.h"
 #include "compiler.h"
 
-typedef struct {
-    TIM_HandleTypeDef *htim;
-    IRQn_Type irq;
-} ecu_config_queuedpulses_timer_t;
-
-typedef struct {
-    ecu_config_queuedpulses_timer_t timers[ECU_QUEUEDPULSES_TIMERS_MAX];
-} ecu_config_queuedpulses_t;
-
-static ecu_config_queuedpulses_t ecu_config_queuedpulses = {
-    .timers = {
-        {
-          .htim = &htim13,
-          .irq = TIM8_UP_TIM13_IRQn,
-        },
-        {
-          .htim = &htim14,
-          .irq = TIM8_TRG_COM_TIM14_IRQn,
-        },
-        {
-          .htim = &htim16,
-          .irq = TIM16_IRQn,
-        },
-        {
-          .htim = &htim17,
-          .irq = TIM17_IRQn,
-        },
-    },
+static TIM_HandleTypeDef * const ecu_config_queuedpulses_timers[ECU_QUEUEDPULSES_TIMERS_MAX] = {
+    &htim13,
+    &htim14,
+    &htim16,
+    &htim17,
 };
 
 error_t ecu_config_queuedpulses_init(void)
@@ -47,8 +24,8 @@ error_t ecu_config_queuedpulses_init(void)
     err = queuedpulses_init();
     BREAK_IF(err != E_OK);
 
-    for(int i = 0; i < ITEMSOF(ecu_config_queuedpulses.timers); i++) {
-      err = queuedpulses_timer_register(ecu_config_queuedpulses.timers[i].htim, ecu_config_queuedpulses.timers[i].irq);
+    for(int i = 0; i < ITEMSOF(ecu_config_queuedpulses_timers); i++) {
+      err = queuedpulses_timer_register(ecu_config_queuedpulses_timers[i]);
       BREAK_IF(err != E_OK);
     }
     BREAK_IF(err != E_OK);

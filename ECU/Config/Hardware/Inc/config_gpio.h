@@ -165,6 +165,8 @@ typedef struct {
 
 typedef void (*ecu_gpio_input_cb_t)(ecu_gpio_input_pin_t pin, ecu_gpio_input_level_t level, void *usrdata);
 
+extern output_id_t ecu_gpio_output_ids[ECU_OUT_MAX];
+
 error_t ecu_config_gpio_output_init(void);
 error_t ecu_config_gpio_output_set_mode(ecu_gpio_output_pin_t pin, ecu_gpio_output_type_t type);
 error_t ecu_config_gpio_output_pwm_configure(ecu_gpio_output_pin_t pin, ecu_gpio_output_if_pwm_cfg_t *config);

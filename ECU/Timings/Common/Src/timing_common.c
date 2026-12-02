@@ -7,10 +7,10 @@
 
 #include "timing_common.h"
 #include "common.h"
+#include "config_gpio.h"
 #include "queuedpulses.h"
 
 #define CORE_OUTPUT_ACTIVE      1
-#define CORE_OUTPUT_INACTIVE    0
 
 static error_t timing_calculate_position_ex(timing_base_ctx_t *ctx, float offset, bool time_recalc, bool phased, timing_base_req_t *req_ctx, timing_base_data_crankshaft_t *data);
 static error_t timing_calculate_position_from_snapshot_ex(timing_base_ctx_t *ctx, const timing_base_data_crankshaft_t *snapshot, float offset, bool time_recalc, bool phased, timing_base_req_t *req_ctx, timing_base_data_crankshaft_t *data);
@@ -19,20 +19,14 @@ OPTIMIZE_FAST
 ITCM_FUNC error_t timing_pulse_schedule(ecu_gpio_output_pin_t output_pin, time_us_t pulse_start, time_us_t pulse_end, timing_late_policy_t late_policy)
 {
   output_id_t pin;
-  error_t err;
 
-  do {
-    BREAK_IF_ACTION(late_policy >= TIMING_LATE_POLICY_MAX, err = E_PARAM)
+  RETURN_IF((uint32_t)late_policy >= TIMING_LATE_POLICY_MAX ||
+      (uint32_t)output_pin >= ECU_OUT_MAX, E_PARAM);
 
-    err = ecu_config_gpio_output_get_id(output_pin, &pin);
-    BREAK_IF(err != E_OK);
+  pin = ecu_gpio_output_ids[output_pin];
 
-    err = queuedpulses_schedule(pin, pulse_start, pulse_end, CORE_OUTPUT_ACTIVE,
-        late_policy == TIMING_LATE_POLICY_KEEP_WIDTH);
-
-  } while(0);
-
-  return err;
+  return queuedpulses_schedule(pin, pulse_start, pulse_end, CORE_OUTPUT_ACTIVE,
+      late_policy == TIMING_LATE_POLICY_KEEP_WIDTH);
 }
 
 OPTIMIZE_FAST

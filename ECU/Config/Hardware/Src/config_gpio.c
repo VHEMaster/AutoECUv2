@@ -26,7 +26,6 @@ typedef struct {
     gpio_t pin;
     ecu_gpio_output_if_t if_id;
     output_ch_id_t output_ch_id;
-    output_id_t output_id;
     uint32_t tim_alternate;
     uint32_t tim_channel;
     bool gpio_invert;
@@ -87,6 +86,8 @@ typedef struct {
 static error_t ecu_config_gpio_ch_set(output_if_id_t interface_id, output_ch_id_t channel_id, output_value_t value, void *usrdata);
 static error_t ecu_config_gpio_spi_ch_set(output_if_id_t interface_id, output_ch_id_t channel_id, output_value_t value, void *usrdata);
 static error_t ecu_config_gpio_flexio_ch_get(input_if_id_t interface_id, input_ch_id_t channel_id, input_value_t *value, void *usrdata);
+
+output_id_t ecu_gpio_output_ids[ECU_OUT_MAX];
 
 static RAM_SECTION ecu_config_gpio_t ecu_gpio_setup = {
     .outputs_if = {
@@ -890,8 +891,8 @@ error_t ecu_config_gpio_output_init(void)
       BREAK_IF_ACTION(ATOMIC_TRY_LOCK(ecu_gpio_setup.outputs[i].locked) != true, err = E_FAULT);
       do {
         ecu_gpio_setup.outputs[i].output_pin = i;
-        ecu_gpio_setup.outputs[i].output_id = output_ch_register(ecu_gpio_setup.outputs_if[ecu_gpio_setup.outputs[i].if_id].output_if_id, ecu_gpio_setup.outputs[i].output_ch_id, ecu_gpio_setup.outputs[i].usrdata);
-        BREAK_IF_ACTION(ecu_gpio_setup.outputs[i].output_id < 0, err = E_FAULT);
+        ecu_gpio_output_ids[i] = output_ch_register(ecu_gpio_setup.outputs_if[ecu_gpio_setup.outputs[i].if_id].output_if_id, ecu_gpio_setup.outputs[i].output_ch_id, ecu_gpio_setup.outputs[i].usrdata);
+        BREAK_IF_ACTION(ecu_gpio_output_ids[i] < 0, err = E_FAULT);
 
         ecu_gpio_setup.outputs_if[ecu_gpio_setup.outputs[i].if_id].channels[ecu_gpio_setup.outputs[i].output_ch_id] = &ecu_gpio_setup.outputs[i];
 
@@ -1150,7 +1151,7 @@ error_t ecu_config_gpio_output_set_mode(ecu_gpio_output_pin_t pin, ecu_gpio_outp
 
       gpio_configure_direct_output(&ecu_gpio_setup.outputs[pin].pin, ecu_gpio_setup.outputs[pin].gpio_invert);
 
-      err = output_ch_dest_gpio(ecu_gpio_setup.outputs[pin].output_id, &ecu_gpio_setup.outputs[pin].pin, ecu_gpio_setup.outputs[pin].gpio_invert);
+      err = output_ch_dest_gpio(ecu_gpio_output_ids[pin], &ecu_gpio_setup.outputs[pin].pin, ecu_gpio_setup.outputs[pin].gpio_invert);
       BREAK_IF(err != E_OK);
 
     } else if(type == ECU_GPIO_TYPE_PWM) {
@@ -1163,7 +1164,7 @@ error_t ecu_config_gpio_output_set_mode(ecu_gpio_output_pin_t pin, ecu_gpio_outp
       err = ecu_config_gpio_output_pwm_configure(pin, &ecu_gpio_setup.outputs_if[ecu_gpio_setup.outputs[pin].if_id].pwm_cfg);
       BREAK_IF(err != E_OK);
 
-      err = output_ch_dest_func(ecu_gpio_setup.outputs[pin].output_id, ecu_gpio_setup.outputs_if[ecu_gpio_setup.outputs[pin].if_id].cfg.ch_set);
+      err = output_ch_dest_func(ecu_gpio_output_ids[pin], ecu_gpio_setup.outputs_if[ecu_gpio_setup.outputs[pin].if_id].cfg.ch_set);
       BREAK_IF(err != E_OK);
     }
 
@@ -1590,7 +1591,7 @@ ITCM_FUNC error_t ecu_config_gpio_output_get_id(ecu_gpio_output_pin_t pin, outpu
     BREAK_IF_ACTION(pin <= ECU_OUT_NONE || pin >= ECU_OUT_MAX, err = E_PARAM);
     BREAK_IF_ACTION(id == NULL, err = E_PARAM);
 
-    *id = ecu_gpio_setup.outputs[pin].output_id;
+    *id = ecu_gpio_output_ids[pin];
 
   } while(0);
 
@@ -1605,7 +1606,7 @@ ITCM_FUNC error_t ecu_config_gpio_output_write(ecu_gpio_output_pin_t pin, output
   do {
     BREAK_IF_ACTION(pin <= ECU_OUT_NONE || pin >= ECU_OUT_MAX, err = E_PARAM);
 
-    id = ecu_gpio_setup.outputs[pin].output_id;
+    id = ecu_gpio_output_ids[pin];
     err = output_set_value(id, value);
 
   } while(0);

@@ -23,6 +23,8 @@
 #include "middlelayer.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "queuedpulses.h"
+#include "compiler.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -492,13 +494,13 @@ void TIM8_BRK_TIM12_IRQHandler(void)
 /**
   * @brief This function handles TIM8 update interrupt and TIM13 global interrupt.
   */
-void TIM8_UP_TIM13_IRQHandler(void)
+ITCM_FUNC void TIM8_UP_TIM13_IRQHandler(void)
 {
   /* USER CODE BEGIN TIM8_UP_TIM13_IRQn 0 */
 
   /* USER CODE END TIM8_UP_TIM13_IRQn 0 */
   HAL_TIM_IRQHandler(&htim8);
-  HAL_TIM_IRQHandler(&htim13);
+  queuedpulses_tim_irq_handler(&htim13);
   /* USER CODE BEGIN TIM8_UP_TIM13_IRQn 1 */
 
   /* USER CODE END TIM8_UP_TIM13_IRQn 1 */
@@ -507,13 +509,13 @@ void TIM8_UP_TIM13_IRQHandler(void)
 /**
   * @brief This function handles TIM8 trigger and commutation interrupts and TIM14 global interrupt.
   */
-void TIM8_TRG_COM_TIM14_IRQHandler(void)
+ITCM_FUNC void TIM8_TRG_COM_TIM14_IRQHandler(void)
 {
   /* USER CODE BEGIN TIM8_TRG_COM_TIM14_IRQn 0 */
 
   /* USER CODE END TIM8_TRG_COM_TIM14_IRQn 0 */
   HAL_TIM_IRQHandler(&htim8);
-  HAL_TIM_IRQHandler(&htim14);
+  queuedpulses_tim_irq_handler(&htim14);
   /* USER CODE BEGIN TIM8_TRG_COM_TIM14_IRQn 1 */
 
   /* USER CODE END TIM8_TRG_COM_TIM14_IRQn 1 */
@@ -690,12 +692,12 @@ void TIM15_IRQHandler(void)
 /**
   * @brief This function handles TIM16 global interrupt.
   */
-void TIM16_IRQHandler(void)
+ITCM_FUNC void TIM16_IRQHandler(void)
 {
   /* USER CODE BEGIN TIM16_IRQn 0 */
 
   /* USER CODE END TIM16_IRQn 0 */
-  HAL_TIM_IRQHandler(&htim16);
+  queuedpulses_tim_irq_handler(&htim16);
   /* USER CODE BEGIN TIM16_IRQn 1 */
 
   /* USER CODE END TIM16_IRQn 1 */
@@ -704,12 +706,12 @@ void TIM16_IRQHandler(void)
 /**
   * @brief This function handles TIM17 global interrupt.
   */
-void TIM17_IRQHandler(void)
+ITCM_FUNC void TIM17_IRQHandler(void)
 {
   /* USER CODE BEGIN TIM17_IRQn 0 */
 
   /* USER CODE END TIM17_IRQn 0 */
-  HAL_TIM_IRQHandler(&htim17);
+  queuedpulses_tim_irq_handler(&htim17);
   /* USER CODE BEGIN TIM17_IRQn 1 */
 
   /* USER CODE END TIM17_IRQn 1 */

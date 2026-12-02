@@ -12,9 +12,6 @@
 
 static queuedpulse_ctx_t queuedpulse_ctx;
 
-static void queuedpulses_tim_irq_handler(TIM_HandleTypeDef *htim);
-static error_t queuedpulses_tim_handler(queuedpulse_timer_t *timer, bool allowed_to_loop);
-
 error_t queuedpulses_init(void)
 {
   error_t err = E_OK;
@@ -22,7 +19,7 @@ error_t queuedpulses_init(void)
   memset(&queuedpulse_ctx, 0u, sizeof(queuedpulse_ctx));
 
   for(int i = 0; i < QUEUEDPULSE_QUEUE_ENTRIES; i++) {
-    queuedpulse_ctx.queue.entries[i].id = i;
+    queuedpulse_ctx.queue.entries[i].mask = 1u << i;
   }
 
   for(int i = 0; i < OUTPUTS_CHS_MAX; i++) {
@@ -30,44 +27,37 @@ error_t queuedpulses_init(void)
   }
 
   for(int i = 0; i < QUEUEDPULSE_TIMERS; i++) {
-    queuedpulse_ctx.timers[i].id = i;
+    queuedpulse_ctx.timers[i].mask = 1u << i;
   }
 
   return err;
 }
 
-error_t queuedpulses_timer_register(TIM_HandleTypeDef *htim, IRQn_Type irq)
+error_t queuedpulses_timer_register(TIM_HandleTypeDef *htim)
 {
-  error_t err = E_OK;
   queuedpulse_timer_t *timer;
-  HAL_StatusTypeDef status;
+  TIM_TypeDef *tim;
 
-  do {
-    if(htim == NULL || irq <= 0) {
-      err = E_PARAM;
-      break;
-    }
-    if(queuedpulse_ctx.timers_count >= QUEUEDPULSE_TIMERS) {
-      err = E_OVERFLOW;
-      break;
-    }
-    timer = &queuedpulse_ctx.timers[queuedpulse_ctx.timers_count];
-    timer->htim = htim;
-    timer->irq = irq;
-    timer->prescaler_default = htim->Instance->PSC + 1;
-    timer->entry_assigned = NULL;
-    timer->output_assigned = NULL;
+  RETURN_IF(htim == NULL || htim->Instance == NULL, E_PARAM);
+  RETURN_IF(queuedpulse_ctx.timers_count >= QUEUEDPULSE_TIMERS, E_OVERFLOW);
 
-    timer->htim->usrdata[0] = timer;
+  timer = &queuedpulse_ctx.timers[queuedpulse_ctx.timers_count];
+  tim = htim->Instance;
+  timer->instance = tim;
+  timer->prescaler_default = tim->PSC;
 
-    status = HAL_TIM_RegisterCallback(timer->htim, HAL_TIM_PERIOD_ELAPSED_CB_ID, queuedpulses_tim_irq_handler);
-    BREAK_IF_ACTION(status != HAL_OK, err = E_HAL);
+  // The driver owns this timer. Keep ARR and UIE fixed for one-shot updates.
+  tim->CR1 = QUEUEDPULSE_TIMER_CR1;
+  tim->ARR = QUEUEDPULSE_TIMER_PERIOD - 1u;
+  tim->EGR = TIM_EGR_UG;
+  tim->SR = (uint32_t)~TIM_SR_UIF;
+  tim->DIER = TIM_DIER_UIE;
+  htim->usrdata[0] = timer;
 
-    queuedpulse_ctx.timers_count++;
+  queuedpulse_ctx.timers_free |= timer->mask;
+  queuedpulse_ctx.timers_count++;
 
-  } while(0);
-
-  return err;
+  return E_OK;
 }
 
 error_t queuedpulses_output_configure(output_id_t output, output_value_t value_on, output_value_t value_off)
@@ -90,123 +80,71 @@ error_t queuedpulses_output_configure(output_id_t output, output_value_t value_o
 }
 
 OPTIMIZE_FAST
-ITCM_FUNC static void queuedpulses_tim_irq_handler(TIM_HandleTypeDef *htim)
+STATIC_INLINE time_delta_us_t queuedpulses_remaining(time_us_t deadline, time_us_t now)
 {
-  queuedpulse_timer_t *timer = NULL;
-  uint32_t prim;
-  error_t err, i;
-
-  if(htim != NULL) {
-    timer = htim->usrdata[0];
-
-    if(timer != NULL) {
-      i = 0;
-      prim = EnterCritical();
-
-      while(true) {
-        err = queuedpulses_tim_handler(timer, true);
-#if QUEUEDPULSE_MAX_EVENTS_PER_IRQ > 1u
-        BREAK_IF(err != E_AGAIN);
-        if(++i >= QUEUEDPULSE_MAX_EVENTS_PER_IRQ - 1u) {
-          err = queuedpulses_tim_handler(timer, false);
-          break;
-        }
-#else
-        break;
-#endif
-      }
-
-      ExitCritical(prim);
-    }
-  }
+  time_delta_us_t delta = time_diff(deadline, now);
+  return delta <= (time_mask_us() >> 1u) ? delta : 0u;
 }
 
 OPTIMIZE_FAST
-ITCM_FUNC static error_t queuedpulses_tim_handler(queuedpulse_timer_t *timer, bool allowed_to_loop)
+ITCM_FUNC static void queuedpulses_tim_handler(queuedpulse_timer_t *timer)
 {
-  error_t err = E_OK;
-  queuedpulse_output_t *out = NULL;
-  queuedpulse_entry_t *entry = NULL;
-  uint32_t now, remaining;
-  output_value_t value_temp;
-  uint32_t entry_id_to_release;
-  const time_us_t time_mask_2 = time_mask_us() >> 1;
+  queuedpulse_entry_t *entry = timer->entry_assigned;
+  queuedpulse_entry_t *next, *out_next;
+  queuedpulse_output_t *out;
+  time_delta_us_t remaining = queuedpulses_remaining(entry->pulse_deadline, time_now_us());
+  output_value_t value;
 
-  out = timer->output_assigned;
-  entry = timer->entry_assigned;
+  for(uint32_t i = 0u; i < QUEUEDPULSE_MAX_EVENTS_PER_IRQ; i++) {
+    if(remaining != 0u) {
+      queuedpulses_internal_tim_enable(timer, remaining);
+      return;
+    }
 
-  now = time_now_us();
-  remaining = time_diff(entry->pulse_deadline, now);
-  if(remaining != 0u && remaining <= time_mask_2) {
-    queuedpulses_internal_tim_disable(timer);
-    queuedpulses_internal_tim_enable(timer, remaining, timer->prescaler_default);
-    return E_OK;
-  }
+    out = entry->output_assigned;
+    out_next = entry->out_seq_next;
+    value = out_next != NULL ? out_next->value_on : out->value_off;
+    if(out->value_cur != value) {
+      (void)output_set_value(out->id, value);
+      out->value_cur = value;
+    }
 
-  if(out != NULL) {
-    if(entry->out_seq_next == NULL) {
-      value_temp = out->value_off;
-      if(out->value_cur != value_temp) {
-        (void)output_set_value(out->id, value_temp);
-        out->value_cur = value_temp;
-      }
-      out->queue_entry = NULL;
+    out->queue_entry = out_next;
+    if(out_next == NULL) {
       out->queue_tail = NULL;
       out->timer = NULL;
-    } else {
-      value_temp = entry->out_seq_next->value_on;
-      if(out->value_cur != value_temp) {
-        (void)output_set_value(out->id, value_temp);
-        out->value_cur = value_temp;
-      }
-      out->queue_entry = entry->out_seq_next;
+    }
+
+    next = entry->next;
+    // Released entries are fully initialized on the next allocation.
+    queuedpulse_ctx.queue.entries_bitmap &= ~entry->mask;
+    timer->entry_assigned = next;
+    if(next == NULL) {
+      timer->entry_tail = NULL;
+      queuedpulse_ctx.timers_free |= timer->mask;
+      return;
+    }
+    entry = next;
+    remaining = queuedpulses_remaining(entry->pulse_deadline, time_now_us());
+  }
+
+  queuedpulses_internal_tim_enable(timer, remaining);
+}
+
+OPTIMIZE_FAST
+ITCM_FUNC void queuedpulses_tim_irq_handler(TIM_HandleTypeDef *htim)
+{
+  queuedpulse_timer_t *timer = htim->usrdata[0];
+  uint32_t prim = EnterCritical();
+
+  if(timer != NULL && (timer->instance->SR & TIM_SR_UIF) != 0u) {
+    timer->instance->SR = (uint32_t)~TIM_SR_UIF;
+    if(timer->entry_assigned != NULL) {
+      queuedpulses_tim_handler(timer);
     }
   }
 
-  entry_id_to_release = entry->id;
-  entry->timer = NULL;
-  entry->out_seq_next = NULL;
-  entry->output_assigned = NULL;
-
-  entry = entry->next;
-  timer->entry_assigned->next = NULL;
-  timer->entry_assigned = NULL;
-  timer->output_assigned = NULL;
-
-  queuedpulse_ctx.queue.entries_bitmap &= ~(1u << entry_id_to_release);
-
-  queuedpulses_internal_tim_disable(timer);
-
-  if(entry) {
-    out = entry->output_assigned;
-    out->timer = timer;
-    out->queue_entry = entry;
-    timer->output_assigned = out;
-    timer->entry_assigned = entry;
-
-    // TODO: do the diagnostics of late pulses with defined deadline
-
-    now = time_now_us();
-    remaining = time_diff(entry->pulse_deadline, now);
-    if(remaining > time_mask_2) {
-      remaining = 0u;
-    }
-
-    if(remaining == 0u) {
-      if(allowed_to_loop) {
-        err = E_AGAIN;
-      } else {
-        queuedpulses_internal_tim_enable(timer, 0u, timer->prescaler_default);
-      }
-    } else {
-      queuedpulses_internal_tim_enable(timer, remaining, timer->prescaler_default);
-    }
-
-  } else {
-    queuedpulse_ctx.timers_bitmap &= ~(1u << timer->id);
-  }
-
-  return err;
+  ExitCritical(prim);
 }
 
 OPTIMIZE_FAST
@@ -226,19 +164,26 @@ ITCM_FUNC error_t queuedpulses_enqueue(output_id_t output, time_us_t deadline)
   return err;
 }
 
-OPTIMIZE_FAST
-STATIC_INLINE time_delta_us_t queuedpulses_remaining(time_us_t deadline, time_us_t now)
-{
-  time_delta_us_t delta = time_diff(deadline, now);
-  return delta <= (time_mask_us() >> 1u) ? delta : 0u;
-}
-
-OPTIMIZE_FAST
-ITCM_FUNC static void queuedpulses_insert_pulse(queuedpulse_timer_t *timer,
+OPTIMIZE_SIZE
+ITCM_FUNC __attribute__((noinline)) static void queuedpulses_insert_pulse(queuedpulse_timer_t *timer,
     queuedpulse_entry_t *tail, queuedpulse_entry_t *first, queuedpulse_entry_t *last, time_us_t now)
 {
-  queuedpulse_entry_t **link = tail != NULL ? &tail->next : &timer->entry_assigned;
+  queuedpulse_entry_t **link;
   time_delta_us_t delta = queuedpulses_remaining(first->pulse_deadline, now);
+
+  if(timer->entry_tail == NULL || queuedpulses_remaining(timer->entry_tail->pulse_deadline, now) <= delta) {
+    first->next = first != last ? last : NULL;
+    last->next = NULL;
+    if(timer->entry_tail != NULL) {
+      timer->entry_tail->next = first;
+    } else {
+      timer->entry_assigned = first;
+    }
+    timer->entry_tail = last;
+    return;
+  }
+
+  link = tail != NULL ? &tail->next : &timer->entry_assigned;
 
   while(*link != NULL && queuedpulses_remaining((*link)->pulse_deadline, now) <= delta) {
     link = &(*link)->next;
@@ -258,10 +203,14 @@ ITCM_FUNC static void queuedpulses_insert_pulse(queuedpulse_timer_t *timer,
     last->next = *link;
     *link = last;
   }
+
+  if(last->next == NULL) {
+    timer->entry_tail = last;
+  }
 }
 
-OPTIMIZE_FAST
-ITCM_FUNC static error_t queuedpulses_schedule_gap_locked(queuedpulse_output_t *out,
+OPTIMIZE_SIZE
+__attribute__((noinline)) static error_t queuedpulses_schedule_gap_locked(queuedpulse_output_t *out,
     time_delta_us_t lead, time_delta_us_t end_delta, output_value_t value_on,
     bool keep_width, time_us_t now, time_delta_us_t width)
 {
@@ -339,7 +288,6 @@ ITCM_FUNC static error_t queuedpulses_schedule_gap_locked(queuedpulse_output_t *
     }
 
     if(!reuse_end) {
-      last->timer = timer;
       last->output_assigned = out;
       last->pulse_deadline = time_add(now, end_delta);
       last->out_seq_next = gap;
@@ -347,7 +295,6 @@ ITCM_FUNC static error_t queuedpulses_schedule_gap_locked(queuedpulse_output_t *
 
     last->value_on = value_on;
     if(waiting) {
-      first->timer = timer;
       first->output_assigned = out;
       first->pulse_deadline = time_add(now, start_delta);
       first->value_on = out->value_off;
@@ -372,12 +319,8 @@ ITCM_FUNC static error_t queuedpulses_schedule_gap_locked(queuedpulse_output_t *
 
     if(timer->entry_assigned != old_head) {
       queuedpulses_internal_tim_disable(timer);
-
-      timer->output_assigned = timer->entry_assigned->output_assigned;
-
       queuedpulses_internal_tim_enable(timer,
-          queuedpulses_remaining(timer->entry_assigned->pulse_deadline, time_now_us()),
-          timer->prescaler_default);
+          queuedpulses_remaining(timer->entry_assigned->pulse_deadline, time_now_us()));
     }
 
   } while(0);
@@ -385,8 +328,8 @@ ITCM_FUNC static error_t queuedpulses_schedule_gap_locked(queuedpulse_output_t *
   return err;
 }
 
-OPTIMIZE_FAST
-ITCM_FUNC static error_t queuedpulses_schedule_locked(queuedpulse_output_t *out,
+OPTIMIZE_SIZE
+ITCM_FUNC __attribute__((noinline)) static error_t queuedpulses_schedule_locked(queuedpulse_output_t *out,
     time_us_t start, time_us_t end, output_value_t value_on, bool keep_width,
     time_us_t now, time_delta_us_t width)
 {
@@ -421,10 +364,6 @@ ITCM_FUNC static error_t queuedpulses_schedule_locked(queuedpulse_output_t *out,
     if(tail != NULL) {
       tail_delta = queuedpulses_remaining(tail->pulse_deadline, now);
 
-      if(tail_delta > lead) {
-        err = queuedpulses_schedule_gap_locked(out, lead, end_delta, value_on, keep_width, now, width);
-        break;
-      }
       if(tail_delta != 0u && tail_delta >= lead) {
         lead = tail_delta;
         if(keep_width) {
@@ -459,7 +398,7 @@ ITCM_FUNC static error_t queuedpulses_schedule_locked(queuedpulse_output_t *out,
     last = &queuedpulse_ctx.queue.entries[last_id];
     timer = out->timer;
     if(timer == NULL) {
-      index = POSITION_VAL(~queuedpulse_ctx.timers_bitmap);
+      index = POSITION_VAL(queuedpulse_ctx.timers_free);
       if(index >= queuedpulse_ctx.timers_count) {
         index = queuedpulse_ctx.timer_index_next;
       }
@@ -475,13 +414,11 @@ ITCM_FUNC static error_t queuedpulses_schedule_locked(queuedpulse_output_t *out,
       }
     }
 
-    last->timer = timer;
     last->output_assigned = out;
     last->pulse_deadline = end;
     last->value_on = value_on;
     last->out_seq_next = NULL;
     if(waiting) {
-      first->timer = timer;
       first->output_assigned = out;
       first->pulse_deadline = start;
       first->value_on = out->value_off;
@@ -499,116 +436,164 @@ ITCM_FUNC static error_t queuedpulses_schedule_locked(queuedpulse_output_t *out,
     out->timer = timer;
 
     queuedpulse_ctx.queue.entries_bitmap |= used;
-    if((queuedpulse_ctx.timers_bitmap & (1u << timer->id)) != 0u && tail == NULL) {
-      queuedpulse_ctx.timer_index_next = timer->id + 1u;
+    if((queuedpulse_ctx.timers_free & timer->mask) == 0u && tail == NULL) {
+      queuedpulse_ctx.timer_index_next = __builtin_ctz(timer->mask) + 1u;
       if(queuedpulse_ctx.timer_index_next >= queuedpulse_ctx.timers_count) {
         queuedpulse_ctx.timer_index_next = 0u;
       }
     }
-    queuedpulse_ctx.timers_bitmap |= 1u << timer->id;
+    queuedpulse_ctx.timers_free &= ~timer->mask;
     if(timer->entry_assigned == first) {
       queuedpulses_internal_tim_disable(timer);
-      timer->output_assigned = out;
-      queuedpulses_internal_tim_enable(timer, queuedpulses_remaining(first->pulse_deadline, time_now_us()),
-          timer->prescaler_default);
+      queuedpulses_internal_tim_enable(timer, queuedpulses_remaining(first->pulse_deadline, time_now_us()));
     }
   } while(0);
 
   return err;
 }
 
-OPTIMIZE_FAST
-ITCM_FUNC error_t queuedpulses_schedule(output_id_t output, time_us_t start, time_us_t end,
-    output_value_t value_on, bool keep_width)
+OPTIMIZE_SIZE
+STATIC_INLINE void queuedpulses_prepare_pulse(queuedpulse_output_t *out, time_us_t start, time_us_t end,
+    output_value_t value_on, queuedpulse_entry_t *first, queuedpulse_entry_t *last)
 {
-  queuedpulse_output_t *out;
-  queuedpulse_timer_t *timer;
-  queuedpulse_entry_t *first, *last;
+  first->output_assigned = last->output_assigned = out;
+  first->pulse_deadline = start;
+  first->value_on = out->value_off;
+  first->out_seq_next = last;
+  last->pulse_deadline = end;
+  last->value_on = value_on;
+  last->out_seq_next = NULL;
+}
+
+OPTIMIZE_SIZE
+ITCM_FUNC __attribute__((noinline)) static error_t queuedpulses_schedule_slow(output_id_t output,
+    time_us_t start, time_us_t end, output_value_t value_on, bool keep_width, uint32_t prim)
+{
   const time_delta_us_t max_delay = time_mask_us() >> 1u;
-  time_delta_us_t width = time_diff(end, start), lead;
+  const time_delta_us_t width = time_diff(end, start);
+  queuedpulse_output_t *out = &queuedpulse_ctx.outputs[output];
   time_us_t now;
-  uint32_t prim, free, rest, index;
-  bool idle;
+  time_delta_us_t lead;
   error_t err = E_OK;
 
-  do {
-    BREAK_IF_ACTION(width < QUEUEDPULSE_MINIMUM_PULSE_US, err = E_OK);
-    BREAK_IF_ACTION(width > max_delay, err = E_PARAM);
-    BREAK_IF_ACTION(output >= OUTPUTS_CHS_MAX, err = E_PARAM);
-    BREAK_IF_ACTION(queuedpulse_ctx.timers_count == 0u, err = E_NOTRDY);
+  RETURN_IF_ACTION(width > max_delay, E_PARAM, __set_PRIMASK(prim));
+  RETURN_IF_ACTION(queuedpulse_ctx.timers_count == 0u, E_NOTRDY, __set_PRIMASK(prim));
+  now = time_now_us();
+  lead = time_diff(start, now);
 
-    out = &queuedpulse_ctx.outputs[output];
+  if(lead <= max_delay && lead + width > max_delay) {
+    err = E_PARAM;
+  } else {
+    uint32_t free = ~queuedpulse_ctx.queue.entries_bitmap;
+    uint32_t rest = free & (free - 1u);
+    queuedpulse_entry_t *tail = out->queue_tail;
+    time_delta_us_t tail_delta = tail != NULL ? queuedpulses_remaining(tail->pulse_deadline, now) : 0u;
 
-    prim = EnterCritical();
+    lead = lead <= max_delay ? lead : 0u;
+    if(tail_delta > lead) {
+      time_delta_us_t end_delta = keep_width ? lead + width : queuedpulses_remaining(end, now);
+      if(end_delta != 0u) {
+        err = queuedpulses_schedule_gap_locked(out, lead, end_delta, value_on, keep_width, now, width);
+      }
+    } else if(lead != 0u && rest != 0u &&
+        (tail == NULL ? out->value_cur == out->value_off : lead > tail_delta)) {
+      queuedpulse_entry_t *first = &queuedpulse_ctx.queue.entries[__builtin_ctz(free)];
+      queuedpulse_entry_t *last = &queuedpulse_ctx.queue.entries[__builtin_ctz(rest)];
+      queuedpulse_timer_t *timer = out->timer;
+      bool idle = false;
 
-    now = time_now_us();
-    lead = time_diff(start, now);
-
-    BREAK_IF_ACTION(lead <= max_delay && width > max_delay - lead, (ExitCritical(prim), err = E_PARAM));
-
-    if(out->timer == NULL && lead != 0u && lead <= max_delay &&
-        out->value_cur == out->value_off) {
-      free = ~queuedpulse_ctx.queue.entries_bitmap;
-      rest = free & (free - 1u);
-      if(rest != 0u) {
-        index = POSITION_VAL(~queuedpulse_ctx.timers_bitmap);
+      if(timer == NULL) {
+        uint32_t index = POSITION_VAL(queuedpulse_ctx.timers_free);
         idle = index < queuedpulse_ctx.timers_count;
         if(!idle) {
           index = queuedpulse_ctx.timer_index_next;
-          queuedpulse_ctx.timer_index_next = index + 1u;
-          if(queuedpulse_ctx.timer_index_next >= queuedpulse_ctx.timers_count) {
-            queuedpulse_ctx.timer_index_next = 0u;
-          }
+          queuedpulse_ctx.timer_index_next = (index + 1u == queuedpulse_ctx.timers_count) ? 0u : index + 1u;
         }
         timer = &queuedpulse_ctx.timers[index];
-        index = POSITION_VAL(free);
-        first = &queuedpulse_ctx.queue.entries[index];
-        index = POSITION_VAL(rest);
-
-        last = &queuedpulse_ctx.queue.entries[index];
-        first->timer = last->timer = timer;
-        first->output_assigned = last->output_assigned = out;
-        first->pulse_deadline = start;
-        first->value_on = out->value_off;
-        first->out_seq_next = last;
-        last->pulse_deadline = end;
-        last->value_on = value_on;
-        last->out_seq_next = NULL;
-
-        if(idle) {
-          first->next = last;
-          last->next = NULL;
-          timer->entry_assigned = first;
-        } else {
-          queuedpulses_insert_pulse(timer, NULL, first, last, now);
-        }
-
-        out->queue_entry = first;
-        out->queue_tail = last;
         out->timer = timer;
-        queuedpulse_ctx.queue.entries_bitmap = ~(rest & (rest - 1u));
-        queuedpulse_ctx.timers_bitmap |= 1u << timer->id;
-        if(timer->entry_assigned == first) {
-          if(!idle) {
-            queuedpulses_internal_tim_disable(timer);
-          }
-          timer->output_assigned = out;
-          queuedpulses_internal_tim_enable(timer, queuedpulses_remaining(start, time_now_us()),
-              timer->prescaler_default);
-        }
-
-        ExitCritical(prim);
-        break;
+        out->queue_entry = first;
+      } else {
+        tail->out_seq_next = first;
+        start &= time_mask_us();
+        end &= time_mask_us();
       }
+
+      queuedpulses_prepare_pulse(out, start, end, value_on, first, last);
+      out->queue_tail = last;
+      queuedpulse_ctx.queue.entries_bitmap = ~(rest & (rest - 1u));
+      queuedpulse_ctx.timers_free &= ~timer->mask;
+
+      if(idle) {
+        first->next = last;
+        last->next = NULL;
+        timer->entry_assigned = first;
+        timer->entry_tail = last;
+      } else {
+        queuedpulses_insert_pulse(timer, tail, first, last, now);
+      }
+      if(timer->entry_assigned == first) {
+        if(!idle) {
+          queuedpulses_internal_tim_disable(timer);
+        }
+        queuedpulses_internal_tim_enable(timer, queuedpulses_remaining(start, time_now_us()));
+      }
+    } else {
+      err = queuedpulses_schedule_locked(out, start, end, value_on, keep_width, now, width);
     }
+  }
 
-    err = queuedpulses_schedule_locked(out, start, end, value_on, keep_width, now, width);
-
-    ExitCritical(prim);
-
-  } while(0);
-
+  __set_PRIMASK(prim);
   return err;
+}
+
+OPTIMIZE_SIZE
+ITCM_FUNC error_t queuedpulses_schedule(output_id_t output, time_us_t start, time_us_t end,
+    output_value_t value_on, bool keep_width)
+{
+  const time_delta_us_t max_delay = time_mask_us() >> 1u;
+  time_delta_us_t width = time_diff(end, start);
+  queuedpulse_output_t *out;
+  queuedpulse_timer_t *timer;
+  queuedpulse_entry_t *first, *last;
+  time_delta_us_t lead;
+  uint32_t prim, occupied, free, timers, index, pairs;
+
+  RETURN_IF(width < QUEUEDPULSE_MINIMUM_PULSE_US, E_OK);
+  RETURN_IF((uint32_t)output >= OUTPUTS_CHS_MAX, E_PARAM);
+
+  out = &queuedpulse_ctx.outputs[output];
+  prim = EnterCritical();
+  timers = queuedpulse_ctx.timers_free;
+  occupied = queuedpulse_ctx.queue.entries_bitmap;
+  free = ~occupied;
+  pairs = free & (free >> 1u);
+
+  if(timers != 0u && pairs != 0u && out->timer == NULL && out->value_cur == out->value_off) {
+    timer = &queuedpulse_ctx.timers[__builtin_ctz(timers)];
+    index = __builtin_ctz(pairs);
+    first = &queuedpulse_ctx.queue.entries[index];
+    last = first + 1;
+
+    lead = time_diff(start, time_now_us());
+    if(lead != 0u && lead + width <= max_delay) {
+      // A pending IRQ can only observe the queue after it has been published.
+      queuedpulses_internal_tim_enable(timer, lead);
+      queuedpulses_prepare_pulse(out, start, end, value_on, first, last);
+      first->next = last;
+      last->next = NULL;
+      timer->entry_assigned = first;
+      timer->entry_tail = last;
+      out->queue_entry = first;
+      out->queue_tail = last;
+      out->timer = timer;
+      queuedpulse_ctx.queue.entries_bitmap = occupied | (3u << index);
+      queuedpulse_ctx.timers_free = timers & (timers - 1u);
+      __set_PRIMASK(prim);
+      return E_OK;
+    }
+  }
+
+  return queuedpulses_schedule_slow(output, start, end, value_on, keep_width, prim);
 }
 
 ITCM_FUNC error_t queuedpulses_enqueue_ex( output_id_t output, time_us_t deadline, output_value_t value_on)
@@ -654,7 +639,7 @@ ITCM_FUNC error_t queuedpulses_enqueue_ex( output_id_t output, time_us_t deadlin
     timer = out->timer;
 
     if(timer == NULL) {
-      index = POSITION_VAL(~queuedpulse_ctx.timers_bitmap);
+      index = POSITION_VAL(queuedpulse_ctx.timers_free);
 
       if(index < queuedpulse_ctx.timers_count) {
         timer = &queuedpulse_ctx.timers[index];
@@ -691,10 +676,12 @@ ITCM_FUNC error_t queuedpulses_enqueue_ex( output_id_t output, time_us_t deadlin
     }
 
     entry->pulse_deadline = deadline;
-    entry->timer = timer;
     entry->output_assigned = out;
     entry->value_on = value_on;
     entry->next = current;
+    if(current == NULL) {
+      timer->entry_tail = entry;
+    }
 
     if(previous_seq != NULL) {
       entry->out_seq_next = previous_seq->out_seq_next;
@@ -722,14 +709,11 @@ ITCM_FUNC error_t queuedpulses_enqueue_ex( output_id_t output, time_us_t deadlin
 
     out->timer = timer;
 
-    queuedpulse_ctx.queue.entries_bitmap |= 1u << entry->id;
-    queuedpulse_ctx.timers_bitmap |= 1u << timer->id;
+    queuedpulse_ctx.queue.entries_bitmap |= entry->mask;
+    queuedpulse_ctx.timers_free &= ~timer->mask;
 
     if(timer_immediate_change) {
       queuedpulses_internal_tim_disable(timer);
-
-      timer->entry_assigned = entry;
-      timer->output_assigned = out;
 
       now = time_now_us();
       remaining = time_diff(deadline, now);
@@ -737,7 +721,7 @@ ITCM_FUNC error_t queuedpulses_enqueue_ex( output_id_t output, time_us_t deadlin
         remaining = 0u;
       }
 
-      queuedpulses_internal_tim_enable(timer, remaining, timer->prescaler_default);
+      queuedpulses_internal_tim_enable(timer, remaining);
     }
 
     ExitCritical(prim);
@@ -754,6 +738,7 @@ ITCM_FUNC error_t queuedpulses_reset_output(output_id_t output)
   queuedpulse_timer_t *timer;
   queuedpulse_entry_t *entry;
   queuedpulse_entry_t **link;
+  queuedpulse_entry_t *tail;
   uint32_t prim;
   bool head_removed = false;
   time_delta_us_t remaining;
@@ -773,37 +758,36 @@ ITCM_FUNC error_t queuedpulses_reset_output(output_id_t output)
       queuedpulses_internal_tim_disable(timer);
     }
 
+    tail = NULL;
     link = &timer->entry_assigned;
     while((entry = *link) != NULL) {
       if(entry->output_assigned == out) {
         *link = entry->next;
 
-        queuedpulse_ctx.queue.entries_bitmap &= ~(1u << entry->id);
+        queuedpulse_ctx.queue.entries_bitmap &= ~entry->mask;
         entry->next = NULL;
         entry->out_seq_next = NULL;
         entry->output_assigned = NULL;
-        entry->timer = NULL;
         entry->pulse_deadline = 0u;
         entry->value_on = 0u;
       } else {
+        tail = entry;
         link = &entry->next;
       }
     }
+    timer->entry_tail = tail;
 
     if(head_removed) {
       entry = timer->entry_assigned;
       if(entry != NULL) {
-        timer->output_assigned = entry->output_assigned;
-
         remaining = time_diff(entry->pulse_deadline, time_now_us());
         if(remaining > time_mask_2) {
           remaining = 0u;
         }
 
-        queuedpulses_internal_tim_enable(timer, remaining, timer->prescaler_default);
+        queuedpulses_internal_tim_enable(timer, remaining);
       } else {
-        timer->output_assigned = NULL;
-        queuedpulse_ctx.timers_bitmap &= ~(1u << timer->id);
+        queuedpulse_ctx.timers_free |= timer->mask;
       }
     }
   }
@@ -846,7 +830,7 @@ ITCM_FUNC error_t queuedpulses_reset_all(void)
   for(int i = 0; i < queuedpulse_ctx.timers_count; i++) {
     timer = &queuedpulse_ctx.timers[i];
     timer->entry_assigned = NULL;
-    timer->output_assigned = NULL;
+    timer->entry_tail = NULL;
     queuedpulses_internal_tim_disable(timer);
   }
 
@@ -855,13 +839,12 @@ ITCM_FUNC error_t queuedpulses_reset_all(void)
     entry->next = NULL;
     entry->output_assigned = NULL;
     entry->out_seq_next = NULL;
-    entry->timer = NULL;
     entry->pulse_deadline = 0u;
     entry->value_on = 0u;
   }
 
   queuedpulse_ctx.queue.entries_bitmap = 0u;
-  queuedpulse_ctx.timers_bitmap = 0u;
+  queuedpulse_ctx.timers_free = (1u << queuedpulse_ctx.timers_count) - 1u;
 
   ExitCritical(prim);
 
