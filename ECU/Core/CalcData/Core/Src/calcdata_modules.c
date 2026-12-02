@@ -144,6 +144,10 @@ static void calcdata_module_read_etc(ecu_core_ctx_t *ctx, ecu_module_instance_t 
     params_rd_ctx[ECU_MODULE_ETC_READ_PARAM_POS_CURRENT].valid = true;
     params_rd_ctx[ECU_MODULE_ETC_READ_PARAM_POS_TARGET].value = data.target_position;
     params_rd_ctx[ECU_MODULE_ETC_READ_PARAM_POS_TARGET].valid = true;
+    params_rd_ctx[ECU_MODULE_ETC_READ_PARAM_AREA_CURRENT].value = data.current_area;
+    params_rd_ctx[ECU_MODULE_ETC_READ_PARAM_AREA_CURRENT].valid = true;
+    params_rd_ctx[ECU_MODULE_ETC_READ_PARAM_AREA_TARGET].value = data.target_area;
+    params_rd_ctx[ECU_MODULE_ETC_READ_PARAM_AREA_TARGET].valid = true;
   } else {
     for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_ETC_READ_PARAM_MAX; i++) {
       params_rd_ctx[i].valid = false;
@@ -204,6 +208,10 @@ static void calcdata_module_write_etc(ecu_core_ctx_t *ctx, ecu_module_instance_t
   param_wr_ctx = &CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, ETC, instance)[ECU_MODULE_ETC_WRITE_PARAM_POS_TARGET];
   if(param_wr_ctx->valid) {
       (void)ecu_modules_etc_set_target_position(instance, param_wr_ctx->value);
+  }
+  param_wr_ctx = &CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, ETC, instance)[ECU_MODULE_ETC_WRITE_PARAM_AREA_TARGET];
+  if(param_wr_ctx->valid) {
+      (void)ecu_modules_etc_set_target_area(instance, param_wr_ctx->value);
   }
 }
 

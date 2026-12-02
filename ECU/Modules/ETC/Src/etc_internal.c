@@ -153,8 +153,28 @@ error_t etc_internal_process(etc_ctx_t *ctx)
     ctx->power_voltage = power_voltage;
 
     ctx->data.current_position = ctx->tps_data.position;
-    target = ctx->data.target_position;
+    ctx->data.current_area = ctx->tps_data.geometric_area_abs;
+
+    if(ctx->data.target_by_area == false) {
+      target = ctx->data.target_position;
+      err = ecu_sensors_tps_get_area_from_position(ctx->config.sensor_tps, target, &ctx->data.target_area);
+      if(err != E_OK) {
+        ctx->data.target_area = 0.0f;
+      }
+    } else {
+      err = ecu_sensors_tps_get_position_from_area(ctx->config.sensor_tps, ctx->data.target_area, &target);
+      if(err != E_OK) {
+        ctx->diag.bits.tps_handle_error = true;
+        target = ctx->data.parking_position;
+      }
+      ctx->data.target_position = target;
+    }
+
     target = CLAMPF(target, 0.0f, 100.0f);
+
+    if(ctx->diag.bits.tps_handle_error != false) {
+      enabled = false;
+    }
 
     if(ctx->diag.bits.position_reach_failure != false) {
       enabled = false;

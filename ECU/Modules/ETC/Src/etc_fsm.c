@@ -100,6 +100,10 @@ error_t etc_fsm(etc_ctx_t *ctx)
               if(++ctx->parking_position_samples >= ETC_TPS_PARKING_POSITION_SAMPLES) {
                 ctx->parking_position_sampling /= ctx->parking_position_samples;
                 ctx->data.parking_position = ctx->parking_position_sampling;
+                err = ecu_sensors_tps_get_area_from_position(ctx->config.sensor_tps, ctx->data.parking_position, &ctx->data.parking_area);
+                if(err != E_OK) {
+                  ctx->data.parking_area = 0.0f;
+                }
 
                 err = E_OK;
                 ctx->reset_errcode = err;

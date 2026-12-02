@@ -69,7 +69,7 @@ void calcdata_outputs_etc(ecu_core_ctx_t *ctx)
   bool etc_ok = true;
   bool runup_transition_moving;
 
-  float target_pos;
+  float target_pos, target_area;
   float pid_rpm_feedback_pos;
   float pid_maf_feedback_pos;
   float pid_feedback_pos;
@@ -267,8 +267,13 @@ void calcdata_outputs_etc(ecu_core_ctx_t *ctx)
       target_pos = output_etc_pos[module].value;
       target_pos /= output_etc_pos_values_count[module];
 
+      target_area = 0.0f;
+
       output_ptr->params[ECU_COMMON_WRITE][ECU_MODULE_ETC_WRITE_PARAM_POS_TARGET].value = target_pos;
       output_ptr->params[ECU_COMMON_WRITE][ECU_MODULE_ETC_WRITE_PARAM_POS_TARGET].valid = true;
+
+      output_ptr->params[ECU_COMMON_WRITE][ECU_MODULE_ETC_WRITE_PARAM_AREA_TARGET].value = target_area;
+      output_ptr->params[ECU_COMMON_WRITE][ECU_MODULE_ETC_WRITE_PARAM_AREA_TARGET].valid = false;
 
       output_ptr->params[ECU_COMMON_WRITE][ECU_MODULE_ETC_WRITE_PARAM_ENABLED].value = ECU_RUNTIME_PARAMETER_TRUE;
       output_ptr->params[ECU_COMMON_WRITE][ECU_MODULE_ETC_WRITE_PARAM_ENABLED].valid = true;

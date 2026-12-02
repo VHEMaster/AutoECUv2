@@ -298,6 +298,22 @@ error_t tps_get_position_from_area(tps_ctx_t *ctx, float geometric_area, float *
   return err;
 }
 
+error_t tps_get_area_from_position(tps_ctx_t *ctx, float position, float *p_geometric_area)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
+    BREAK_IF_ACTION(ctx->configured == false, err = E_NOTRDY);
+
+    err = tps_area_calculate(ctx, position, NULL, p_geometric_area);
+
+  } while(0);
+
+  return err;
+}
+
 error_t tps_get_diag(tps_ctx_t *ctx, tps_diag_t *diag)
 {
   error_t err = E_OK;

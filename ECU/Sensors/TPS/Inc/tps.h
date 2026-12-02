@@ -99,6 +99,7 @@ error_t tps_reset(tps_ctx_t *ctx);
 error_t tps_get_value(tps_ctx_t *ctx, tps_data_t *data);
 error_t tps_get_diag(tps_ctx_t *ctx, tps_diag_t *diag);
 error_t tps_get_position_from_area(tps_ctx_t *ctx, float geometric_area, float *p_position);
+error_t tps_get_area_from_position(tps_ctx_t *ctx, float position, float *p_geometric_area);
 
 void tps_loop_main(tps_ctx_t *ctx);
 void tps_loop_slow(tps_ctx_t *ctx);

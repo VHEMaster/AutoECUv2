@@ -48,11 +48,20 @@ typedef union {
 typedef struct {
     bool enabled;
     bool active;
+
     float target_position;
+    float target_area;
+    bool target_by_area;
+
     float current_position;
+    float current_area;
+
     float parking_position;
+    float parking_area;
+
     float dutycycle;
     float output_voltage;
+
 }etc_data_t;
 
 typedef struct {

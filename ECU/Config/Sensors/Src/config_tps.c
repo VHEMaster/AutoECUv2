@@ -206,3 +206,37 @@ error_t ecu_sensors_tps_get_diag(ecu_sensor_tps_t instance, tps_diag_t *diag)
 
   return err;
 }
+
+error_t ecu_sensors_tps_get_position_from_area(ecu_sensor_tps_t instance, float geometric_area, float *p_position)
+{
+  error_t err = E_OK;
+  ecu_sensors_tps_ctx_t *tps_ctx;
+
+  do {
+    BREAK_IF_ACTION(instance >= ECU_SENSOR_TPS_MAX, err = E_PARAM);
+
+    tps_ctx = &ecu_sensors_tps_ctx[instance];
+
+    err = tps_get_position_from_area(tps_ctx->ctx, geometric_area, p_position);
+
+  } while(0);
+
+  return err;
+}
+
+error_t ecu_sensors_tps_get_area_from_position(ecu_sensor_tps_t instance, float position, float *p_geometric_area)
+{
+  error_t err = E_OK;
+  ecu_sensors_tps_ctx_t *tps_ctx;
+
+  do {
+    BREAK_IF_ACTION(instance >= ECU_SENSOR_TPS_MAX, err = E_PARAM);
+
+    tps_ctx = &ecu_sensors_tps_ctx[instance];
+
+    err = tps_get_area_from_position(tps_ctx->ctx, position, p_geometric_area);
+
+  } while(0);
+
+  return err;
+}

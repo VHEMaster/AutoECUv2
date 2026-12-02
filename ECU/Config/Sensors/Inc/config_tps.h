@@ -31,5 +31,7 @@ error_t ecu_sensors_tps_reset(ecu_sensor_tps_t instance);
 
 error_t ecu_sensors_tps_get_value(ecu_sensor_tps_t instance, tps_data_t *data);
 error_t ecu_sensors_tps_get_diag(ecu_sensor_tps_t instance, tps_diag_t *diag);
+error_t ecu_sensors_tps_get_position_from_area(ecu_sensor_tps_t instance, float geometric_area, float *p_position);
+error_t ecu_sensors_tps_get_area_from_position(ecu_sensor_tps_t instance, float position, float *p_geometric_area);
 
 #endif /* CONFIG_INC_CONFIG_TPS_H_ */

@@ -203,6 +203,25 @@ error_t ecu_modules_etc_set_target_position(ecu_module_etc_t instance, float pos
     etc_ctx = &ecu_modules_etc_ctx[instance];
 
     etc_ctx->ctx->data.target_position = position;
+    etc_ctx->ctx->data.target_by_area = false;
+
+  } while(0);
+
+  return err;
+}
+
+error_t ecu_modules_etc_set_target_area(ecu_module_etc_t instance, float geometric_area)
+{
+  error_t err = E_OK;
+  ecu_modules_etc_ctx_t *etc_ctx;
+
+  do {
+    BREAK_IF_ACTION(instance >= ECU_MODULE_ETC_MAX, err = E_PARAM);
+
+    etc_ctx = &ecu_modules_etc_ctx[instance];
+
+    etc_ctx->ctx->data.target_area = geometric_area;
+    etc_ctx->ctx->data.target_by_area = true;
 
   } while(0);
 
