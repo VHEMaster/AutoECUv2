@@ -140,6 +140,8 @@ static void calcdata_module_read_etc(ecu_core_ctx_t *ctx, ecu_module_instance_t 
   if(err == E_OK) {
     params_rd_ctx[ECU_MODULE_ETC_READ_PARAM_ENABLED].value = data.enabled;
     params_rd_ctx[ECU_MODULE_ETC_READ_PARAM_ENABLED].valid = true;
+    params_rd_ctx[ECU_MODULE_ETC_READ_PARAM_ACTIVE].value = data.active;
+    params_rd_ctx[ECU_MODULE_ETC_READ_PARAM_ACTIVE].valid = true;
     params_rd_ctx[ECU_MODULE_ETC_READ_PARAM_POS_CURRENT].value = data.current_position;
     params_rd_ctx[ECU_MODULE_ETC_READ_PARAM_POS_CURRENT].valid = true;
     params_rd_ctx[ECU_MODULE_ETC_READ_PARAM_POS_TARGET].value = data.target_position;
