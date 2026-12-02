@@ -7,6 +7,7 @@
 
 #include "tps.h"
 #include "compiler.h"
+#include "tps_private.h"
 #include <string.h>
 #include <float.h>
 
@@ -51,12 +52,18 @@ error_t tps_configure(tps_ctx_t *ctx, const tps_config_t *config)
     }
 
     ctx->configured = false;
+    memset(&ctx->model, 0u, sizeof(ctx->model));
 
     if(&ctx->config != config) {
       memcpy(&ctx->config, config, sizeof(tps_config_t));
     }
 
     if(ctx->config.enabled == true) {
+      if(ctx->config.calculate_effective_area == true) {
+        err = tps_model_init(ctx, &ctx->config.effective_area);
+        BREAK_IF(err != E_OK);
+      }
+
       for(int i = 0; i < ctx->config.signals_used_count; i++) {
         err = ecu_config_gpio_input_get_id(ctx->config.signals[i].input_pin, &ctx->input_ids[i]);
         BREAK_IF(err != E_OK);

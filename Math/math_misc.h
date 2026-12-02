@@ -10,8 +10,14 @@
 
 #include "compiler.h"
 #include "math_misc.h"
+#include "interpolation.h"
 #include <float.h>
 #include <stddef.h>
+
+#define MATH_MISC_FLOW_FACTOR_TABLE_SIZE  (32u)
+#define MATH_MISC_FLOW_CRITICAL_DROP      (0.4717182123f)
+
+extern const float math_misc_flow_factor_table[MATH_MISC_FLOW_FACTOR_TABLE_SIZE];
 
 OPTIMIZE_FAST
 STATIC_INLINE void math_minmax(const float *array, unsigned int size, float *pmin, float *pmax)
@@ -124,6 +130,29 @@ STATIC_INLINE float math_calc_ntc_thermistor(float calibration_temperature, floa
   value -= 273.15f;
 
   return value;
+}
+
+OPTIMIZE_FAST
+STATIC_INLINE float math_flow_factor(float relative_pressure_drop)
+{
+  const float critical_drop = MATH_MISC_FLOW_CRITICAL_DROP;
+  const float critical_drop_inv = 1.0f / critical_drop;
+  const uint32_t count = ITEMSOF(math_misc_flow_factor_table);
+
+  sMathInterpolateInput input;
+  float position;
+  uint32_t index;
+
+  position = CLAMPF(relative_pressure_drop, 0.0f, critical_drop) *
+      ((float)(count - 1u) * critical_drop_inv);
+
+  index = MIN((uint32_t)position, count - 2u);
+
+  input.indexes[0] = index;
+  input.indexes[1] = index + 1;
+  input.mult = position - (float)index;
+
+  return math_interpolate_1d_nolimit(&input, math_misc_flow_factor_table);
 }
 
 #endif /* MATH_MISC_H_ */

@@ -47,6 +47,21 @@ static const tps_config_t ecu_sensors_tps_config_default = {
     .dead_zone = 0.0f,
 
     .boot_time = 50 * TIME_US_IN_MS,
+
+    .calculate_effective_area = true,
+    .effective_area = {
+        .position_table = {
+            0.0f, 0.8f, 1.6f, 2.4f, 3.2f, 4.1f, 5.1f, 6.3f,
+            7.5f, 8.9f, 10.3f, 12.1f, 13.8f, 15.8f, 17.8f, 20.2f,
+            22.5f, 25.3f, 28.1f, 31.2f, 34.4f, 38.5f, 42.7f, 47.2f,
+            51.8f, 57.3f, 62.8f, 69.4f, 75.9f, 83.4f, 90.9f, 100.0f,
+        },
+        .body_diameter = 60.0f,
+        .shaft_diameter = 10.0f,
+        .plate_thickness = 2.0f,
+        .angle_closed_deg = 6.75f,
+        .discharge_coefficient = 0.7f,
+    },
 };
 
 static const bool ecu_sensors_tps_enabled_default[ECU_SENSOR_TPS_MAX] = {

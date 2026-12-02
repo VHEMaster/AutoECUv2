@@ -13,6 +13,12 @@
 #include "time.h"
 #include "versioned_tps.h"
 
+#define TPS_MODEL_FLOW_CRITICAL_G       (0.4969674216f)
+#define TPS_MODEL_AIR_GAS_CONSTANT      (287.05f)
+
+#define TPS_MODEL_AREA_TABLE_MAX        (32u)
+#define TPS_MODEL_FLOW_TABLE_MAX        (32u)
+
 typedef union {
     uint32_t data;
     struct {
@@ -37,12 +43,42 @@ typedef struct {
 }tps_data_t;
 
 typedef struct {
+    float area_scale;
+    float shaft_ratio;
+    float plate_ratio;
+    float plate_ratio_scaled;
+    float angle_closed;
+    float angle_range;
+    float tan_closed;
+    float area_max;
+    float inv_area_max;
+}tps_model_coffs_t;
+
+typedef struct {
+    float relative;
+    float geometric_mm2;
+    float effective_relative;
+    float effective_mm2;
+}tps_model_area_t;
+
+typedef struct {
+    tps_model_area_t values[TPS_MODEL_AREA_TABLE_MAX];
+}tps_model_area_table_t;
+
+typedef struct {
+    bool valid;
+    tps_model_area_table_t area_table;
+    tps_model_coffs_t coffs;
+}tps_model_ctx_t;
+
+typedef struct {
     uint32_t dummy;
 }tps_init_ctx_t;
 
 typedef struct {
     tps_init_ctx_t init;
     tps_config_t config;
+    tps_model_ctx_t model;
     bool ready;
     bool configured;
 

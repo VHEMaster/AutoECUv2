@@ -13,6 +13,7 @@
 #include "config_gpio.h"
 
 #define TPS_CONFIG_SIGNALS_MAX    (2)
+#define TPS_POSITION_TABLE_SIZE    (32)
 
 typedef enum {
   TPS_CONFIG_VERSION_V1 = 0,
@@ -27,6 +28,15 @@ typedef struct {
 
     ecu_gpio_input_pin_t input_pin;
 }tps_config_signal_t;
+
+typedef struct {
+    float position_table[TPS_POSITION_TABLE_SIZE];
+    float body_diameter;
+    float shaft_diameter;
+    float plate_thickness;
+    float angle_closed_deg;
+    float discharge_coefficient;
+}tps_config_effective_area_t;
 
 typedef struct {
     bool enabled;
@@ -44,6 +54,9 @@ typedef struct {
     float dead_zone;
 
     time_delta_us_t boot_time;
+
+    bool calculate_effective_area;
+    tps_config_effective_area_t effective_area;
 
     uint32_t align ALIGNED_CACHE;
 }tps_config_v1_t ALIGNED_CACHE;
