@@ -68,6 +68,65 @@ sMathInterpolateInput math_interpolate_input(float value, const float *table, ui
 }
 
 OPTIMIZE_FAST
+sMathInterpolateInput math_interpolate_input_offset(float value, const float *table, uint32_t size, uint32_t offset)
+{
+  sMathInterpolateInput result = {0};
+  uint32_t idx0, idx1;
+  float val0, val1;
+  int find_index = -1;
+  uint32_t offset_items = offset / sizeof(*table);
+
+  if(value != value || size == 0)
+    return result;
+
+  if(size == 1)
+  {
+    idx0 = 0;
+    idx1 = 0;
+    val0 = table[0];
+    val1 = table[0];
+  }
+  else if(value <= table[1 * offset_items])
+  {
+    idx0 = 0;
+    idx1 = 1;
+    val0 = table[idx0 * offset_items];
+    val1 = table[idx1 * offset_items];
+  }
+  else if(value >= table[(size - 2)  * offset_items])
+  {
+    idx0 = size - 2;
+    idx1 = size - 1;
+    val0 = table[idx0 * offset_items];
+    val1 = table[idx1 * offset_items];
+  }
+  else
+  {
+    find_index = math_binary_search_strided(table, offset, size - 1, value);
+    if(find_index >= 0) {
+      idx0 = find_index;
+      idx1 = find_index + 1;
+      val0 = table[idx0 * offset_items];
+      val1 = table[idx1 * offset_items];
+    } else {
+      idx0 = 0;
+      idx1 = 0;
+      val0 = 0;
+      val1 = 0;
+    }
+  }
+
+  result.indexes[0] = idx0;
+  result.indexes[1] = idx1;
+
+  if(val1 != val0)
+    result.mult = (value - val0) / (val1 - val0);
+  else result.mult = 1.0f;
+
+  return result;
+}
+
+OPTIMIZE_FAST
 float math_interpolate_1d_limit(const sMathInterpolateInput *input, const float *table)
 {
   float result;

@@ -187,3 +187,30 @@ error_t tps_area_calculate(tps_ctx_t *ctx, float position, float *p_area_rel, fl
 
   return err;
 }
+
+error_t tps_position_from_area(tps_ctx_t *ctx, float geometric_area, float *p_position)
+{
+  error_t err = E_OK;
+  sMathInterpolateInput input;
+  float position;
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(p_position == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(ctx->geometric_area.valid != true, err = E_INVALACT);
+
+    geometric_area = CLAMPF(geometric_area, 0.0f, ctx->geometric_area.coffs.area_max);
+
+    input = math_interpolate_input_offset(geometric_area,
+        &ctx->geometric_area.area_table.values[0].geometric,
+        TPS_POSITION_TABLE_SIZE, sizeof(ctx->geometric_area.area_table.values[0]));
+
+    position = math_interpolate_1d(&input, ctx->config.geometric_area.position_table);
+
+    *p_position = position;
+
+
+  } while(0);
+
+  return err;
+}

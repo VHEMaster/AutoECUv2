@@ -27,6 +27,7 @@ typedef struct {
 void math_interpolate_test(void);
 
 sMathInterpolateInput math_interpolate_input(float value, const float *table, uint32_t size);
+sMathInterpolateInput math_interpolate_input_offset(float value, const float *table, uint32_t size, uint32_t offset);
 
 float math_interpolate_1d_limit(const sMathInterpolateInput *input, const float *table);
 float math_interpolate_1d_nolimit(const sMathInterpolateInput *input, const float *table);

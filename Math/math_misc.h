@@ -89,9 +89,6 @@ STATIC_INLINE int math_binary_search(const float *array, int start_index, int en
   return -1;
 }
 
-/* Find the left index of an interval in ascending float keys spaced stride bytes apart.
- * The caller supplies at least two keys and handles values outside [first, last).
- */
 STATIC_INLINE size_t math_binary_search_strided(const void *array, size_t stride, size_t last, float element)
 {
   const unsigned char *bytes = array;
