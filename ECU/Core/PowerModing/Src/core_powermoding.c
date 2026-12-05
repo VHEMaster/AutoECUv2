@@ -26,7 +26,7 @@ error_t core_powermoding_init(ecu_core_ctx_t *ctx)
     ctx->powermoding = pm_ctx;
 
     now = time_now_us();
-    pm_ctx->mode_current = POWERMODING_MODE_STANDBY;
+    pm_ctx->mode_current = POWERMODING_MODE_UNKNOWN;
     pm_ctx->mode_switch_timestamp = now;
     pm_ctx->turbotimer_passed_time = 0;
     pm_ctx->turbotimer_requested_time = 0;
@@ -49,7 +49,7 @@ void core_powermoding_loop_slow(ecu_core_ctx_t *ctx)
   } while(0);
 }
 
-error_t core_powermoding_user_mode_request(ecu_core_ctx_t *ctx, ecu_core_powermoding_user_t user, ecu_core_powermoding_mode_request_t mode_request)
+error_t core_powermoding_user_mode_request(ecu_core_ctx_t *ctx, ecu_core_powermoding_user_t user, ecu_core_powermoding_request_t mode_request)
 {
   error_t ret = E_OK;
   ecu_core_powermoding_ctx_t *pm_ctx;
@@ -58,11 +58,11 @@ error_t core_powermoding_user_mode_request(ecu_core_ctx_t *ctx, ecu_core_powermo
     BREAK_IF_ACTION(ctx == NULL, ret = E_PARAM);
     BREAK_IF_ACTION(user <= POWERMODING_USER_RSVD, ret = E_PARAM);
     BREAK_IF_ACTION(user >= POWERMODING_USER_MAX, ret = E_PARAM);
-    BREAK_IF_ACTION(mode_request >= POWERMODING_MODE_REQ_MAX, ret = E_PARAM);
+    BREAK_IF_ACTION(mode_request >= POWERMODING_REQ_MAX, ret = E_PARAM);
 
     pm_ctx = ctx->powermoding;
 
-    pm_ctx->modes_requested[user] = mode_request;
+    pm_ctx->requests_user[user] = mode_request;
 
   } while(0);
 
@@ -81,7 +81,7 @@ error_t core_powermoding_user_mode_reset(ecu_core_ctx_t *ctx, ecu_core_powermodi
 
     pm_ctx = ctx->powermoding;
 
-    pm_ctx->modes_requested[user] = POWERMODING_MODE_REQ_STANDBY;
+    pm_ctx->requests_user[user] = POWERMODING_REQ_SHUTDOWN;
 
   } while(0);
 

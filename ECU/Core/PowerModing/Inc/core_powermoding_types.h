@@ -10,17 +10,21 @@
 
 #include "common.h"
 #include "config_modules_types.h"
-#include "config_devices.h"
+#include "config_devices_types.h"
+#include "config_comm_types.h"
+#include "time.h"
 
 typedef enum {
   POWERMODING_USER_RSVD = 0,
 
-  POWERMODING_USER_CAN,
-  POWERMODING_USER_KLINE,
+  POWERMODING_USER_SIGNALS,
   POWERMODING_USER_IGNPOWER,
 
   POWERMODING_USER_FLASH,
   POWERMODING_USER_TURBOTIMER,
+
+  POWERMODING_USER_UDSx,
+  POWERMODING_USER_UDSx_LAST = POWERMODING_USER_UDSx + ECU_COMM_UDS_MAX - 1,
 
   POWERMODING_USER_ETCx,
   POWERMODING_USER_ETCx_LAST = POWERMODING_USER_ETCx + ECU_MODULE_ETC_MAX - 1,
@@ -35,43 +39,43 @@ typedef enum {
 }ecu_core_powermoding_user_t;
 
 typedef enum {
-  POWERMODING_MODE_STANDBY = 0,
-  POWERMODING_MODE_SLEEP,
-  POWERMODING_MODE_COLDBOOT,
-  POWERMODING_MODE_RUNDOWN,
-  POWERMODING_MODE_TURBOTIMER,
+  POWERMODING_MODE_UNKNOWN = 0,
+  POWERMODING_MODE_SHUTDOWN,
+  POWERMODING_MODE_AWAKE,
+  POWERMODING_MODE_IGN_INHIBITED,
+  POWERMODING_MODE_IGN_RUNDOWN,
+  POWERMODING_MODE_IGN_TURBOTIMER,
   POWERMODING_MODE_IGNITION,
-  POWERMODING_MODE_STARTING,
+  POWERMODING_MODE_CRANKING,
   POWERMODING_MODE_RUNNING,
   POWERMODING_MODE_MAX
 }ecu_core_powermoding_mode_t;
 
 typedef enum {
-  POWERMODING_MODE_REQ_STANDBY = 0,
-  POWERMODING_MODE_REQ_SLEEP,
-  POWERMODING_MODE_REQ_COLDBOOT,
-  POWERMODING_MODE_REQ_RUNDOWN,
-  POWERMODING_MODE_REQ_RUNNING,
-  POWERMODING_MODE_REQ_MAX
-}ecu_core_powermoding_mode_request_t;
+  POWERMODING_REQ_SHUTDOWN = 0,
+  POWERMODING_REQ_AWAKE,
+  POWERMODING_REQ_IGN_INHIBITED,
+  POWERMODING_REQ_IGN_TURBOTIMER,
+  POWERMODING_REQ_IGNITION,
+  POWERMODING_REQ_RUNNING,
+  POWERMODING_REQ_MAX
+}ecu_core_powermoding_request_t;
 
 typedef enum {
-  POWERMODING_STATE_FLAG_NONE = 0,
-  POWERMODING_STATE_FLAG_IGNITION = 1,
-  POWERMODING_STATE_FLAG_STARTING = 2,
-  POWERMODING_STATE_FLAG_RUNNING = 4,
+  POWERMODING_STATE_FLAG_NONE     = (1 << 0),
+  POWERMODING_STATE_FLAG_CRANKING = (1 << 4),
+  POWERMODING_STATE_FLAG_RUNNING  = (1 << 8),
 
   POWERMODING_STATE_FLAG_ALL =
-      POWERMODING_STATE_FLAG_IGNITION |
-      POWERMODING_STATE_FLAG_STARTING |
+      POWERMODING_STATE_FLAG_CRANKING |
       POWERMODING_STATE_FLAG_RUNNING,
 }ecu_core_powermoding_state_flag_t;
 
 typedef struct {
     time_us_t mode_switch_timestamp;
     ecu_core_powermoding_mode_t mode_current;
-    ecu_core_powermoding_mode_request_t mode_requested;
-    ecu_core_powermoding_mode_request_t modes_requested[POWERMODING_USER_MAX];
+    ecu_core_powermoding_request_t requested;
+    ecu_core_powermoding_request_t requests_user[POWERMODING_USER_MAX];
 
     time_delta_us_t turbotimer_requested_time;
     time_delta_us_t turbotimer_passed_time;
