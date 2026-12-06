@@ -116,6 +116,7 @@ typedef struct {
     timing_base_signal_update_cb_t signal_update_cb;
     void *signal_update_usrdata;
     const ecu_config_engine_calibration_t *calibration_config;
+    ecu_powermoding_cb_funcs_t powermoding_funcs;
 }timing_base_init_ctx_t;
 
 typedef struct {

@@ -6,11 +6,12 @@
  */
 
 #include "common.h"
+#include "compiler.h"
 #include "config_timing_base.h"
 #include "config_extern.h"
 #include "config_ckp.h"
 #include "config_cmp.h"
-#include "compiler.h"
+#include "powermoding_defines.h"
 
 static void ecu_timings_base_ckp_signal_update_cb(void *usrdata, const ckp_data_t *data, const ckp_diag_t *diag);
 static void ecu_timings_base_cmp_signal_update_cb(void *usrdata, const cmp_data_t *data, const cmp_diag_t *diag);
@@ -42,6 +43,8 @@ typedef struct ecu_timings_base_ctx_tag {
     ecu_timings_base_cb_t signal_update_callbacks[ECU_TIMINGS_BASE_CALLBACKS_MAX];
 }ecu_timings_base_ctx_t;
 
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_TIMINGS, ECU_TIMING_BASE_1);
+
 static const timing_base_config_t ecu_timings_base_config_default = {
     .crankshaft = {
         .offset = 0.0f,
@@ -68,6 +71,7 @@ static RAM_SECTION ecu_timings_base_ctx_t ecu_timings_base_ctx[ECU_TIMING_BASE_M
           .ckp_instance = ECU_SENSOR_CKP_1,
           .signal_update_cb = ecu_timings_base_signal_update_cb,
           .signal_update_usrdata = &ecu_timings_base_ctx[0],
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_TIMINGS, ECU_TIMING_BASE_1),
       },
       .config_default = ecu_timings_base_config_default,
     },
