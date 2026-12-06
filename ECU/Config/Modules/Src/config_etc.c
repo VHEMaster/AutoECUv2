@@ -10,6 +10,7 @@
 #include "config_extern.h"
 #include "compiler.h"
 
+#include "powermoding_defines.h"
 
 typedef struct {
     etc_config_t config_default;
@@ -62,16 +63,19 @@ static const etc_config_t ecu_modules_etc_config_default = {
     .approach_brake_distance = 40.0f,
 };
 
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_ETCx, ECU_MODULE_ETC_1);
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_ETCx, ECU_MODULE_ETC_2);
+
 static RAM_SECTION ecu_modules_etc_ctx_t ecu_modules_etc_ctx[ECU_MODULE_ETC_MAX] = {
     [ECU_MODULE_ETC_1] = {
       .init = {
-
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_ETCx, ECU_MODULE_ETC_1),
       },
       .config_default = ecu_modules_etc_config_default,
     },
     [ECU_MODULE_ETC_2] = {
       .init = {
-
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_ETCx, ECU_MODULE_ETC_2),
       },
       .config_default = ecu_modules_etc_config_default,
     },

@@ -12,7 +12,10 @@
 #include "versioned_etc.h"
 #include "config_tps.h"
 #include "config_motor.h"
+
+#include "powermoding_types.h"
 #include "time.h"
+
 
 #define ETC_TPS_TIMEOUT_US                          (200 * TIME_US_IN_MS)
 #define ETC_TPS_PARKING_POSITION_SAMPLES             (8)
@@ -65,6 +68,7 @@ typedef struct {
 }etc_data_t;
 
 typedef struct {
+    ecu_powermoding_cb_funcs_t powermoding_funcs;
     uint32_t dummy;
 }etc_init_ctx_t;
 
