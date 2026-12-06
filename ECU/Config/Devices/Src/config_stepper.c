@@ -12,6 +12,8 @@
 #include "inputs.h"
 #include "compiler.h"
 
+#include "powermoding_defines.h"
+
 #define ECU_STEPPER_VOLTAGE_UPDATE_PERIOD    (50 * TIME_US_IN_MS)
 
 typedef struct {
@@ -24,6 +26,7 @@ typedef struct {
 
 }ecu_devices_stepper_ctx_t;
 
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_STEPPERx, ECU_DEVICE_STEPPER_1);
 
 static RAM_SECTION ecu_devices_stepper_ctx_t ecu_devices_stepper_ctx[ECU_DEVICE_STEPPER_MAX] = {
     [ECU_DEVICE_STEPPER_1] = {
@@ -37,6 +40,7 @@ static RAM_SECTION ecu_devices_stepper_ctx_t ecu_devices_stepper_ctx[ECU_DEVICE_
           .ph2 = { .port = STEP_PH2_GPIO_Port, .pin = STEP_PH2_Pin },
           .error1 = { .port = STEP_ERR_GPIO_Port, .pin = STEP_ERR_Pin },
           .error2 = { .port = STEP_ERR_GPIO_Port, .pin = STEP_ERR_Pin },
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_STEPPERx, ECU_DEVICE_STEPPER_1),
       },
       .config_default = {
           .acceleration_steps = 8,

@@ -13,6 +13,7 @@
 #include "gpio.h"
 
 #include "versioned_stepper.h"
+#include "powermoding_types.h"
 
 #define TLE4729_ACC_TO_NORM_TRANS_DELAY_US    (200 * TIME_US_IN_MS)
 #define TLE4729_NORM_TO_HOLD_TRANS_DELAY_US   (600 * TIME_US_IN_MS)
@@ -34,6 +35,7 @@ typedef struct {
     gpio_t ph2;
     gpio_t error1;
     gpio_t error2;
+    ecu_powermoding_cb_funcs_t powermoding_funcs;
 
 }tle4729_init_ctx_t;
 
