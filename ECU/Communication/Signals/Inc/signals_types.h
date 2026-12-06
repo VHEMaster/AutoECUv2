@@ -11,6 +11,7 @@
 #include "common.h"
 #include "time.h"
 #include "versioned_signals.h"
+#include "powermoding_types.h"
 
 #define SIGNALS_UPSTREAM_FIFO_LIMIT_PER_CALL              16u
 #define SIGNALS_UPSTREAM_TIMEOUT_HANDLER_LIMIT_PER_CALL   16u
@@ -89,6 +90,7 @@ typedef struct {
     signals_runtime_messages_fifo_item_t *messages_downstream_buffer;
     uint32_t messages_upstream_buffer_len;
     uint32_t messages_downstream_buffer_len;
+    ecu_powermoding_cb_funcs_t powermoding_funcs;
 
 }signals_init_ctx_t;
 

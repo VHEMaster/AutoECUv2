@@ -12,6 +12,7 @@
 #ifdef CORE_CM4
 #include "config_ipc_rpc_executor.h"
 #include "ipc_rpc_pack.h"
+#include "powermoding_defines.h"
 #endif /* CORE_CM4 */
 #include "config_extern.h"
 #ifdef CORE_CM7
@@ -27,6 +28,8 @@ static error_t ecu_comm_signals_rpc_executor_configure_unpack(uint32_t arg_index
 static error_t ecu_comm_signals_rpc_executor_configure_execute(uint32_t *p_resp_count, error_t *p_result, void *usrdata);
 static error_t ecu_comm_signals_rpc_executor_reset_unpack(uint32_t arg_index, const void *buffer, uint32_t capacity, uint32_t *p_pos, void *usrdata);
 static error_t ecu_comm_signals_rpc_executor_reset_execute(uint32_t *p_resp_count, error_t *p_result, void *usrdata);
+
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_SIGNALS, ECU_COMM_SIGNALS_1);
 #endif /* CORE_CM4 */
 
 typedef struct ecu_comm_signals_ctx_tag {
@@ -164,6 +167,7 @@ static RAM_SECTION ecu_comm_signals_ctx_t ecu_comm_signals_ctx[ECU_COMM_SIGNALS_
           .messages_upstream_buffer_len = ITEMSOF(ecu_comm_signals_messages_upstream_buffer[ECU_COMM_SIGNALS_1]),
           .messages_downstream_buffer = ecu_comm_signals_messages_downstream_buffer[ECU_COMM_SIGNALS_1],
           .messages_downstream_buffer_len = ITEMSOF(ecu_comm_signals_messages_downstream_buffer[ECU_COMM_SIGNALS_1]),
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_SIGNALS, ECU_COMM_SIGNALS_1),
       },
 #endif /* CORE_CM4 */
 #ifdef CORE_CM7
