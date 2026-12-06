@@ -13,9 +13,7 @@
 #include "config_devices_types.h"
 #include "config_comm_types.h"
 #include "time.h"
-#ifdef CORE_CM7
 #include "versioned_powermoding.h"
-#endif /* CORE_CM7 */
 #ifdef CORE_CM4
 #include "ipc_rpc_fsm_types.h"
 #endif /* CORE_CM4 */
@@ -45,29 +43,6 @@ typedef enum {
 
   POWERMODING_USER_MAX
 }ecu_powermoding_user_t;
-
-typedef enum {
-  POWERMODING_MODE_UNKNOWN = 0,
-  POWERMODING_MODE_SHUTDOWN,
-  POWERMODING_MODE_AWAKE,
-  POWERMODING_MODE_IGN_INHIBITED,
-  POWERMODING_MODE_IGN_RUNDOWN,
-  POWERMODING_MODE_IGN_TURBOTIMER,
-  POWERMODING_MODE_IGNITION,
-  POWERMODING_MODE_CRANKING,
-  POWERMODING_MODE_RUNNING,
-  POWERMODING_MODE_MAX
-}ecu_powermoding_mode_t;
-
-typedef enum {
-  POWERMODING_REQ_SHUTDOWN = 0,
-  POWERMODING_REQ_AWAKE,
-  POWERMODING_REQ_IGN_INHIBITED,
-  POWERMODING_REQ_IGN_TURBOTIMER,
-  POWERMODING_REQ_IGNITION,
-  POWERMODING_REQ_RUNNING,
-  POWERMODING_REQ_MAX
-}ecu_powermoding_request_t;
 
 typedef enum {
   POWERMODING_STATE_FLAG_NONE     = (1 << 0),
