@@ -90,7 +90,7 @@ error_t etc_reset(etc_ctx_t *ctx)
 
 void etc_loop_slow(etc_ctx_t *ctx)
 {
-  if(ctx->ready && ctx->configured) {
+  if(ctx->ready) {
     (void)etc_internal_process(ctx);
   }
 }
@@ -110,6 +110,7 @@ error_t etc_get_data(etc_ctx_t *ctx, etc_data_t *data)
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(data == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
+    BREAK_IF_ACTION(ctx->configured == false, err = E_NOTRDY);
 
     *data = ctx->data;
 
@@ -126,6 +127,7 @@ error_t etc_get_diag(etc_ctx_t *ctx, etc_diag_t *diag)
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(diag == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
+    BREAK_IF_ACTION(ctx->configured == false, err = E_NOTRDY);
 
     *diag = ctx->diag;
 

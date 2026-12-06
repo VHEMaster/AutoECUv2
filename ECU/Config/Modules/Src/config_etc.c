@@ -114,8 +114,6 @@ error_t ecu_modules_etc_init(ecu_module_etc_t instance, etc_ctx_t *ctx)
     err = etc_init(etc_ctx->ctx, &etc_ctx->init);
     BREAK_IF(err != E_OK);
 
-    memcpy(&etc_ctx->ctx->config, &etc_ctx->config_default, sizeof(etc_config_t));
-
     err = ecu_modules_set_module_enabled(ECU_MODULE_TYPE_ETC, instance, false);
     BREAK_IF(err != E_OK);
 
