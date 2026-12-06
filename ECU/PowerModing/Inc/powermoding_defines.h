@@ -21,17 +21,17 @@
 #define POWERMODING_FUNCS_DEFINITION(user, index, func) ecu_powermoding_##user##_##index##_##func##_cb
 
 #define POWERMODING_FUNCS_DEFINE(attribute, user, index)  \
-  attribute void POWERMODING_FUNCS_DEFINITION(user, index, request)(ecu_powermoding_request_t request) \
+  attribute error_t POWERMODING_FUNCS_DEFINITION(user, index, request)(ecu_powermoding_request_t request) \
   { \
-    (void)powermoding_user_request(user + index, request); \
+    return powermoding_user_request(user + index, request); \
   } \
-  attribute void POWERMODING_FUNCS_DEFINITION(user, index, reset)(void) \
+  attribute error_t POWERMODING_FUNCS_DEFINITION(user, index, reset)(void) \
   { \
-    (void)powermoding_user_reset(user + index); \
+    return powermoding_user_reset(user + index); \
   } \
-  attribute void POWERMODING_FUNCS_DEFINITION(user, index, mode_get)(ecu_powermoding_mode_t *p_mode) \
+  attribute error_t POWERMODING_FUNCS_DEFINITION(user, index, mode_get)(ecu_powermoding_mode_t *p_mode) \
   { \
-    (void)powermoding_mode_get(p_mode + index); \
+    return powermoding_mode_get(p_mode); \
   }
 
 #endif /* POWERMODING_INC_POWERMODING_DEFINES_H_ */

@@ -77,9 +77,9 @@ typedef enum {
       POWERMODING_STATE_FLAG_RUNNING,
 }ecu_powermoding_state_flag_t;
 
-typedef void (*ecu_powermoding_request_func_t)(ecu_powermoding_request_t request);
-typedef void (*ecu_powermoding_reset_func_t)(void);
-typedef void (*ecu_powermoding_mode_get_func_t)(ecu_powermoding_mode_t *p_mode);
+typedef error_t (*ecu_powermoding_request_func_t)(ecu_powermoding_request_t request);
+typedef error_t (*ecu_powermoding_reset_func_t)(void);
+typedef error_t (*ecu_powermoding_mode_get_func_t)(ecu_powermoding_mode_t *p_mode);
 
 typedef struct {
     ecu_powermoding_request_func_t request;
