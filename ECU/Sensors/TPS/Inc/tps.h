@@ -52,12 +52,7 @@ typedef struct {
 }tps_geometric_area_coffs_t;
 
 typedef struct {
-    float relative;
-    float geometric;
-}tps_geometric_area_item_t;
-
-typedef struct {
-    tps_geometric_area_item_t values[TPS_POSITION_TABLE_SIZE];
+    float geometric[TPS_POSITION_TABLE_SIZE];
 }tps_geometric_area_table_t;
 
 typedef struct {

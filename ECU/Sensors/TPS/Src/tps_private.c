@@ -18,13 +18,12 @@ STATIC_INLINE void tps_area_segment(float x, float *y, float *j)
 }
 
 static error_t tps_area_calc(const tps_geometric_area_coffs_t *coeffs,
-    float position, tps_geometric_area_item_t *result)
+    float position, float *result)
 {
   float delta, sh, ch, v;
   float g, k, h, a;
   float x0, x1, y0, y1, j0, j1;
   float area;
-  tps_geometric_area_item_t value;
 
   RETURN_IF(coeffs == NULL || result == NULL ||
       !isfinite(position) ||
@@ -77,11 +76,8 @@ static error_t tps_area_calc(const tps_geometric_area_coffs_t *coeffs,
   }
 
   area = CLAMPF(area, 0.0f, coeffs->area_max);
-  value.geometric = area;
-  value.relative = area >= coeffs->area_max ? 1.0f :
-      area * coeffs->inv_area_max;
 
-  *result = value;
+  *result = area;
 
   return E_OK;
 }
@@ -89,10 +85,10 @@ static error_t tps_area_calc(const tps_geometric_area_coffs_t *coeffs,
 error_t tps_area_init(tps_ctx_t *ctx, const tps_config_geometric_area_t *config)
 {
   error_t err = E_OK;
-  tps_geometric_area_item_t area;
   tps_geometric_area_coffs_t *c;
   float x, y, j;
   float position;
+  float area;
 
   do {
 
@@ -114,6 +110,9 @@ error_t tps_area_init(tps_ctx_t *ctx, const tps_config_geometric_area_t *config)
 
     BREAK_IF_ACTION(config->position_table[0u] != 0.0f, err = E_PARAM);
     BREAK_IF_ACTION(config->position_table[TPS_POSITION_TABLE_SIZE - 1u] != 100.0f, err = E_PARAM);
+
+    BREAK_IF_ACTION(!isfinite(config->closed_area) ||
+        config->closed_area < 0.0f, err = E_PARAM);
 
     c = &ctx->geometric_area.coffs;
     c->area_scale = config->body_diameter * config->body_diameter;
@@ -142,7 +141,7 @@ error_t tps_area_init(tps_ctx_t *ctx, const tps_config_geometric_area_t *config)
       err = tps_area_calc(&ctx->geometric_area.coffs, position, &area);
       BREAK_IF(err != E_OK);
 
-      ctx->geometric_area.area_table.values[i] = area;
+      ctx->geometric_area.area_table.geometric[i] = area;
     }
     BREAK_IF(err != E_OK);
 
@@ -169,18 +168,15 @@ error_t tps_area_calculate(tps_ctx_t *ctx, float position, float *p_area_rel, fl
         ctx->config.geometric_area.position_table,
         TPS_POSITION_TABLE_SIZE);
 
+    area_abs = math_interpolate_1d(&input,
+        &ctx->geometric_area.area_table.geometric[0]);
+
     if(p_area_rel != NULL) {
-      area_rel = math_interpolate_1d_offset(&input,
-          &ctx->geometric_area.area_table.values[0].relative,
-          sizeof(tps_geometric_area_item_t));
+      area_rel = area_abs * ctx->geometric_area.coffs.inv_area_max;
       *p_area_rel = area_rel;
     }
 
     if(p_area_abs != NULL) {
-      area_abs = math_interpolate_1d_offset(&input,
-          &ctx->geometric_area.area_table.values[0].geometric,
-          sizeof(tps_geometric_area_item_t));
-      area_abs += ctx->config.geometric_area.closed_area;
       *p_area_abs = area_abs;
     }
 
@@ -200,12 +196,11 @@ error_t tps_position_from_area(tps_ctx_t *ctx, float geometric_area, float *p_po
     BREAK_IF_ACTION(p_position == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->geometric_area.valid != true, err = E_INVALACT);
 
-    geometric_area -= ctx->config.geometric_area.closed_area;
-    geometric_area = CLAMPF(geometric_area, 0.0f, ctx->geometric_area.coffs.area_max);
+    geometric_area = CLAMPF(geometric_area, 0.0f, ctx->geometric_area.coffs.inv_area_max);
 
-    input = math_interpolate_input_offset(geometric_area,
-        &ctx->geometric_area.area_table.values[0].geometric,
-        TPS_POSITION_TABLE_SIZE, sizeof(ctx->geometric_area.area_table.values[0]));
+    input = math_interpolate_input(geometric_area,
+        &ctx->geometric_area.area_table.geometric[0],
+        TPS_POSITION_TABLE_SIZE);
 
     position = math_interpolate_1d(&input, ctx->config.geometric_area.position_table);
 
