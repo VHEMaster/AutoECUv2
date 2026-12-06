@@ -112,7 +112,10 @@ error_t qspi_lock(qspi_ctx_t *ctx)
     BREAK_IF_ACTION(ctx->ready == false || ctx->initialized == false, err = E_NOTRDY);
 
     if(ATOMIC_TRY_LOCK(ctx->lock) == true) {
-      err = E_OK;
+      if(ctx->init.powermoding_funcs.request != NULL) {
+        err = ctx->init.powermoding_funcs.request(POWERMODING_REQ_AWAKE);
+        BREAK_IF_ACTION(err != E_OK, ATOMIC_RELEASE(ctx->lock));
+      }
     } else {
       err = E_AGAIN;
     }
@@ -133,8 +136,10 @@ error_t qspi_unlock(qspi_ctx_t *ctx)
     if(ATOMIC_ISLOCKED(ctx->lock) == false || ctx->cmd_ready == true) {
       err = E_INVALACT;
     } else {
+      if(ctx->init.powermoding_funcs.reset != NULL) {
+        err = ctx->init.powermoding_funcs.reset();
+      }
       ATOMIC_RELEASE(ctx->lock);
-      err = E_OK;
     }
 
   } while(0);
