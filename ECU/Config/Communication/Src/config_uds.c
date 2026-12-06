@@ -13,6 +13,7 @@
 #ifdef CORE_CM4
 #include "config_ipc_rpc_executor.h"
 #include "ipc_rpc_pack.h"
+#include "powermoding_defines.h"
 #endif /* CORE_CM4 */
 #include "compiler.h"
 
@@ -25,6 +26,10 @@ static error_t ecu_comm_uds_rpc_executor_configure_unpack(uint32_t arg_index, co
 static error_t ecu_comm_uds_rpc_executor_configure_execute(uint32_t *p_resp_count, error_t *p_result, void *usrdata);
 static error_t ecu_comm_uds_rpc_executor_reset_unpack(uint32_t arg_index, const void *buffer, uint32_t capacity, uint32_t *p_pos, void *usrdata);
 static error_t ecu_comm_uds_rpc_executor_reset_execute(uint32_t *p_resp_count, error_t *p_result, void *usrdata);
+
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_UDSx, ECU_COMM_UDS_1);
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_UDSx, ECU_COMM_UDS_2);
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_UDSx, ECU_COMM_UDS_3);
 #endif /* CORE_CM4 */
 
 typedef struct ecu_comm_uds_ctx_tag {
@@ -60,6 +65,7 @@ static RAM_SECTION ecu_comm_uds_ctx_t ecu_comm_uds_ctx[ECU_COMM_UDS_MAX] = {
       .init = {
           .error_callback = ecu_comm_uds_error_callback,
           .callback_userdata = NULL,
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_UDSx, ECU_COMM_UDS_1),
       },
 #endif /* CORE_CM4 */
 #ifdef CORE_CM7
@@ -71,6 +77,7 @@ static RAM_SECTION ecu_comm_uds_ctx_t ecu_comm_uds_ctx[ECU_COMM_UDS_MAX] = {
       .init = {
           .error_callback = ecu_comm_uds_error_callback,
           .callback_userdata = NULL,
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_UDSx, ECU_COMM_UDS_2),
       },
 #endif /* CORE_CM4 */
 #ifdef CORE_CM7
@@ -82,6 +89,7 @@ static RAM_SECTION ecu_comm_uds_ctx_t ecu_comm_uds_ctx[ECU_COMM_UDS_MAX] = {
       .init = {
           .error_callback = ecu_comm_uds_error_callback,
           .callback_userdata = NULL,
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_UDSx, ECU_COMM_UDS_3),
       },
 #endif /* CORE_CM4 */
 #ifdef CORE_CM7

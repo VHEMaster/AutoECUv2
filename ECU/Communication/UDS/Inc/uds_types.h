@@ -12,6 +12,7 @@
 #include "time.h"
 #include "versioned_uds.h"
 #include "versioned_id.h"
+#include "powermoding_types.h"
 
 #define UDS_DATA_LENGTH_MAX           1024u
 #define UDS_ASCII_LENGTH_MAX          64u
@@ -231,6 +232,7 @@ typedef struct {
 typedef struct {
     uds_error_callback_t error_callback;
     void *callback_userdata;
+    ecu_powermoding_cb_funcs_t powermoding_funcs;
 }uds_init_ctx_t;
 
 typedef struct uds_ctx_tag {
