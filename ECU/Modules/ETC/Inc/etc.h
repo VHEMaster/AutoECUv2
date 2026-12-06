@@ -69,7 +69,6 @@ typedef struct {
 
 typedef struct {
     ecu_powermoding_cb_funcs_t powermoding_funcs;
-    uint32_t dummy;
 }etc_init_ctx_t;
 
 typedef struct {
