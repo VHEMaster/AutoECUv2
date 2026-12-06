@@ -68,7 +68,10 @@ error_t flash_lock(void)
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
 
     if(ATOMIC_TRY_LOCK(ctx->locked) == true) {
-      err = E_OK;
+      if(ctx->powermoding_funcs.request != NULL) {
+        err = ctx->powermoding_funcs.request(POWERMODING_REQ_AWAKE);
+        BREAK_IF_ACTION(err != E_OK, ATOMIC_RELEASE(ctx->locked));
+      }
     } else {
       err = E_AGAIN;
     }
@@ -88,8 +91,10 @@ error_t flash_unlock(void)
     if(ATOMIC_ISLOCKED(ctx->locked) == false || ctx->cmd_request != FLASH_CMD_NONE) {
       err = E_INVALACT;
     } else {
+      if(ctx->powermoding_funcs.reset != NULL) {
+        err = ctx->powermoding_funcs.reset();
+      }
       ATOMIC_RELEASE(ctx->locked);
-      err = E_OK;
     }
 
   } while(0);

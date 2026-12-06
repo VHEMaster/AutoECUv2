@@ -5,11 +5,11 @@
  *      Author: VHEMaster
  */
 
+#include "common.h"
+#include "compiler.h"
+#include "crc.h"
 #include "flash_fsm.h"
 #include "flash_memory_layout.h"
-#include "crc.h"
-#include "compiler.h"
-#include <string.h>
 
 error_t flash_fsm(flash_runtime_ctx_t *ctx)
 {
