@@ -37,6 +37,10 @@ typedef struct {
     int32_t pos_max;
     int32_t pos_home;
 
+    bool homing_clips;
+    int32_t homing_steps;
+    bool homing_additive;
+
     uint32_t align ALIGNED_CACHE;
 }tle4729_config_v1_t ALIGNED_CACHE;
 
