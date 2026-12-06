@@ -180,6 +180,7 @@ error_t tps_area_calculate(tps_ctx_t *ctx, float position, float *p_area_rel, fl
       area_abs = math_interpolate_1d_offset(&input,
           &ctx->geometric_area.area_table.values[0].geometric,
           sizeof(tps_geometric_area_item_t));
+      area_abs += ctx->config.geometric_area.closed_area;
       *p_area_abs = area_abs;
     }
 
@@ -199,6 +200,7 @@ error_t tps_position_from_area(tps_ctx_t *ctx, float geometric_area, float *p_po
     BREAK_IF_ACTION(p_position == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->geometric_area.valid != true, err = E_INVALACT);
 
+    geometric_area -= ctx->config.geometric_area.closed_area;
     geometric_area = CLAMPF(geometric_area, 0.0f, ctx->geometric_area.coffs.area_max);
 
     input = math_interpolate_input_offset(geometric_area,

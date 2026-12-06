@@ -35,6 +35,7 @@ typedef struct {
     float shaft_diameter;
     float plate_thickness;
     float angle_closed_deg;
+    float closed_area;
 }tps_config_geometric_area_t;
 
 typedef struct {

@@ -60,6 +60,7 @@ static const tps_config_t ecu_sensors_tps_config_default = {
         .shaft_diameter = 10.0f,
         .plate_thickness = 2.0f,
         .angle_closed_deg = 6.75f,
+        .closed_area = 0.0f
     },
 };
 
