@@ -89,6 +89,7 @@
 									<listOptionValue builtIn="false" value="../../ECU/Config/Ipc/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Common/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/MiddleLayer/Inc"/>
+									<listOptionValue builtIn="false" value="../../ECU/PowerModing/Inc"/>
 									<listOptionValue builtIn="false" value="../../Middlewares/Third_Party/LwIP/system"/>
 									<listOptionValue builtIn="false" value="../../Middlewares/Third_Party/LwIP/src/include"/>
 									<listOptionValue builtIn="false" value="../../lwip-static/Inc"/>
@@ -202,7 +203,6 @@
 									<listOptionValue builtIn="false" value="../USB_DEVICE/Target"/>
 									<listOptionValue builtIn="false" value="../../usbd-static/Inc"/>
 									<listOptionValue builtIn="false" value="../../Middlewares/ST/STM32_USB_Device_Library/Core/Inc"/>
-									<listOptionValue builtIn="false" value="../../Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Communication/ISOTP/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Communication/DoIP/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Communication/TunerStudio/Inc"/>
@@ -226,6 +226,7 @@
 									<listOptionValue builtIn="false" value="../../ECU/Config/Ipc/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Common/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/MiddleLayer/Inc"/>
+									<listOptionValue builtIn="false" value="../../ECU/PowerModing/Inc"/>
 									<listOptionValue builtIn="false" value="../../Middlewares/Third_Party/LwIP/system"/>
 									<listOptionValue builtIn="false" value="../../Middlewares/Third_Party/LwIP/src/include"/>
 									<listOptionValue builtIn="false" value="../../lwip-static/Inc"/>

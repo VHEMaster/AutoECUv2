@@ -111,6 +111,7 @@
 									<listOptionValue builtIn="false" value="../../ECU/Drivers/Flash/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Core/Core/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Core/PowerModing/Inc"/>
+									<listOptionValue builtIn="false" value="../../ECU/PowerModing/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Timings/Common/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Timings/Ignition/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Timings/Injection/Inc"/>
@@ -285,6 +286,7 @@
 									<listOptionValue builtIn="false" value="../../ECU/Drivers/Flash/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Core/Core/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Core/PowerModing/Inc"/>
+									<listOptionValue builtIn="false" value="../../ECU/PowerModing/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Timings/Common/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Timings/Ignition/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Timings/Injection/Inc"/>

@@ -1,18 +1,21 @@
 /*
- * core_powermoding_types.h
+ * powermoding_types.h
  *
  *  Created on: Aug 17, 2025
  *      Author: VHEMaster
  */
 
-#ifndef CORE_POWERMODING_INC_POWERMODING_TYPES_H_
-#define CORE_POWERMODING_INC_POWERMODING_TYPES_H_
+#ifndef POWERMODING_INC_POWERMODING_TYPES_H_
+#define POWERMODING_INC_POWERMODING_TYPES_H_
 
 #include "common.h"
+#ifdef CORE_CM7
 #include "config_modules_types.h"
 #include "config_devices_types.h"
+#endif /* CORE_CM7 */
 #include "config_comm_types.h"
 #include "time.h"
+#include "versioned_powermoding.h"
 
 typedef enum {
   POWERMODING_USER_RSVD = 0,
@@ -26,6 +29,7 @@ typedef enum {
   POWERMODING_USER_UDSx,
   POWERMODING_USER_UDSx_LAST = POWERMODING_USER_UDSx + ECU_COMM_UDS_MAX - 1,
 
+#ifdef CORE_CM7
   POWERMODING_USER_ETCx,
   POWERMODING_USER_ETCx_LAST = POWERMODING_USER_ETCx + ECU_MODULE_ETC_MAX - 1,
 
@@ -34,9 +38,10 @@ typedef enum {
 
   POWERMODING_USER_COOLINGFANx,
   POWERMODING_USER_COOLINGFANx_LAST = POWERMODING_USER_COOLINGFANx + ECU_MODULE_COOLINGFAN_MAX - 1,
+#endif /* CORE_CM7 */
 
   POWERMODING_USER_MAX
-}ecu_core_powermoding_user_t;
+}ecu_powermoding_user_t;
 
 typedef enum {
   POWERMODING_MODE_UNKNOWN = 0,
@@ -49,7 +54,7 @@ typedef enum {
   POWERMODING_MODE_CRANKING,
   POWERMODING_MODE_RUNNING,
   POWERMODING_MODE_MAX
-}ecu_core_powermoding_mode_t;
+}ecu_powermoding_mode_t;
 
 typedef enum {
   POWERMODING_REQ_SHUTDOWN = 0,
@@ -59,7 +64,7 @@ typedef enum {
   POWERMODING_REQ_IGNITION,
   POWERMODING_REQ_RUNNING,
   POWERMODING_REQ_MAX
-}ecu_core_powermoding_request_t;
+}ecu_powermoding_request_t;
 
 typedef enum {
   POWERMODING_STATE_FLAG_NONE     = (1 << 0),
@@ -69,17 +74,20 @@ typedef enum {
   POWERMODING_STATE_FLAG_ALL =
       POWERMODING_STATE_FLAG_CRANKING |
       POWERMODING_STATE_FLAG_RUNNING,
-}ecu_core_powermoding_state_flag_t;
+}ecu_powermoding_state_flag_t;
 
 typedef struct {
+    const ecu_config_powermoding_t *config;
     time_us_t mode_switch_timestamp;
-    ecu_core_powermoding_mode_t mode_current;
-    ecu_core_powermoding_request_t requested;
-    ecu_core_powermoding_request_t requests_user[POWERMODING_USER_MAX];
+    ecu_powermoding_mode_t mode_current;
+    ecu_powermoding_request_t requested;
+    ecu_powermoding_request_t requests_user[POWERMODING_USER_MAX];
 
     time_delta_us_t turbotimer_requested_time;
     time_delta_us_t turbotimer_passed_time;
-    ecu_core_powermoding_state_flag_t state_flags;
-}ecu_core_powermoding_ctx_t;
+    ecu_powermoding_state_flag_t state_flags;
 
-#endif /* CORE_POWERMODING_INC_POWERMODING_TYPES_H_ */
+    bool configured;
+}ecu_powermoding_ctx_t;
+
+#endif /* POWERMODING_INC_POWERMODING_TYPES_H_ */

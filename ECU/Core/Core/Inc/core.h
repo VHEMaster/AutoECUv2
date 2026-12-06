@@ -13,7 +13,7 @@
 
 #include "core_runtime.h"
 #include "core_comm_types.h"
-#include "core_powermoding_types.h"
+#include "powermoding_types.h"
 
 typedef enum {
   ECU_CORE_INIT_FSM_INITIAL = 0,
@@ -41,7 +41,7 @@ typedef struct {
     ecu_core_init_fsm_t fsm_core_init;
 
     ecu_core_runtime_ctx_t runtime;
-    ecu_core_powermoding_ctx_t *powermoding;
+    ecu_powermoding_ctx_t *powermoding;
 }ecu_core_ctx_t;
 
 void core_init(void);
