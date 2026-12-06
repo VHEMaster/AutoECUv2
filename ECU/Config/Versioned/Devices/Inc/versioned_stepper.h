@@ -35,6 +35,7 @@ typedef struct {
 
     int32_t pos_min;
     int32_t pos_max;
+    int32_t pos_home;
 
     uint32_t align ALIGNED_CACHE;
 }tle4729_config_v1_t ALIGNED_CACHE;

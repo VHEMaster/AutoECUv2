@@ -181,6 +181,10 @@ error_t tle4729_configure(tle4729_ctx_t *ctx, const tle4729_config_t *config_ctx
       ctx->ph_bsrr[3] |= ctx->init.ph2.pin;
     }
 
+
+    ctx->pos_target = ctx->config.pos_home;
+    ctx->pos_current = ctx->config.pos_home;
+
     ctx->configured = ctx->config.enabled;
 
   } while(0);
