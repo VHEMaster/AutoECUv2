@@ -26,6 +26,7 @@
 
 #ifdef CORE_CM4
 #include "middlelayer_comm.h"
+#include "powermoding.h"
 #endif /* CORE_CM4 */
 
 #include "middlelayer_ipc.h"
@@ -176,6 +177,10 @@ void middlelayer_init(void)
 
 #ifdef CORE_CM4
   middlelayer_ipc_init();
+
+  if(powermoding_init() != E_OK) {
+    BREAKPOINT(0);
+  }
 
   ecu_config_common_ipc_init();
 

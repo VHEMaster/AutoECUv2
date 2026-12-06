@@ -18,11 +18,13 @@ void powermoding_switch_shutdown(ecu_powermoding_ctx_t *ctx)
 void powermoding_get_mode_requested(ecu_powermoding_ctx_t *ctx)
 {
   ecu_powermoding_request_t mode_requested;
+  ecu_powermoding_request_t request;
 
   mode_requested = POWERMODING_REQ_SHUTDOWN;
   for(ecu_powermoding_user_t u = 0; u < POWERMODING_USER_MAX; u++) {
-    if(ctx->requests_user[u] < POWERMODING_REQ_MAX && ctx->requests_user[u] > mode_requested) {
-      mode_requested = ctx->requests_user[u];
+    request = ATOMIC_LOAD(ctx->requests_user[u]);
+    if(request < POWERMODING_REQ_MAX && request > mode_requested) {
+      mode_requested = request;
     }
   }
   ctx->requested = mode_requested;
@@ -48,4 +50,3 @@ INLINE void powermoding_clear_state_flag(ecu_powermoding_ctx_t *ctx, ecu_powermo
 {
   ctx->state_flags &= ~mask;
 }
-

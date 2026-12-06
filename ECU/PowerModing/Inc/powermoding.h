@@ -12,15 +12,17 @@
 
 error_t powermoding_init(void);
 
+#ifdef CORE_CM7
 error_t powermoding_get_ctx(ecu_powermoding_ctx_t **powermoding_ctx);
 error_t powermoding_set_config(const ecu_config_powermoding_t *config);
 
 void powermoding_loop_slow(void);
+error_t powermoding_turbotimer_set_req_time(time_delta_us_t time);
+#endif /* CORE_CM7 */
 
 error_t powermoding_get_user_request(ecu_powermoding_user_t user, ecu_powermoding_request_t *p_mode_request);
 error_t powermoding_user_request(ecu_powermoding_user_t user, ecu_powermoding_request_t mode_request);
 error_t powermoding_user_reset(ecu_powermoding_user_t user);
 error_t powermoding_mode_get(ecu_powermoding_mode_t *mode);
-error_t powermoding_turbotimer_set_req_time(time_delta_us_t time);
 
 #endif /* POWERMODING_INC_POWERMODING_H_ */

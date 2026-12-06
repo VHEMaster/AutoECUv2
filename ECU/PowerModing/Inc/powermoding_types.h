@@ -9,13 +9,16 @@
 #define POWERMODING_INC_POWERMODING_TYPES_H_
 
 #include "common.h"
-#ifdef CORE_CM7
 #include "config_modules_types.h"
 #include "config_devices_types.h"
-#endif /* CORE_CM7 */
 #include "config_comm_types.h"
 #include "time.h"
+#ifdef CORE_CM7
 #include "versioned_powermoding.h"
+#endif /* CORE_CM7 */
+#ifdef CORE_CM4
+#include "ipc_rpc_fsm_types.h"
+#endif /* CORE_CM4 */
 
 typedef enum {
   POWERMODING_USER_RSVD = 0,
@@ -29,7 +32,6 @@ typedef enum {
   POWERMODING_USER_UDSx,
   POWERMODING_USER_UDSx_LAST = POWERMODING_USER_UDSx + ECU_COMM_UDS_MAX - 1,
 
-#ifdef CORE_CM7
   POWERMODING_USER_ETCx,
   POWERMODING_USER_ETCx_LAST = POWERMODING_USER_ETCx + ECU_MODULE_ETC_MAX - 1,
 
@@ -38,7 +40,6 @@ typedef enum {
 
   POWERMODING_USER_COOLINGFANx,
   POWERMODING_USER_COOLINGFANx_LAST = POWERMODING_USER_COOLINGFANx + ECU_MODULE_COOLINGFAN_MAX - 1,
-#endif /* CORE_CM7 */
 
   POWERMODING_USER_MAX
 }ecu_powermoding_user_t;
@@ -77,6 +78,25 @@ typedef enum {
 }ecu_powermoding_state_flag_t;
 
 typedef struct {
+#ifdef CORE_CM7
+    uint32_t user;
+    uint32_t request;
+#endif /* CORE_CM7 */
+#ifdef CORE_CM4
+    ATOMIC_LOCK_TYPE locked;
+    ipc_rpc_caller_fsm_ctx_t fsm;
+    ipc_rpc_caller_ctx_t *caller;
+    uint32_t func;
+    uint32_t args[2];
+    const void *output;
+#endif /* CORE_CM4 */
+    uint32_t response;
+}ecu_powermoding_ipc_ctx_t;
+
+typedef struct {
+    ecu_powermoding_ipc_ctx_t ipc;
+
+#ifdef CORE_CM7
     const ecu_config_powermoding_t *config;
     time_us_t mode_switch_timestamp;
     ecu_powermoding_mode_t mode_current;
@@ -88,6 +108,7 @@ typedef struct {
     ecu_powermoding_state_flag_t state_flags;
 
     bool configured;
+#endif /* CORE_CM7 */
 }ecu_powermoding_ctx_t;
 
 #endif /* POWERMODING_INC_POWERMODING_TYPES_H_ */
