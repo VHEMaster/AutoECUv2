@@ -17,8 +17,7 @@ typedef enum {
 }ecu_config_powermoding_versions_t;
 
 typedef struct {
-    time_delta_us_t standby_state_phy_accept_time;
-    time_delta_us_t sleep_state_phy_accept_time;
+    time_delta_us_t shutdown_state_phy_accept_time;
 
     uint32_t align ALIGNED_CACHE;
 }ecu_config_powermoding_v1_t ALIGNED_CACHE;

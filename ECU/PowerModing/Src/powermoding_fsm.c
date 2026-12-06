@@ -81,7 +81,7 @@ static void powermoding_fsm_mode_shutdown(ecu_powermoding_ctx_t *ctx)
   }
 
   if(ctx->mode_current == POWERMODING_MODE_SHUTDOWN) {
-    if(time_diff(now, mode_switch_timestamp) > config->standby_state_phy_accept_time) {
+    if(time_diff(now, mode_switch_timestamp) > config->shutdown_state_phy_accept_time) {
       powermoding_switch_shutdown(ctx);
     }
   }
