@@ -14,6 +14,7 @@
 #include "config_sensors.h"
 #include "time.h"
 #include "ckp.h"
+#include "powermoding_types.h"
 
 typedef union {
     uint32_t data;
@@ -43,6 +44,7 @@ typedef struct {
 typedef struct {
     ecu_sensor_ckp_t sensor_ckp;
     ckp_ctx_t *ckp_ctx;
+    ecu_powermoding_cb_funcs_t powermoding_funcs;
 }coolingfan_init_ctx_t;
 
 typedef struct {

@@ -5,12 +5,13 @@
  *      Author: VHEMaster
  */
 
-#include <string.h>
+#include "common.h"
+#include "compiler.h"
 #include "config_coolingfan.h"
 #include "config_ignpower.h"
 #include "config_ckp.h"
 #include "config_extern.h"
-#include "compiler.h"
+#include "powermoding_defines.h"
 
 typedef struct {
     coolingfan_config_t config_default;
@@ -34,16 +35,21 @@ static const coolingfan_config_t ecu_modules_coolingfan_config_default = {
     .crankshaft_timeout = 5000 * TIME_US_IN_MS,
 };
 
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_COOLINGFANx, ECU_MODULE_COOLINGFAN_1);
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_COOLINGFANx, ECU_MODULE_COOLINGFAN_2);
+
 static RAM_SECTION ecu_modules_coolingfan_ctx_t ecu_modules_coolingfan_ctx[ECU_MODULE_COOLINGFAN_MAX] = {
     [ECU_MODULE_COOLINGFAN_1] = {
       .init = {
           .sensor_ckp = ECU_SENSOR_CKP_1,
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_COOLINGFANx, ECU_MODULE_COOLINGFAN_1),
       },
       .config_default = ecu_modules_coolingfan_config_default,
     },
     [ECU_MODULE_COOLINGFAN_2] = {
       .init = {
           .sensor_ckp = ECU_SENSOR_CKP_1,
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_COOLINGFANx, ECU_MODULE_COOLINGFAN_2),
       },
       .config_default = ecu_modules_coolingfan_config_default,
     },
