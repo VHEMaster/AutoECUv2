@@ -32,7 +32,10 @@ error_t powermoding_init(void)
 #ifdef CORE_CM7
     now = time_now_us();
     ctx->mode_current = POWERMODING_MODE_UNKNOWN;
+    ctx->mode_request = POWERMODING_MODE_UNKNOWN;
+    ctx->mode_debounce_request = POWERMODING_MODE_UNKNOWN;
     ctx->mode_switch_timestamp = now;
+    ctx->mode_debounce_timestamp = now;
     ctx->turbotimer_passed_time = 0;
     ctx->turbotimer_requested_time = 0;
 

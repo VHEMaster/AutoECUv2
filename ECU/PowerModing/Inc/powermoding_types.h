@@ -86,7 +86,10 @@ typedef struct {
 #ifdef CORE_CM7
     const ecu_config_powermoding_t *config;
     time_us_t mode_switch_timestamp;
+    time_us_t mode_debounce_timestamp;
     ecu_powermoding_mode_t mode_current;
+    ecu_powermoding_mode_t mode_request;
+    ecu_powermoding_mode_t mode_debounce_request;
     ecu_powermoding_request_t requested;
     ecu_powermoding_request_t requests_user[POWERMODING_USER_MAX];
 

@@ -10,7 +10,6 @@
 
 #include "common.h"
 #include "time.h"
-#include "powermoding_types.h"
 
 typedef enum {
   ECU_CONFIG_POWERMODING_VERSION_V1 = 0,

@@ -22,6 +22,8 @@ static void powermoding_fsm_mode_running(ecu_powermoding_ctx_t *ctx);
 void powermoding_fsm(ecu_powermoding_ctx_t *ctx)
 {
   ecu_powermoding_mode_t mode_prev;
+  time_us_t now;
+  time_delta_us_t time_delta;
 
   mode_prev = ctx->mode_current;
 
@@ -52,12 +54,32 @@ void powermoding_fsm(ecu_powermoding_ctx_t *ctx)
       break;
     default:
       ctx->mode_current = POWERMODING_MODE_SHUTDOWN;
+      ctx->mode_request = POWERMODING_MODE_SHUTDOWN;
       ctx->mode_switch_timestamp = time_now_us();
       break;
   }
 
+  now = time_now_us();
+  if(ctx->mode_current >= POWERMODING_MODE_MAX ||
+      ctx->mode_request >= POWERMODING_MODE_MAX) {
+    ctx->mode_current = POWERMODING_MODE_UNKNOWN;
+    ctx->mode_request = POWERMODING_MODE_UNKNOWN;
+    ctx->mode_debounce_request = POWERMODING_MODE_UNKNOWN;
+  } else if(ctx->mode_current != ctx->mode_request) {
+    if(ctx->mode_debounce_request != ctx->mode_request) {
+      ctx->mode_debounce_timestamp = now;
+      ctx->mode_debounce_request = ctx->mode_request;
+    }
+    time_delta = ctx->config->mode_to_mode_debounce[ctx->mode_current][ctx->mode_request];
+    if(time_diff(now, ctx->mode_debounce_timestamp) >= time_delta) {
+      ctx->mode_current = ctx->mode_request;
+    }
+  } else {
+    ctx->mode_debounce_request = ctx->mode_current;
+  }
+
   if(ctx->mode_current != mode_prev) {
-    ctx->mode_switch_timestamp = time_now_us();
+    ctx->mode_switch_timestamp = now;
   }
 }
 
@@ -73,14 +95,14 @@ static void powermoding_fsm_mode_shutdown(ecu_powermoding_ctx_t *ctx)
 
   switch(ctx->requested) {
     case POWERMODING_REQ_SHUTDOWN:
-      ctx->mode_current = POWERMODING_MODE_SHUTDOWN;
+      ctx->mode_request = POWERMODING_MODE_SHUTDOWN;
       break;
     default:
-      ctx->mode_current = POWERMODING_MODE_AWAKE;
+      ctx->mode_request = POWERMODING_MODE_AWAKE;
       break;
   }
 
-  if(ctx->mode_current == POWERMODING_MODE_SHUTDOWN) {
+  if(ctx->mode_request == POWERMODING_MODE_SHUTDOWN) {
     if(time_diff(now, mode_switch_timestamp) > config->shutdown_state_phy_accept_time) {
       powermoding_switch_shutdown(ctx);
     }
@@ -91,17 +113,17 @@ static void powermoding_fsm_mode_awake(ecu_powermoding_ctx_t *ctx)
 {
   switch(ctx->requested) {
     case POWERMODING_REQ_SHUTDOWN:
-      ctx->mode_current = POWERMODING_MODE_SHUTDOWN;
+      ctx->mode_request = POWERMODING_MODE_SHUTDOWN;
       break;
     case POWERMODING_REQ_IGN_INHIBITED:
-      ctx->mode_current = POWERMODING_MODE_IGN_INHIBITED;
+      ctx->mode_request = POWERMODING_MODE_IGN_INHIBITED;
       break;
     case POWERMODING_REQ_IGNITION:
     case POWERMODING_REQ_RUNNING:
-      ctx->mode_current = POWERMODING_MODE_IGNITION;
+      ctx->mode_request = POWERMODING_MODE_IGNITION;
       break;
     default:
-      ctx->mode_current = POWERMODING_MODE_AWAKE;
+      ctx->mode_request = POWERMODING_MODE_AWAKE;
       break;
   }
 }
@@ -111,14 +133,14 @@ static void powermoding_fsm_mode_inhibited(ecu_powermoding_ctx_t *ctx)
   switch(ctx->requested) {
     case POWERMODING_REQ_SHUTDOWN:
     case POWERMODING_REQ_AWAKE:
-      ctx->mode_current = POWERMODING_MODE_AWAKE;
+      ctx->mode_request = POWERMODING_MODE_AWAKE;
       break;
     case POWERMODING_REQ_IGNITION:
     case POWERMODING_REQ_RUNNING:
-      ctx->mode_current = POWERMODING_MODE_IGNITION;
+      ctx->mode_request = POWERMODING_MODE_IGNITION;
       break;
     default:
-      ctx->mode_current = POWERMODING_MODE_IGN_INHIBITED;
+      ctx->mode_request = POWERMODING_MODE_IGN_INHIBITED;
       break;
   }
 }
@@ -130,18 +152,18 @@ static void powermoding_fsm_mode_rundown(ecu_powermoding_ctx_t *ctx)
   switch(ctx->requested) {
     case POWERMODING_REQ_IGNITION:
     case POWERMODING_REQ_RUNNING:
-      ctx->mode_current = POWERMODING_MODE_IGNITION;
+      ctx->mode_request = POWERMODING_MODE_IGNITION;
       break;
     default:
-      ctx->mode_current = POWERMODING_MODE_IGN_RUNDOWN;
+      ctx->mode_request = POWERMODING_MODE_IGN_RUNDOWN;
       break;
   }
 
-  if(ctx->mode_current == POWERMODING_MODE_IGN_RUNDOWN) {
+  if(ctx->mode_request == POWERMODING_MODE_IGN_RUNDOWN) {
     flag = powermoding_get_state_flag(ctx, POWERMODING_STATE_FLAG_CRANKING) ||
         powermoding_get_state_flag(ctx, POWERMODING_STATE_FLAG_RUNNING);
     if(flag != true) {
-      ctx->mode_current = POWERMODING_MODE_IGN_INHIBITED;
+      ctx->mode_request = POWERMODING_MODE_IGN_INHIBITED;
     }
   }
 }
@@ -161,24 +183,24 @@ static void powermoding_fsm_mode_turbotimer(ecu_powermoding_ctx_t *ctx)
     case POWERMODING_REQ_AWAKE:
     case POWERMODING_REQ_IGN_INHIBITED:
     case POWERMODING_REQ_IGN_TURBOTIMER:
-      ctx->mode_current = POWERMODING_MODE_IGN_TURBOTIMER;
+      ctx->mode_request = POWERMODING_MODE_IGN_TURBOTIMER;
       break;
     case POWERMODING_REQ_IGNITION:
     case POWERMODING_REQ_RUNNING:
-      ctx->mode_current = POWERMODING_MODE_IGNITION;
+      ctx->mode_request = POWERMODING_MODE_IGNITION;
       break;
     default:
       break;
   }
 
-  if(ctx->mode_current == POWERMODING_MODE_IGN_TURBOTIMER) {
+  if(ctx->mode_request == POWERMODING_MODE_IGN_TURBOTIMER) {
     if(ctx->turbotimer_passed_time > ctx->turbotimer_requested_time) {
-      ctx->mode_current = POWERMODING_MODE_IGN_RUNDOWN;
+      ctx->mode_request = POWERMODING_MODE_IGN_RUNDOWN;
     }
 
     flag = powermoding_get_state_flag(ctx, POWERMODING_STATE_FLAG_RUNNING);
     if(flag != true) {
-      ctx->mode_current = POWERMODING_MODE_IGN_RUNDOWN;
+      ctx->mode_request = POWERMODING_MODE_IGN_RUNDOWN;
     }
   }
 }
@@ -192,24 +214,24 @@ static void powermoding_fsm_mode_ignition(ecu_powermoding_ctx_t *ctx)
     case POWERMODING_REQ_AWAKE:
     case POWERMODING_REQ_IGN_INHIBITED:
     case POWERMODING_REQ_IGN_TURBOTIMER:
-      ctx->mode_current = POWERMODING_MODE_IGN_RUNDOWN;
+      ctx->mode_request = POWERMODING_MODE_IGN_RUNDOWN;
       break;
     default:
-      ctx->mode_current = POWERMODING_MODE_IGNITION;
+      ctx->mode_request = POWERMODING_MODE_IGNITION;
       break;
   }
 
-  if(ctx->mode_current == POWERMODING_MODE_IGNITION) {
+  if(ctx->mode_request == POWERMODING_MODE_IGNITION) {
     flag = powermoding_get_state_flag(ctx, POWERMODING_STATE_FLAG_RUNNING);
     if(flag == true) {
-      ctx->mode_current = POWERMODING_MODE_RUNNING;
+      ctx->mode_request = POWERMODING_MODE_RUNNING;
     }
   }
 
-  if(ctx->mode_current == POWERMODING_MODE_IGNITION) {
+  if(ctx->mode_request == POWERMODING_MODE_IGNITION) {
     flag = powermoding_get_state_flag(ctx, POWERMODING_STATE_FLAG_CRANKING);
     if(flag == true) {
-      ctx->mode_current = POWERMODING_MODE_CRANKING;
+      ctx->mode_request = POWERMODING_MODE_CRANKING;
     }
   }
 }
@@ -223,24 +245,24 @@ static void powermoding_fsm_mode_cranking(ecu_powermoding_ctx_t *ctx)
     case POWERMODING_REQ_AWAKE:
     case POWERMODING_REQ_IGN_INHIBITED:
     case POWERMODING_REQ_IGN_TURBOTIMER:
-      ctx->mode_current = POWERMODING_MODE_IGN_RUNDOWN;
+      ctx->mode_request = POWERMODING_MODE_IGN_RUNDOWN;
       break;
     default:
-      ctx->mode_current = POWERMODING_MODE_CRANKING;
+      ctx->mode_request = POWERMODING_MODE_CRANKING;
       break;
   }
 
-  if(ctx->mode_current == POWERMODING_MODE_CRANKING) {
+  if(ctx->mode_request == POWERMODING_MODE_CRANKING) {
     flag = powermoding_get_state_flag(ctx, POWERMODING_STATE_FLAG_RUNNING);
     if(flag == true) {
-      ctx->mode_current = POWERMODING_MODE_RUNNING;
+      ctx->mode_request = POWERMODING_MODE_RUNNING;
     }
   }
 
-  if(ctx->mode_current == POWERMODING_MODE_CRANKING) {
+  if(ctx->mode_request == POWERMODING_MODE_CRANKING) {
     flag = powermoding_get_state_flag(ctx, POWERMODING_STATE_FLAG_CRANKING);
     if(flag != true) {
-      ctx->mode_current = POWERMODING_MODE_IGNITION;
+      ctx->mode_request = POWERMODING_MODE_IGNITION;
     }
   }
 }
@@ -253,24 +275,24 @@ static void powermoding_fsm_mode_running(ecu_powermoding_ctx_t *ctx)
     case POWERMODING_REQ_SHUTDOWN:
     case POWERMODING_REQ_AWAKE:
     case POWERMODING_REQ_IGN_INHIBITED:
-      ctx->mode_current = POWERMODING_MODE_IGN_RUNDOWN;
+      ctx->mode_request = POWERMODING_MODE_IGN_RUNDOWN;
       break;
     case POWERMODING_REQ_IGN_TURBOTIMER:
-      ctx->mode_current = POWERMODING_MODE_IGN_TURBOTIMER;
+      ctx->mode_request = POWERMODING_MODE_IGN_TURBOTIMER;
       break;
     default:
-      ctx->mode_current = POWERMODING_MODE_RUNNING;
+      ctx->mode_request = POWERMODING_MODE_RUNNING;
       break;
   }
 
-  if(ctx->mode_current == POWERMODING_MODE_RUNNING) {
+  if(ctx->mode_request == POWERMODING_MODE_RUNNING) {
     flag = powermoding_get_state_flag(ctx, POWERMODING_STATE_FLAG_RUNNING);
     if(flag != true) {
       flag = powermoding_get_state_flag(ctx, POWERMODING_STATE_FLAG_CRANKING);
       if(flag == true) {
-        ctx->mode_current = POWERMODING_MODE_CRANKING;
+        ctx->mode_request = POWERMODING_MODE_CRANKING;
       } else {
-        ctx->mode_current = POWERMODING_MODE_IGNITION;
+        ctx->mode_request = POWERMODING_MODE_IGNITION;
       }
     }
   }
