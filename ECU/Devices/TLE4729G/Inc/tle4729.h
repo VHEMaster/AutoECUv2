@@ -26,6 +26,15 @@ typedef enum {
   TLE4729_MODE_MAX
 }tle4729_mode_t;
 
+typedef enum {
+  TLE4729_FSM_IDLE = 0,
+  TLE4729_FSM_OPERATING,
+  TLE4729_FSM_HOMING_ZERO,
+  TLE4729_FSM_HOMING_CLIP,
+  TLE4729_FSM_HOMING_HOME,
+  TLE4729_FSM_PARKED,
+}tle4729_fsm_state_t;
+
 typedef struct {
     gpio_t i10;
     gpio_t i11;
@@ -46,6 +55,10 @@ typedef struct {
     bool enabled;
     bool failure;
     bool moving;
+    bool diag_allowed;
+    bool target_allowed;
+    bool powermoding_requested;
+    tle4729_fsm_state_t fsm_state;
     float pwr_voltage;
     uint8_t current_step;
     tle4729_mode_t current_mode;
@@ -58,6 +71,7 @@ typedef struct {
     uint32_t ph_bsrr[4];
 
     int32_t pos_target;
+    int32_t pos_homing_target;
     int32_t pos_current;
 
 }tle4729_ctx_t;

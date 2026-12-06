@@ -6,6 +6,7 @@
  */
 
 #include "tle4729.h"
+#include "tle4729_fsm.h"
 #include "compiler.h"
 #include "interpolation.h"
 #include <math.h>
@@ -36,12 +37,16 @@ ITCM_FUNC STATIC_INLINE void tle4729_step_increment(tle4729_ctx_t *ctx)
   uint8_t current_step;
 
   if(ctx->enabled == true) {
+    current_step = ctx->current_step;
+
     if(ctx->current_speed > 0) {
       ctx->pos_current++;
+      current_step++;
     } else if(ctx->current_speed < 0) {
       ctx->pos_current--;
+      current_step--;
     }
-    current_step = ctx->pos_current & 3;
+    current_step &= 3;
 
     if(ctx->init.ph1.port == ctx->init.ph2.port) {
       ctx->init.ph1.port->BSRR = ctx->ph_bsrr[current_step];
@@ -58,21 +63,22 @@ ITCM_FUNC STATIC_INLINE void tle4729_step_increment(tle4729_ctx_t *ctx)
   }
 }
 
-ITCM_FUNC STATIC_INLINE void tle4729_calculate_next_move(tle4729_ctx_t *ctx)
+ITCM_FUNC STATIC_INLINE void tle4729_calculate_next_move(tle4729_ctx_t *ctx, int32_t pos_target)
 {
   float acceleration_steps = ctx->config.acceleration_steps;
   float r_acceleration_steps = 1.0f / acceleration_steps;
   float speed = ctx->current_speed;
   float step_time_mult = 1.0f;
   float pos_accel_add;
+  int64_t pos_delta = (int64_t)pos_target - ctx->pos_current;
   time_us_t step_time_us;
   sMathInterpolateInput mii_step_time_mult, mii_step_time_ms;
 
   pos_accel_add = speed * acceleration_steps;
 
-  if(ctx->pos_target - ctx->pos_current > pos_accel_add) {
+  if(pos_delta > pos_accel_add) {
     speed += r_acceleration_steps;
-  } else if(ctx->pos_target - ctx->pos_current < pos_accel_add) {
+  } else if(pos_delta < pos_accel_add) {
     speed -= r_acceleration_steps;
   } else {
 
@@ -80,7 +86,7 @@ ITCM_FUNC STATIC_INLINE void tle4729_calculate_next_move(tle4729_ctx_t *ctx)
 
   speed = CLAMPF(speed, -1.0f, 1.0f);
   if(fabsf(speed) < (r_acceleration_steps * 0.5f)) {
-    if(ctx->pos_target == ctx->pos_current) {
+    if(pos_delta == 0) {
       ctx->moving = false;
       speed = 0;
     }
@@ -150,8 +156,13 @@ error_t tle4729_configure(tle4729_ctx_t *ctx, const tle4729_config_t *config_ctx
   do {
     BREAK_IF_ACTION(ctx == NULL || config_ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(config_ctx->pos_max <= config_ctx->pos_min, err = E_PARAM);
+    BREAK_IF_ACTION(config_ctx->pos_home < config_ctx->pos_min ||
+        config_ctx->pos_home > config_ctx->pos_max, err = E_PARAM);
+    BREAK_IF_ACTION(config_ctx->homing_clips && config_ctx->homing_steps < 0, err = E_PARAM);
     BREAK_IF_ACTION(config_ctx->voltage_to_step_time_mult.items == 0, err = E_PARAM);
     BREAK_IF_ACTION(config_ctx->speed_to_step_time_ms.items == 0, err = E_PARAM);
+
+    ctx->configured = false;
 
     if(config_ctx != &ctx->config) {
       memcpy(&ctx->config, config_ctx, sizeof(tle4729_config_t));
@@ -184,6 +195,11 @@ error_t tle4729_configure(tle4729_ctx_t *ctx, const tle4729_config_t *config_ctx
 
     ctx->pos_target = ctx->config.pos_home;
     ctx->pos_current = ctx->config.pos_home;
+    ctx->moving = false;
+    ctx->current_speed = 0.0f;
+    ctx->target_allowed = false;
+    ctx->diag_allowed = false;
+    ctx->fsm_state = TLE4729_FSM_IDLE;
 
     ctx->configured = ctx->config.enabled;
 
@@ -200,8 +216,12 @@ void tle4729_loop_slow(tle4729_ctx_t *ctx)
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
 
-    error_state |= !gpio_read(&ctx->init.error1);
-    error_state |= !gpio_read(&ctx->init.error2);
+    err = tle4729_fsm(ctx);
+
+    if(ctx->configured && ctx->diag_allowed) {
+      error_state |= !gpio_read(&ctx->init.error1);
+      error_state |= !gpio_read(&ctx->init.error2);
+    }
 
     ctx->failure = error_state;
 
@@ -216,23 +236,29 @@ ITCM_FUNC void tle4729_loop_fast(tle4729_ctx_t *ctx)
 {
   error_t err = E_OK;
   time_us_t now;
-  tle4729_mode_t mode = ctx->current_mode;
+  int32_t pos_target;
+  tle4729_mode_t mode;
 
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
 
     now = time_now_us();
+    mode = ctx->current_mode;
 
-    if(ctx->enabled) {
+    if(ctx->configured && ctx->enabled && ctx->fsm_state != TLE4729_FSM_IDLE) {
+      pos_target = ctx->pos_target;
+      if(ctx->fsm_state == TLE4729_FSM_HOMING_ZERO || ctx->fsm_state == TLE4729_FSM_HOMING_CLIP) {
+        pos_target = ctx->pos_homing_target;
+      }
       if(ctx->moving == false) {
-        if(ctx->pos_target != ctx->pos_current) {
-          tle4729_calculate_next_move(ctx);
+        if(pos_target != ctx->pos_current) {
+          tle4729_calculate_next_move(ctx, pos_target);
           tle4729_step_increment(ctx);
           ctx->current_step_last = now;
         }
       } else {
         if(time_diff(now, ctx->current_step_last) >= ctx->current_step_time) {
-          tle4729_calculate_next_move(ctx);
+          tle4729_calculate_next_move(ctx, pos_target);
           tle4729_step_increment(ctx);
           ctx->current_step_last = now;
         }
@@ -255,6 +281,8 @@ ITCM_FUNC void tle4729_loop_fast(tle4729_ctx_t *ctx)
         }
       }
     } else {
+      ctx->moving = false;
+      ctx->current_speed = 0.0f;
       mode = TLE4729_MODE_STBY;
     }
 
@@ -273,7 +301,7 @@ error_t tle4729_enable(tle4729_ctx_t *ctx, bool enabled)
 
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(ctx->configured, err = E_NOTRDY);
+    BREAK_IF_ACTION(ctx->configured == false, err = E_NOTRDY);
 
     ctx->enabled = enabled;
 
@@ -288,7 +316,7 @@ error_t tle4729_set_pwr_voltage(tle4729_ctx_t *ctx, float pwr_voltage)
 
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(ctx->configured, err = E_NOTRDY);
+    BREAK_IF_ACTION(ctx->configured == false, err = E_NOTRDY);
 
     ctx->pwr_voltage = pwr_voltage;
 
@@ -303,9 +331,11 @@ error_t tle4729_set_target(tle4729_ctx_t *ctx, int32_t position)
 
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(ctx->configured, err = E_NOTRDY);
+    BREAK_IF_ACTION(ctx->configured == false, err = E_NOTRDY);
 
-    ctx->pos_target = CLAMPF(position, ctx->config.pos_min, ctx->config.pos_max);
+    BREAK_IF(ctx->target_allowed == false);
+
+    ctx->pos_target = CLAMP(position, ctx->config.pos_min, ctx->config.pos_max);
 
   } while(0);
 
@@ -317,8 +347,9 @@ error_t tle4729_get_target(tle4729_ctx_t *ctx, int32_t *position)
   error_t err = E_OK;
 
   do {
-    BREAK_IF_ACTION(ctx == NULL || position, err = E_PARAM);
-    BREAK_IF_ACTION(ctx->configured, err = E_NOTRDY);
+    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(position == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(ctx->configured == false, err = E_NOTRDY);
 
     *position = ctx->pos_target;
 
@@ -333,9 +364,11 @@ error_t tle4729_set_current(tle4729_ctx_t *ctx, int32_t position)
 
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(ctx->configured, err = E_NOTRDY);
+    BREAK_IF_ACTION(ctx->configured == false, err = E_NOTRDY);
 
-    ctx->pos_current = CLAMPF(position, ctx->config.pos_min, ctx->config.pos_max);
+    BREAK_IF(ctx->target_allowed == false);
+
+    ctx->pos_current = CLAMP(position, ctx->config.pos_min, ctx->config.pos_max);
 
   } while(0);
 
@@ -347,8 +380,9 @@ error_t tle4729_get_current(tle4729_ctx_t *ctx, int32_t *position)
   error_t err = E_OK;
 
   do {
-    BREAK_IF_ACTION(ctx == NULL || position, err = E_PARAM);
-    BREAK_IF_ACTION(ctx->configured, err = E_NOTRDY);
+    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(position == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(ctx->configured == false, err = E_NOTRDY);
 
     *position = ctx->pos_current;
 
@@ -364,9 +398,11 @@ error_t tle4729_pos_reset(tle4729_ctx_t *ctx, int32_t position)
 
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(ctx->configured, err = E_NOTRDY);
+    BREAK_IF_ACTION(ctx->configured == false, err = E_NOTRDY);
 
-    position = CLAMPF(position, ctx->config.pos_min, ctx->config.pos_max);
+    BREAK_IF(ctx->target_allowed == false);
+
+    position = CLAMP(position, ctx->config.pos_min, ctx->config.pos_max);
 
     prim = EnterCritical();
     ctx->pos_target = position;
@@ -383,8 +419,9 @@ error_t tle4729_is_failure(tle4729_ctx_t *ctx, bool *failure)
   error_t err = E_OK;
 
   do {
-    BREAK_IF_ACTION(ctx == NULL || failure, err = E_PARAM);
-    BREAK_IF_ACTION(ctx->configured, err = E_NOTRDY);
+    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(failure == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(ctx->configured == false, err = E_NOTRDY);
 
     *failure = ctx->failure;
 
