@@ -14,9 +14,10 @@
 
 POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_FLASH, 0);
 
-static flash_runtime_ctx_t flash_runtime_ctx = {
-    .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_FLASH, 0),
-};
+static const ecu_powermoding_cb_funcs_t flash_powermoding_cb_funcs =
+    POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_FLASH, 0);
+
+static flash_runtime_ctx_t flash_runtime_ctx = {0};
 
 static BUFFER_DMA ALIGNED_CACHE flash_runtime_dma_ctx_t flash_runtime_dma_ctx = {0};
 
@@ -28,6 +29,7 @@ error_t flash_init(void)
   do {
     memset(ctx, 0u, sizeof(flash_runtime_ctx_t));
     ctx->dma_ctx = &flash_runtime_dma_ctx;
+    ctx->powermoding_funcs = flash_powermoding_cb_funcs;
 
     err = ecu_devices_get_flash_ctx(ECU_DEVICE_FLASH_1, &ctx->qspi_ctx);
     BREAK_IF(err != E_OK);
