@@ -12,6 +12,7 @@
 #include "compiler.h"
 
 #include "flash_memory_layout.h"
+#include "powermoding_defines.h"
 
 typedef struct {
     qspi_ctx_t *ctx;
@@ -19,6 +20,8 @@ typedef struct {
 }ecu_devices_flash_ctx_t;
 
 static BUFFER_DMA qspi_dma_ctx_t ecu_devices_flash_dma_ctx[ECU_DEVICE_FLASH_MAX];
+
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_QSPI, ECU_DEVICE_FLASH_1);
 
 static const qspi_init_t ecu_devices_flash_init_ctx[ECU_DEVICE_FLASH_MAX] = {
     [ECU_DEVICE_FLASH_1] = {
@@ -42,6 +45,8 @@ static const qspi_init_t ecu_devices_flash_init_ctx[ECU_DEVICE_FLASH_MAX] = {
       .timeout_program_time = 3 * TIME_US_IN_MS,
       .timeout_sector_erase = 30 * TIME_US_IN_MS,
       .timeout_chip_erase = 55 * TIME_US_IN_MS,
+
+      .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_QSPI, ECU_DEVICE_FLASH_1),
 
       .bpr = { .bytes = { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 } },
 

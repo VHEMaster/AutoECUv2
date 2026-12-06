@@ -10,6 +10,7 @@
 
 #include "common.h"
 #include "time.h"
+#include "powermoding_types.h"
 
 #define QSPI_STATUS_POLL_INTERVAL     (80 * 5)
 #define QSPI_QUAD_INIT_DELAY_US       (50)
@@ -73,6 +74,8 @@ typedef struct {
     time_delta_us_t timeout_program_time;
     time_delta_us_t timeout_sector_erase;
     time_delta_us_t timeout_chip_erase;
+
+    ecu_powermoding_cb_funcs_t powermoding_funcs;
 
     qspi_jedec_t expected_jedec;
     qspi_bpr_t bpr;
