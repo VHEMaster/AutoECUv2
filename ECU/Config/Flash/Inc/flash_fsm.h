@@ -13,6 +13,7 @@
 #include "crc.h"
 #include "config_devices.h"
 #include "flash_memory_layout.h"
+#include "powermoding_types.h"
 
 typedef enum {
   FLASH_CMD_NONE = 0,
@@ -75,6 +76,8 @@ typedef struct {
     qspi_ctx_t *qspi_ctx;
     bool ready;
     ATOMIC_LOCK_TYPE locked;
+
+    ecu_powermoding_cb_funcs_t powermoding_funcs;
 
     flash_cmd_type_t cmd_request;
     error_t cmd_errcode;

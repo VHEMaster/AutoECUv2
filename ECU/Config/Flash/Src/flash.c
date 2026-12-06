@@ -5,15 +5,19 @@
  *      Author: VHEMaster
  */
 
+#include "common.h"
+#include "compiler.h"
 #include "flash.h"
 #include "flash_fsm.h"
 #include "flash_memory_layout.h"
-#include "compiler.h"
-#include "bool.h"
+#include "powermoding_defines.h"
 
-#include <string.h>
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_FLASH, 0);
 
-static flash_runtime_ctx_t flash_runtime_ctx = {0};
+static flash_runtime_ctx_t flash_runtime_ctx = {
+    .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_FLASH, 0),
+};
+
 static BUFFER_DMA ALIGNED_CACHE flash_runtime_dma_ctx_t flash_runtime_dma_ctx = {0};
 
 error_t flash_init(void)
