@@ -36,6 +36,7 @@ void calcdata_outputs_etc(ecu_core_ctx_t *ctx)
   const ecu_core_runtime_value_ctx_t *input_aps;
 
   const ecu_core_runtime_value_ctx_t *etc_stopped_pos;
+  const ecu_core_runtime_value_ctx_t *etc_rundown_pos;
   const ecu_core_runtime_value_ctx_t *etc_etc_startup_pos;
   const ecu_core_runtime_value_ctx_t *etc_idle_target_pos;
   const ecu_core_runtime_value_ctx_t *etc_running_pos;
@@ -122,6 +123,7 @@ void calcdata_outputs_etc(ecu_core_ctx_t *ctx)
       (void)core_calcdata_proc_get_input_ptr(ctx, bank, CALCDATA_RELATION_INPUT_SOURCE_SENSOR_GLOBAL_APS_PEDAL_POSITION, &input_aps);
 
       (void)core_calcdata_proc_get_output_ptr(ctx, bank, CALCDATA_OUTPUT_ETC_STOPPED_POS, &etc_stopped_pos);
+      (void)core_calcdata_proc_get_output_ptr(ctx, bank, CALCDATA_OUTPUT_ETC_RUNDOWN_POS, &etc_rundown_pos);
       (void)core_calcdata_proc_get_output_ptr(ctx, bank, CALCDATA_OUTPUT_ETC_STARTUP_POS, &etc_etc_startup_pos);
       (void)core_calcdata_proc_get_output_ptr(ctx, bank, CALCDATA_OUTPUT_ETC_IDLE_TARGET_POS, &etc_idle_target_pos);
       (void)core_calcdata_proc_get_output_ptr(ctx, bank, CALCDATA_OUTPUT_ETC_RUNNING_POS, &etc_running_pos);

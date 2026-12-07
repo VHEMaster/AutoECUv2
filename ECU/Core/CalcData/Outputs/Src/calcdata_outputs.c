@@ -101,6 +101,7 @@ void core_calcdata_outputs_process(ecu_core_ctx_t *ctx, ecu_core_calcdata_output
 
       if(!processing->disable_etc) {
         (void)core_calcdata_proc_calc_output(ctx, CALCDATA_OUTPUT_ETC_STOPPED_POS, CALCDATA_OUTPUT_VARIANTED_ITEM_MAX, NULL);
+        (void)core_calcdata_proc_calc_output(ctx, CALCDATA_OUTPUT_ETC_RUNDOWN_POS, CALCDATA_OUTPUT_VARIANTED_ITEM_MAX, NULL);
         (void)core_calcdata_proc_calc_output(ctx, CALCDATA_OUTPUT_ETC_STARTUP_POS, CALCDATA_OUTPUT_VARIANTED_ITEM_MAX, NULL);
         (void)core_calcdata_proc_calc_output(ctx, CALCDATA_OUTPUT_ETC_IDLE_TARGET_POS, CALCDATA_OUTPUT_VARIANTED_ITEM_MAX, NULL);
         (void)core_calcdata_proc_calc_output(ctx, CALCDATA_OUTPUT_ETC_RUNNING_POS, CALCDATA_OUTPUT_VARIANTED_ITEM_MAX, NULL);
