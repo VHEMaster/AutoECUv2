@@ -6,6 +6,7 @@
  */
 
 #include "etc_internal.h"
+#include "etc_fsm.h"
 #include "compiler.h"
 #include "interpolation.h"
 #include "math_fast.h"
@@ -104,6 +105,7 @@ error_t etc_internal_process(etc_ctx_t *ctx)
   time_us_t now;
   time_delta_us_t time_delta;
   bool enabled;
+  bool position_valid;
   input_value_t input_analog_value;
 
   // TODO: set minimum control time delta
@@ -115,7 +117,7 @@ error_t etc_internal_process(etc_ctx_t *ctx)
 
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(ctx->configured == false, err = E_NOTRDY);
+    BREAK_IF_ACTION(ctx->configured == false, err = etc_powermoding_stop(ctx));
     enabled = ctx->data.enabled;
 
     now = time_now_us();
@@ -123,11 +125,13 @@ error_t etc_internal_process(etc_ctx_t *ctx)
     ctx->process_time = now;
 
     err = ecu_sensors_tps_get_value(ctx->config.sensor_tps, &ctx->tps_data);
+    position_valid = err == E_OK && ctx->tps_data.data_valid && ctx->tps_data.position_valid;
     if(err != E_OK && err != E_AGAIN) {
       ctx->diag.bits.tps_handle_error = true;
     }
 
     err = ecu_sensors_tps_get_diag(ctx->config.sensor_tps, &ctx->tps_diag);
+    position_valid &= err == E_OK && ctx->tps_diag.data == 0;
     if(err != E_OK && err != E_AGAIN) {
       ctx->diag.bits.tps_handle_error = true;
     }
@@ -154,6 +158,21 @@ error_t etc_internal_process(etc_ctx_t *ctx)
 
     ctx->data.current_position = ctx->tps_data.position;
     ctx->data.current_area = ctx->tps_data.geometric_area_abs;
+
+    err = etc_powermoding_fsm(ctx, position_valid, now);
+    if(err != E_OK) {
+      enabled = false;
+    } else {
+      switch(ctx->powermoding_state) {
+        case ETC_POWERMODING_FSM_OPERATING:
+        case ETC_POWERMODING_FSM_PARKING:
+        case ETC_POWERMODING_FSM_PARKING_WAIT:
+          break;
+        default:
+          enabled = false;
+          break;
+      }
+    }
 
     if(ctx->data.target_by_area == false) {
       target = ctx->data.target_position;
@@ -182,6 +201,10 @@ error_t etc_internal_process(etc_ctx_t *ctx)
 
     ctx->diag.bits.tps_diag_error = ctx->tps_diag.data != 0;
     if(ctx->diag.bits.tps_diag_error) {
+      enabled = false;
+    }
+
+    if(!position_valid && ctx->powermoding_state != ETC_POWERMODING_FSM_OPERATING) {
       enabled = false;
     }
 

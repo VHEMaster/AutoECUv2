@@ -32,6 +32,15 @@ typedef enum {
   ETC_FSM_MAX
 }etc_fsm_t;
 
+typedef enum {
+  ETC_POWERMODING_FSM_IDLE = 0,
+  ETC_POWERMODING_FSM_OPERATING,
+  ETC_POWERMODING_FSM_PARKING,
+  ETC_POWERMODING_FSM_PARKING_WAIT,
+  ETC_POWERMODING_FSM_PARKING_DISABLE,
+  ETC_POWERMODING_FSM_PARKED,
+}etc_powermoding_fsm_t;
+
 typedef union {
     uint32_t data;
     struct {
@@ -78,6 +87,10 @@ typedef struct {
     bool configured;
 
     etc_fsm_t fsm_process;
+    etc_powermoding_fsm_t powermoding_state;
+    bool powermoding_requested;
+    bool target_allowed;
+    time_us_t parking_timestamp;
 
     etc_diag_t diag;
     etc_data_t data;
@@ -111,6 +124,10 @@ typedef struct {
 error_t etc_init(etc_ctx_t *ctx, const etc_init_ctx_t *init_ctx);
 error_t etc_configure(etc_ctx_t *ctx, const etc_config_t *config);
 error_t etc_reset(etc_ctx_t *ctx);
+
+error_t etc_set_enabled(etc_ctx_t *ctx, bool enabled);
+error_t etc_set_target_position(etc_ctx_t *ctx, float position);
+error_t etc_set_target_area(etc_ctx_t *ctx, float geometric_area);
 
 error_t etc_get_data(etc_ctx_t *ctx, etc_data_t *data);
 error_t etc_get_diag(etc_ctx_t *ctx, etc_diag_t *diag);

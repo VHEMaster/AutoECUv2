@@ -46,6 +46,7 @@ typedef struct {
 
     float motor_reach_threshold;
     time_delta_us_t motor_reach_timeout;
+    time_delta_us_t motor_homing_time;
 
     etc_spring_table_t spring_below_parking;
     etc_spring_table_t spring_above_parking;

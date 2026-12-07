@@ -46,6 +46,9 @@ error_t etc_configure(etc_ctx_t *ctx, const etc_config_t *config)
 
     if(ctx->reset_request == false) {
       ctx->configured = false;
+      err = etc_powermoding_stop(ctx);
+      BREAK_IF(err != E_OK);
+
       ctx->spring_approach_direction = 0;
 
       if(&ctx->config != config) {
@@ -63,7 +66,7 @@ error_t etc_configure(etc_ctx_t *ctx, const etc_config_t *config)
     } else if(ctx->reset_errcode != E_AGAIN) {
       err = ctx->reset_errcode;
       ctx->reset_request = false;
-      ctx->configured = true;
+      ctx->configured = err == E_OK;
     } else {
       err = E_AGAIN;
     }
@@ -82,6 +85,7 @@ error_t etc_reset(etc_ctx_t *ctx)
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
 
     ctx->configured = false;
+    err = etc_powermoding_stop(ctx);
 
   } while(0);
 
@@ -100,6 +104,55 @@ ITCM_FUNC void etc_loop_fast(etc_ctx_t *ctx)
   if(ctx->ready) {
     (void)etc_fsm(ctx);
   }
+}
+
+error_t etc_set_enabled(etc_ctx_t *ctx, bool enabled)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
+
+    ctx->data.enabled = enabled;
+
+  } while(0);
+
+  return err;
+}
+
+error_t etc_set_target_position(etc_ctx_t *ctx, float position)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
+    BREAK_IF(ctx->target_allowed == false);
+
+    ctx->data.target_position = position;
+    ctx->data.target_by_area = false;
+
+  } while(0);
+
+  return err;
+}
+
+error_t etc_set_target_area(etc_ctx_t *ctx, float geometric_area)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
+    BREAK_IF(ctx->target_allowed == false);
+
+    ctx->data.target_area = geometric_area;
+    ctx->data.target_by_area = true;
+
+  } while(0);
+
+  return err;
 }
 
 error_t etc_get_data(etc_ctx_t *ctx, etc_data_t *data)

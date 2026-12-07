@@ -33,6 +33,7 @@ static const etc_config_t ecu_modules_etc_config_default = {
     },
 
     .motor_reach_threshold = 4.0f,
+    .motor_homing_time = 20 * TIME_US_IN_MS,
     .motor_reach_timeout = 200 * TIME_US_IN_MS,
 
     .spring_below_parking = {
@@ -187,7 +188,7 @@ error_t ecu_modules_etc_set_enabled(ecu_module_etc_t instance, bool enabled)
 
     etc_ctx = &ecu_modules_etc_ctx[instance];
 
-    etc_ctx->ctx->data.enabled = enabled;
+    err = etc_set_enabled(etc_ctx->ctx, enabled);
 
   } while(0);
 
@@ -204,8 +205,7 @@ error_t ecu_modules_etc_set_target_position(ecu_module_etc_t instance, float pos
 
     etc_ctx = &ecu_modules_etc_ctx[instance];
 
-    etc_ctx->ctx->data.target_position = position;
-    etc_ctx->ctx->data.target_by_area = false;
+    err = etc_set_target_position(etc_ctx->ctx, position);
 
   } while(0);
 
@@ -222,8 +222,7 @@ error_t ecu_modules_etc_set_target_area(ecu_module_etc_t instance, float geometr
 
     etc_ctx = &ecu_modules_etc_ctx[instance];
 
-    etc_ctx->ctx->data.target_area = geometric_area;
-    etc_ctx->ctx->data.target_by_area = true;
+    err = etc_set_target_area(etc_ctx->ctx, geometric_area);
 
   } while(0);
 
