@@ -19,7 +19,6 @@ static void calcdata_module_read_ignpower(ecu_core_ctx_t *ctx, ecu_module_instan
 static void calcdata_module_write_etc(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_write_vvt(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_write_coolingfan(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
-static void calcdata_module_write_ignpower(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_write_indication(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_write_wgcv(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 
@@ -63,7 +62,7 @@ static const ecu_core_calcdata_modules_ctx_t ecu_core_calcdata_modules_ctx = {
         [ECU_MODULE_TYPE_IGNPOWER] = {
             .max = ECU_MODULE_IGNPOWER_MAX,
             .func_read = calcdata_module_read_ignpower,
-            .func_write = calcdata_module_write_ignpower,
+            .func_write = NULL,
             .func_invalidate = calcdata_module_invalidate_ignpower,
             .userdata = NULL,
         },
@@ -190,8 +189,11 @@ static void calcdata_module_read_ignpower(ecu_core_ctx_t *ctx, ecu_module_instan
 
   err = ecu_modules_ignpower_get_data(instance, &data);
   if(err == E_OK) {
-    params_rd_ctx[ECU_MODULE_IGNPOWER_READ_PARAM_OPERATING].value = (data.crankshaft_operating || data.components_operating) ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
-    params_rd_ctx[ECU_MODULE_IGNPOWER_READ_PARAM_OPERATING].valid = true;
+    params_rd_ctx[ECU_MODULE_IGNPOWER_READ_PARAM_INPUT_ACTIVE].value = (data.ignpower_active) ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
+    params_rd_ctx[ECU_MODULE_IGNPOWER_READ_PARAM_INPUT_ACTIVE].valid = true;
+
+    params_rd_ctx[ECU_MODULE_IGNPOWER_READ_PARAM_OUTPUT_ACTIVE].value = (data.output_active) ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
+    params_rd_ctx[ECU_MODULE_IGNPOWER_READ_PARAM_OUTPUT_ACTIVE].valid = true;
   } else {
     for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_IGNPOWER_READ_PARAM_MAX; i++) {
       params_rd_ctx[i].valid = false;
@@ -241,21 +243,6 @@ static void calcdata_module_write_coolingfan(ecu_core_ctx_t *ctx, ecu_module_ins
   }
   if(params_wr_ctx[ECU_MODULE_COOLINGFAN_WRITE_PARAM_EMERGENCY_TRIGGER].valid) {
     (void)ecu_modules_coolingfan_emergency_trigger(instance, params_wr_ctx[ECU_MODULE_COOLINGFAN_WRITE_PARAM_EMERGENCY_TRIGGER].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
-  }
-}
-
-static void calcdata_module_write_ignpower(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
-{
-  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.modules[ECU_MODULE_TYPE_IGNPOWER][instance].params[ECU_COMMON_WRITE];
-
-  if(params_wr_ctx[ECU_MODULE_IGNPOWER_WRITE_PARAM_OPERATING].valid) {
-    (void)ecu_modules_ignpower_set_operating(instance, params_wr_ctx[ECU_MODULE_IGNPOWER_WRITE_PARAM_OPERATING].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
-  }
-  if(params_wr_ctx[ECU_MODULE_IGNPOWER_WRITE_PARAM_OPERATING_TRIGGER_SIGNAL].valid) {
-    (void)ecu_modules_ignpower_trigger_operating_signal(instance);
-    for(ecu_core_runtime_parameters_virtual_source_t source = 0; source < ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_MAX; source++) {
-      ctx->runtime.global.parameters_virtual[source].modules[ECU_MODULE_TYPE_IGNPOWER][instance].params[ECU_COMMON_WRITE][ECU_MODULE_IGNPOWER_WRITE_PARAM_OPERATING_TRIGGER_SIGNAL].valid = false;
-    }
   }
 }
 

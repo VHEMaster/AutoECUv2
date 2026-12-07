@@ -13,14 +13,14 @@
 #include "config_gpio.h"
 #include "time.h"
 #include "ckp.h"
-
-typedef void (*ignpower_signal_update_cb_t)(void *usrdata, bool ignpower_active);
+#include "powermoding_types.h"
 
 typedef union {
     uint32_t data;
     struct {
         bool output_relay_error : 1;
         bool input_signal_error : 1;
+        bool ignpower_handling : 1;
     }bits;
 }ignpower_diag_t;
 
@@ -29,22 +29,10 @@ typedef struct {
 
     bool ignpower_active;
     bool output_active;
-
-    bool components_trigger;
-    bool crankshaft_trigger;
-
-    bool components_operating;
-    bool crankshaft_operating;
-
-    bool components_operating_signal;
 }ignpower_data_t;
 
 typedef struct {
-    ecu_sensor_ckp_t sensor_ckp;
-    ckp_ctx_t *ckp_ctx;
-
-    ignpower_signal_update_cb_t signal_update_cb;
-    void *signal_update_usrdata;
+    ecu_powermoding_cb_funcs_t powermoding_funcs;
 }ignpower_init_ctx_t;
 
 typedef struct {
@@ -57,20 +45,14 @@ typedef struct {
 
     bool input_signal_pin_locked;
     bool output_relay_pin_locked;
-    bool min_delay_elapsed;
-    bool min_operation_elapsed;
-    bool min_crankshaft_elapsed;
 
     ignpower_diag_t diag;
     ignpower_data_t data;
-    ckp_data_t ckp_data;
 
     input_id_t input_signal_pin;
     output_id_t output_relay_pin;
     time_us_t status_time;
     time_us_t output_time;
-    time_us_t operating_time;
-    time_us_t crankshaft_time;
 
 }ignpower_ctx_t;
 
@@ -78,17 +60,10 @@ error_t ignpower_init(ignpower_ctx_t *ctx, const ignpower_init_ctx_t *init_ctx);
 error_t ignpower_configure(ignpower_ctx_t *ctx, const ignpower_config_t *config);
 error_t ignpower_reset(ignpower_ctx_t *ctx);
 
-error_t ignpower_is_active(ignpower_ctx_t *ctx, bool *ignpower_active);
-
 error_t ignpower_get_data(ignpower_ctx_t *ctx, ignpower_data_t *data);
 error_t ignpower_get_diag(ignpower_ctx_t *ctx, ignpower_diag_t *diag);
 
-void ignpower_components_trigger_operating_signal(ignpower_ctx_t *ctx);
-void ignpower_components_set_operating(ignpower_ctx_t *ctx, bool components_operating);
-
-void ignpower_loop_main(ignpower_ctx_t *ctx);
 void ignpower_loop_slow(ignpower_ctx_t *ctx);
-void ignpower_loop_fast(ignpower_ctx_t *ctx);
 
 
 #endif /* MODULES_IGNPOWER_INC_IGNPOWER_H_ */

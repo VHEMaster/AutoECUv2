@@ -149,8 +149,8 @@ error_t ecu_modules_indication_configure(ecu_module_indication_t instance, const
     indication_ctx = &ecu_modules_indication_ctx[instance];
 
     if(config->enabled) {
-      err = ecu_modules_ignpower_register_cb(config->module_ignpower, ecu_modules_indication_ignpower_signal_update_cb, indication_ctx);
-      BREAK_IF(err != E_OK);
+      //err = ecu_modules_ignpower_register_cb(config->module_ignpower, ecu_modules_indication_ignpower_signal_update_cb, indication_ctx);
+      //BREAK_IF(err != E_OK);
     }
 
     err = indication_configure(indication_ctx->ctx, config);

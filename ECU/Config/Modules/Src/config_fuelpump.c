@@ -133,8 +133,8 @@ error_t ecu_modules_fuelpump_configure(ecu_module_fuelpump_t instance, const fue
     fuelpump_ctx = &ecu_modules_fuelpump_ctx[instance];
 
     if(config->enabled) {
-      err = ecu_modules_ignpower_register_cb(config->module_ignpower, ecu_modules_fuelpump_ignpower_signal_update_cb, fuelpump_ctx);
-      BREAK_IF(err != E_OK);
+      //err = ecu_modules_ignpower_register_cb(config->module_ignpower, ecu_modules_fuelpump_ignpower_signal_update_cb, fuelpump_ctx);
+      //BREAK_IF(err != E_OK);
     }
 
     err = fuelpump_configure(fuelpump_ctx->ctx, config);

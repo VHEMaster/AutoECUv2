@@ -9,8 +9,6 @@
 #include "compiler.h"
 #include <string.h>
 
-static void ignpower_ckp_signal_update(ignpower_ctx_t *ctx, const ckp_data_t *data);
-
 error_t ignpower_init(ignpower_ctx_t *ctx, const ignpower_init_ctx_t *init_ctx)
 {
   error_t err = E_OK;
@@ -84,8 +82,6 @@ error_t ignpower_configure(ignpower_ctx_t *ctx, const ignpower_config_t *config)
       now = time_now_us();
       ctx->status_time = now;
       ctx->output_time = now;
-      ctx->operating_time = now;
-      ctx->crankshaft_time = now;
 
       ctx->configured = true;
     }
@@ -125,6 +121,7 @@ error_t ignpower_reset(ignpower_ctx_t *ctx)
 
 void ignpower_loop_slow(ignpower_ctx_t *ctx)
 {
+  ecu_powermoding_mode_t powermode;
   time_delta_us_t time_debounce;
   input_value_t input_value;
   bool input_bool;
@@ -134,13 +131,6 @@ void ignpower_loop_slow(ignpower_ctx_t *ctx)
   if(ctx->ready) {
     if(ctx->configured) {
       now = time_now_us();
-
-      if(ctx->init.ckp_ctx != NULL) {
-        err = ckp_get_value(ctx->init.ckp_ctx, &ctx->ckp_data);
-        if(err == E_OK) {
-          ignpower_ckp_signal_update(ctx, &ctx->ckp_data);
-        }
-      }
 
       input_bool = ctx->data.ignpower_active;
       err = input_get_value(ctx->input_signal_pin, &input_value, NULL);
@@ -161,62 +151,41 @@ void ignpower_loop_slow(ignpower_ctx_t *ctx)
         if(time_diff(now, ctx->status_time) >= time_debounce) {
           ctx->data.ignpower_active = input_bool;
           ctx->status_time = now;
-          if(ctx->init.signal_update_cb) {
-            ctx->init.signal_update_cb(ctx->init.signal_update_usrdata, ctx->data.ignpower_active);
-          }
         }
       } else {
         ctx->status_time = now;
       }
 
+
       if(ctx->data.ignpower_active) {
-        ctx->output_time = now;
-        ctx->min_delay_elapsed = false;
-      } else if(!ctx->min_delay_elapsed) {
-        if(time_diff(now, ctx->output_time) >= ctx->config.output_shutdown_min_delay) {
-          ctx->min_delay_elapsed = true;
-        }
-      }
-
-      if(ctx->config.components_operating_trigger) {
-        ctx->data.components_trigger = ctx->data.components_operating | ctx->data.components_operating_signal;
-        ctx->data.components_operating_signal = false;
-        if(ctx->data.components_trigger) {
-          ctx->operating_time = now;
-          ctx->min_operation_elapsed = false;
-        } else if(!ctx->min_operation_elapsed) {
-          if(time_diff(now, ctx->operating_time) >= ctx->config.output_shutdown_operation_delay) {
-            ctx->min_operation_elapsed = true;
+        if(ctx->init.powermoding_funcs.request != NULL) {
+          err = ctx->init.powermoding_funcs.request(POWERMODING_REQ_IGNITION);
+          if(err != E_OK) {
+            ctx->diag.bits.ignpower_handling = true;
           }
         }
       } else {
-        ctx->operating_time = now;
-        ctx->min_operation_elapsed = true;
-        ctx->data.components_trigger = false;
-      }
-
-      if(ctx->config.crankshaft_operating_trigger) {
-        ctx->data.crankshaft_trigger = ctx->data.crankshaft_operating;
-        if(ctx->data.crankshaft_trigger) {
-          ctx->crankshaft_time = now;
-          ctx->min_crankshaft_elapsed = false;
-        } else if(!ctx->min_crankshaft_elapsed) {
-          if(time_diff(now, ctx->crankshaft_time) >= ctx->config.output_shutdown_crankshaft_delay) {
-            ctx->min_crankshaft_elapsed = true;
+        if(ctx->init.powermoding_funcs.reset != NULL) {
+          err = ctx->init.powermoding_funcs.reset();
+          if(err != E_OK) {
+            ctx->diag.bits.ignpower_handling = true;
           }
         }
-      } else {
-        ctx->crankshaft_time = now;
-        ctx->min_crankshaft_elapsed = true;
-        ctx->data.crankshaft_trigger = false;
       }
 
-      if(ctx->data.ignpower_active || !ctx->min_delay_elapsed ||
-          ctx->data.components_trigger || !ctx->min_operation_elapsed ||
-          ctx->data.crankshaft_trigger || !ctx->min_crankshaft_elapsed) {
-        ctx->data.output_active = true;
+      if(ctx->init.powermoding_funcs.mode_get != NULL) {
+        err = ctx->init.powermoding_funcs.mode_get(&powermode);
+        if(err == E_OK) {
+          if(powermode >= POWERMODING_MODE_IGN_INHIBITED) {
+            ctx->data.output_active = true;
+          } else {
+            ctx->data.output_active = false;
+          }
+        } else {
+          ctx->diag.bits.ignpower_handling = true;
+        }
       } else {
-        ctx->data.output_active = false;
+        ctx->data.output_active = ctx->data.ignpower_active;
       }
 
       if(ctx->output_active_prev != ctx->data.output_active) {
@@ -234,45 +203,6 @@ void ignpower_loop_slow(ignpower_ctx_t *ctx)
 
     }
   }
-}
-
-void ignpower_components_trigger_operating_signal(ignpower_ctx_t *ctx)
-{
-  do {
-    BREAK_IF(ctx == NULL);
-    BREAK_IF(ctx->configured == false);
-
-    ctx->data.components_operating_signal = true;
-
-  } while(0);
-}
-
-void ignpower_components_set_operating(ignpower_ctx_t *ctx, bool components_operating)
-
-{
-  do {
-    BREAK_IF(ctx == NULL);
-    BREAK_IF(ctx->configured == false);
-
-    ctx->data.components_operating = components_operating;
-
-  } while(0);
-}
-
-error_t ignpower_is_active(ignpower_ctx_t *ctx, bool *ignpower_active)
-{
-  error_t err = E_OK;
-
-  do {
-    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(ignpower_active == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
-
-    *ignpower_active = ctx->data.ignpower_active;
-
-  } while(0);
-
-  return err;
 }
 
 error_t ignpower_get_data(ignpower_ctx_t *ctx, ignpower_data_t *data)
@@ -305,19 +235,4 @@ error_t ignpower_get_diag(ignpower_ctx_t *ctx, ignpower_diag_t *diag)
   } while(0);
 
   return err;
-}
-
-static void ignpower_ckp_signal_update(ignpower_ctx_t *ctx, const ckp_data_t *data)
-{
-  do {
-    BREAK_IF(ctx == NULL);
-    BREAK_IF(ctx->configured == false);
-
-    if(data->validity < CKP_DATA_DETECTED) {
-      ctx->data.crankshaft_operating = false;
-    } else if(data->validity >= CKP_DATA_SYNCHRONIZED) {
-      ctx->data.crankshaft_operating = true;
-    }
-
-  } while(0);
 }

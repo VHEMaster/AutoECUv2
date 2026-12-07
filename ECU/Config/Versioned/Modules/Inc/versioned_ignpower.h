@@ -26,13 +26,6 @@ typedef struct {
     time_delta_us_t input_debounce_off_to_on;
     time_delta_us_t input_debounce_on_to_off;
 
-    bool components_operating_trigger;
-    bool crankshaft_operating_trigger;
-
-    time_delta_us_t output_shutdown_min_delay;
-    time_delta_us_t output_shutdown_operation_delay;
-    time_delta_us_t output_shutdown_crankshaft_delay;
-
     bool input_gpio_inverted;
     bool output_gpio_inverted;
 
