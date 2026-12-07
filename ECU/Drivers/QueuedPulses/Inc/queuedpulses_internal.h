@@ -44,6 +44,9 @@ typedef struct queuedpulse_output_tag {
     output_value_t value_off;
     output_value_t value_cur;
     output_id_t id;
+    bool completion_valid;
+    uint32_t pulses_completed;
+    time_us_t pulse_completed_time;
 }queuedpulse_output_t;
 
 typedef struct {

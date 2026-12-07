@@ -91,6 +91,9 @@ typedef struct {
 
     ignition_runtime_ctx_t *runtime_ignition;
 
+    bool inhibited[INJECTION_CONFIG_GROUP_MAX][ECU_CYLINDER_MAX];
+    uint32_t pulse_request_counter[INJECTION_CONFIG_GROUP_MAX][ECU_CYLINDER_MAX];
+
 }injection_ctx_t;
 
 error_t injection_init(injection_ctx_t *ctx, const injection_init_ctx_t *init_ctx);

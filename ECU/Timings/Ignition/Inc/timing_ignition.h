@@ -79,6 +79,8 @@ typedef struct {
 
     input_id_t power_voltage_pin;
 
+    bool inhibited[IGNITION_CONFIG_GROUP_MAX][ECU_CYLINDER_MAX];
+
     ignition_runtime_ctx_t runtime;
     time_us_t signal_handle_last;
 

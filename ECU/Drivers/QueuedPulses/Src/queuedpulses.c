@@ -90,6 +90,30 @@ error_t queuedpulses_output_configure(output_id_t output, output_value_t value_o
 }
 
 OPTIMIZE_FAST
+ITCM_FUNC error_t queuedpulses_get_output_state(output_id_t output, queuedpulse_output_state_t *state)
+{
+  error_t err = E_OK;
+  const queuedpulse_output_t *out;
+  uint32_t prim;
+
+  do {
+    BREAK_IF_ACTION(output < 0 || (uint32_t)output >= OUTPUTS_CHS_MAX || state == NULL, err = E_PARAM);
+
+    out = &queuedpulse_ctx.outputs[output];
+    prim = EnterCritical();
+    state->pending = out->queue_entry != NULL;
+    state->active = out->value_cur != out->value_off;
+    state->completion_valid = out->completion_valid;
+    state->pulses_completed = out->pulses_completed;
+    state->pulse_completed_time = out->pulse_completed_time;
+    ExitCritical(prim);
+
+  } while(0);
+
+  return err;
+}
+
+OPTIMIZE_FAST
 ITCM_FUNC static void queuedpulses_tim_irq_handler(TIM_HandleTypeDef *htim)
 {
   queuedpulse_timer_t *timer = NULL;
@@ -148,6 +172,9 @@ ITCM_FUNC static error_t queuedpulses_tim_handler(queuedpulse_timer_t *timer, bo
       value_temp = out->value_off;
       if(out->value_cur != value_temp) {
         (void)output_set_value(out->id, value_temp);
+        out->completion_valid = true;
+        out->pulses_completed++;
+        out->pulse_completed_time = time_now_us();
         out->value_cur = value_temp;
       }
       out->queue_entry = NULL;
@@ -157,6 +184,11 @@ ITCM_FUNC static error_t queuedpulses_tim_handler(queuedpulse_timer_t *timer, bo
       value_temp = entry->out_seq_next->value_on;
       if(out->value_cur != value_temp) {
         (void)output_set_value(out->id, value_temp);
+        if(value_temp == out->value_off) {
+          out->completion_valid = true;
+          out->pulses_completed++;
+          out->pulse_completed_time = time_now_us();
+        }
         out->value_cur = value_temp;
       }
       out->queue_entry = entry->out_seq_next;

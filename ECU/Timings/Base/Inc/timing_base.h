@@ -119,6 +119,27 @@ typedef struct {
     ecu_powermoding_cb_funcs_t powermoding_funcs;
 }timing_base_init_ctx_t;
 
+typedef enum {
+  TIMING_BASE_POWERMODING_STOPPED = 0,
+  TIMING_BASE_POWERMODING_RUNNING,
+  TIMING_BASE_POWERMODING_RUNDOWN,
+  TIMING_BASE_POWERMODING_DRAIN,
+}timing_base_powermoding_state_t;
+
+typedef struct {
+    uint32_t pulse_counter;
+    bool initialized;
+    bool complete;
+}timing_base_powermoding_ignition_ctx_t;
+
+typedef struct {
+    timing_base_powermoding_state_t state;
+    bool request_active;
+    bool ignition_enabled;
+    uint32_t injection_request_counter[INJECTION_CONFIG_GROUP_MAX][ECU_CYLINDER_MAX];
+    timing_base_powermoding_ignition_ctx_t ignition[IGNITION_CONFIG_GROUP_MAX][ECU_CYLINDER_MAX];
+}timing_base_powermoding_ctx_t;
+
 typedef struct {
     bool configured;
 
@@ -126,6 +147,8 @@ typedef struct {
     void *injection_ctx;
     void *cybalance_ctx;
     void *knockwindow_ctx;
+
+    timing_base_powermoding_ctx_t powermoding;
 }timing_base_runtime_t;
 
 typedef struct {
@@ -146,6 +169,8 @@ typedef struct {
 error_t timing_base_init(timing_base_ctx_t *ctx, const timing_base_init_ctx_t *init_ctx);
 error_t timing_base_configure(timing_base_ctx_t *ctx, const timing_base_config_t *config);
 error_t timing_base_reset(timing_base_ctx_t *ctx);
+
+void timing_base_loop_fast(timing_base_ctx_t *ctx);
 
 void timing_base_ckp_signal_update(timing_base_ctx_t *ctx, const ckp_data_t *data, const ckp_diag_t *diag);
 void timing_base_cmp_signal_update(timing_base_ctx_t *ctx, ecu_sensor_cmp_t cmp_instance, const cmp_data_t *data, const cmp_diag_t *diag);

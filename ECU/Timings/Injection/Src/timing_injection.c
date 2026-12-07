@@ -719,29 +719,32 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                           runtime_cy->time_pulse = pulse_time_cy;
                           runtime_cy->dutycycle = dutycycle_cy;
 
-                          if(pulse_time_cy) {
-                            delta_us = LROUNDF((signal_prepare_advance + degrees_before_prepare) * us_per_degree);
-                            if(delta_us >= 0) {
-                              time_to_activate = time_add(crankshaft_data_cy->sensor_data.current.timestamp, delta_us);
-                            } else {
-                              time_to_activate = time_sub(crankshaft_data_cy->sensor_data.current.timestamp, -delta_us);
-                            }
-                            time_to_inject = time_add(time_to_activate, LROUNDF(pulse_time_cy));
+                          if(!ctx->inhibited[gr][cy]) {
+                            if(pulse_time_cy) {
+                              delta_us = LROUNDF((signal_prepare_advance + degrees_before_prepare) * us_per_degree);
+                              if(delta_us >= 0) {
+                                time_to_activate = time_add(crankshaft_data_cy->sensor_data.current.timestamp, delta_us);
+                              } else {
+                                time_to_activate = time_sub(crankshaft_data_cy->sensor_data.current.timestamp, -delta_us);
+                              }
+                              time_to_inject = time_add(time_to_activate, LROUNDF(pulse_time_cy));
 
-                            runtime_cy->time_start = time_now_tick();
-                            err = timing_pulse_schedule(cy_config->output_pin,
-                                time_to_activate, time_to_inject,
-                                TIMING_LATE_POLICY_KEEP_WIDTH);
-                            runtime_cy->time_end = time_now_tick();
-                            runtime_cy->time_diff = time_diff(runtime_cy->time_end, runtime_cy->time_start) * TIME_US_IN_TICK;
-                            BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+                              runtime_cy->time_start = time_now_tick();
+                              err = timing_pulse_schedule(cy_config->output_pin,
+                                  time_to_activate, time_to_inject,
+                                  TIMING_LATE_POLICY_KEEP_WIDTH);
+                              runtime_cy->time_end = time_now_tick();
+                              runtime_cy->time_diff = time_diff(runtime_cy->time_end, runtime_cy->time_start) * TIME_US_IN_TICK;
+                              BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+                            }
+                            ctx->pulse_request_counter[gr][cy]++;
+
+                            if(runtime_ignition != NULL && ignition_acceptance_cy != NULL) {
+                              *ignition_acceptance_cy = runtime_ignition->input_banked[bank_cy].ignition_advance;
+                            }
                           }
 
                           runtime_cy->scheduled = true;
-
-                          if(runtime_ignition != NULL && ignition_acceptance_cy != NULL) {
-                            *ignition_acceptance_cy = runtime_ignition->input_banked[bank_cy].ignition_advance;
-                          }
                         }
                       } else {
                         if(degrees_before_inject_prev - degrees_before_inject_cur < -90.0f) {

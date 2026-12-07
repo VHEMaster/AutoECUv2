@@ -65,7 +65,7 @@ static const ecu_config_timings_config_t ecu_config_timings = {
         {
             .loop_slow = (ecu_timing_loop_func_t)NULL,
             .loop_main = (ecu_timing_loop_func_t)NULL,
-            .loop_fast = (ecu_timing_loop_func_t)NULL,
+            .loop_fast = (ecu_timing_loop_func_t)timing_base_loop_fast,
             .instance_max = ECU_TIMING_BASE_MAX,
             .params_read_count = ECU_TIMING_BASE_READ_PARAM_MAX,
             .params_write_count = ECU_TIMING_BASE_WRITE_PARAM_MAX,

@@ -435,7 +435,7 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
                         }
                         time_to_ignite = time_add(time_to_saturate, LROUNDF(saturation_time));
 
-                        if(input_allowed_b[bank_cy]) {
+                        if(input_allowed_b[bank_cy] && !ctx->inhibited[gr][cy]) {
                           runtime_cy->time_start = time_now_tick();
                           err = timing_pulse_schedule(group_config->cylinders[cy].output_pin,
                               time_to_saturate, time_to_ignite,
