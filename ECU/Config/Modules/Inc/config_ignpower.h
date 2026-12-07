@@ -13,11 +13,13 @@
 
 typedef enum {
   ECU_MODULE_IGNPOWER_READ_PARAM_INPUT_ACTIVE = 0,
-  ECU_MODULE_IGNPOWER_READ_PARAM_OUTPUT_ACTIVE = 0,
+  ECU_MODULE_IGNPOWER_READ_PARAM_OUTPUT_ACTIVE,
   ECU_MODULE_IGNPOWER_READ_PARAM_MAX
 }ecu_module_ignpower_read_params_t;
 
 typedef enum {
+  ECU_MODULE_IGNPOWER_WRITE_PARAM_INPUT_OVERRIDE = 0,
+  ECU_MODULE_IGNPOWER_WRITE_PARAM_OUTPUT_OVERRIDE,
   ECU_MODULE_IGNPOWER_WRITE_PARAM_MAX
 }ecu_module_ignpower_write_params_t;
 
@@ -28,5 +30,8 @@ error_t ecu_modules_ignpower_reset(ecu_module_ignpower_t instance);
 
 error_t ecu_modules_ignpower_get_data(ecu_module_ignpower_t instance, ignpower_data_t *data);
 error_t ecu_modules_ignpower_get_diag(ecu_module_ignpower_t instance, ignpower_diag_t *diag);
+
+error_t ecu_modules_ignpower_set_input_override(ecu_module_ignpower_t instance, bool valid, bool active);
+error_t ecu_modules_ignpower_set_output_override(ecu_module_ignpower_t instance, bool valid, bool active);
 
 #endif /* CONFIG_INC_CONFIG_IGNPOWER_H_ */

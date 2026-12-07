@@ -42,6 +42,7 @@ error_t ignpower_configure(ignpower_ctx_t *ctx, const ignpower_config_t *config)
     }
 
     ctx->configured = false;
+    ctx->output_active_prev = false;
 
     if(&ctx->config != config) {
       memcpy(&ctx->config, config, sizeof(ignpower_config_t));
@@ -77,6 +78,9 @@ error_t ignpower_configure(ignpower_ctx_t *ctx, const ignpower_config_t *config)
 
         err = ecu_config_gpio_output_get_id(ctx->config.output_relay_pin, &ctx->output_relay_pin);
         BREAK_IF(err != E_OK);
+
+        err = ecu_config_gpio_output_write(ctx->config.output_relay_pin, ctx->config.output_gpio_inverted);
+        BREAK_IF(err != E_OK);
       }
 
       now = time_now_us();
@@ -102,6 +106,12 @@ error_t ignpower_reset(ignpower_ctx_t *ctx)
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
+    BREAK_IF_ACTION(ctx->configured == false, err = E_NOTRDY);
+
+    if(ctx->init.powermoding_funcs.reset != NULL) {
+      err = ctx->init.powermoding_funcs.reset();
+      BREAK_IF(err != E_OK);
+    }
 
     if(ctx->input_signal_pin_locked != false) {
       (void)ecu_config_gpio_input_unlock(ctx->config.input_signal_pin);
@@ -109,9 +119,11 @@ error_t ignpower_reset(ignpower_ctx_t *ctx)
     }
 
     if(ctx->output_relay_pin_locked != false) {
+      (void)ecu_config_gpio_output_write(ctx->config.output_relay_pin, ctx->config.output_gpio_inverted);
       (void)ecu_config_gpio_output_unlock(ctx->config.output_relay_pin);
       ctx->output_relay_pin_locked = false;
     }
+
     ctx->configured = false;
 
   } while(0);
@@ -125,6 +137,7 @@ void ignpower_loop_slow(ignpower_ctx_t *ctx)
   time_delta_us_t time_debounce;
   input_value_t input_value;
   bool input_bool;
+  bool output_bool;
   time_us_t now;
   error_t err;
 
@@ -132,7 +145,7 @@ void ignpower_loop_slow(ignpower_ctx_t *ctx)
     if(ctx->configured) {
       now = time_now_us();
 
-      input_bool = ctx->data.ignpower_active;
+      input_bool = ctx->data.input_physical;
       err = input_get_value(ctx->input_signal_pin, &input_value, NULL);
       if(err == E_OK) {
         input_bool = input_value ? true : false;
@@ -141,7 +154,7 @@ void ignpower_loop_slow(ignpower_ctx_t *ctx)
         ctx->diag.bits.input_signal_error = true;
       }
 
-      if(input_bool != ctx->data.ignpower_active) {
+      if(input_bool != ctx->data.input_physical) {
         if(input_bool) {
           time_debounce = ctx->config.input_debounce_off_to_on;
         } else {
@@ -149,15 +162,20 @@ void ignpower_loop_slow(ignpower_ctx_t *ctx)
         }
 
         if(time_diff(now, ctx->status_time) >= time_debounce) {
-          ctx->data.ignpower_active = input_bool;
+          ctx->data.input_physical = input_bool;
           ctx->status_time = now;
         }
       } else {
         ctx->status_time = now;
       }
 
+      if(ctx->data.input_override_valid) {
+        ctx->data.input_active = ctx->data.input_override_value;
+      } else {
+        ctx->data.input_active = ctx->data.input_physical;
+      }
 
-      if(ctx->data.ignpower_active) {
+      if(ctx->data.input_active) {
         if(ctx->init.powermoding_funcs.request != NULL) {
           err = ctx->init.powermoding_funcs.request(POWERMODING_REQ_IGNITION);
           if(err != E_OK) {
@@ -185,12 +203,18 @@ void ignpower_loop_slow(ignpower_ctx_t *ctx)
           ctx->diag.bits.ignpower_handling = true;
         }
       } else {
-        ctx->data.output_active = ctx->data.ignpower_active;
+        ctx->data.output_active = ctx->data.input_active;
+      }
+
+      if(ctx->data.output_override_valid) {
+        ctx->data.output_active = ctx->data.output_override_value;
       }
 
       if(ctx->output_active_prev != ctx->data.output_active) {
         if(ctx->output_relay_pin_locked) {
-          err = output_set_value(ctx->output_relay_pin, ctx->data.output_active);
+          output_bool = ctx->data.output_active;
+          output_bool ^= ctx->config.output_gpio_inverted;
+          err = output_set_value(ctx->output_relay_pin, output_bool);
           if(err == E_OK) {
             ctx->output_active_prev = ctx->data.output_active;
           } else {
@@ -231,6 +255,38 @@ error_t ignpower_get_diag(ignpower_ctx_t *ctx, ignpower_diag_t *diag)
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
 
     *diag = ctx->diag;
+
+  } while(0);
+
+  return err;
+}
+
+error_t ignpower_set_input_override(ignpower_ctx_t *ctx, bool valid, bool active)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
+
+    ctx->data.input_override_valid = valid;
+    ctx->data.input_override_value = active;
+
+  } while(0);
+
+  return err;
+}
+
+error_t ignpower_set_output_override(ignpower_ctx_t *ctx, bool valid, bool active)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
+
+    ctx->data.output_override_valid = valid;
+    ctx->data.output_override_value = active;
 
   } while(0);
 

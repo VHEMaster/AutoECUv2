@@ -169,3 +169,36 @@ error_t ecu_modules_ignpower_get_diag(ecu_module_ignpower_t instance, ignpower_d
   return err;
 }
 
+error_t ecu_modules_ignpower_set_input_override(ecu_module_ignpower_t instance, bool valid, bool active)
+{
+  error_t err = E_OK;
+  ecu_modules_ignpower_ctx_t *ignpower_ctx;
+
+  do {
+    BREAK_IF_ACTION(instance >= ECU_MODULE_IGNPOWER_MAX, err = E_PARAM);
+
+    ignpower_ctx = &ecu_modules_ignpower_ctx[instance];
+
+    err = ignpower_set_input_override(ignpower_ctx->ctx, valid, active);
+
+  } while(0);
+
+  return err;
+}
+
+error_t ecu_modules_ignpower_set_output_override(ecu_module_ignpower_t instance, bool valid, bool active)
+{
+  error_t err = E_OK;
+  ecu_modules_ignpower_ctx_t *ignpower_ctx;
+
+  do {
+    BREAK_IF_ACTION(instance >= ECU_MODULE_IGNPOWER_MAX, err = E_PARAM);
+
+    ignpower_ctx = &ecu_modules_ignpower_ctx[instance];
+
+    err = ignpower_set_output_override(ignpower_ctx->ctx, valid, active);
+
+  } while(0);
+
+  return err;
+}

@@ -27,8 +27,14 @@ typedef union {
 typedef struct {
     bool enabled;
 
-    bool ignpower_active;
+    bool input_physical;
+    bool input_active;
     bool output_active;
+
+    bool input_override_valid;
+    bool input_override_value;
+    bool output_override_valid;
+    bool output_override_value;
 }ignpower_data_t;
 
 typedef struct {
@@ -64,6 +70,9 @@ error_t ignpower_get_data(ignpower_ctx_t *ctx, ignpower_data_t *data);
 error_t ignpower_get_diag(ignpower_ctx_t *ctx, ignpower_diag_t *diag);
 
 void ignpower_loop_slow(ignpower_ctx_t *ctx);
+
+error_t ignpower_set_input_override(ignpower_ctx_t *ctx, bool valid, bool active);
+error_t ignpower_set_output_override(ignpower_ctx_t *ctx, bool valid, bool active);
 
 
 #endif /* MODULES_IGNPOWER_INC_IGNPOWER_H_ */
