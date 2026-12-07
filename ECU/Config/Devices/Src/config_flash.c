@@ -38,8 +38,8 @@ static const qspi_init_t ecu_devices_flash_init_ctx[ECU_DEVICE_FLASH_MAX] = {
       .otp_size = 2048,
       .prot_size = QSPI_BPR_SIZE,
 
-      .delay_program_time = 1.0 * TIME_US_IN_MS,
-      .delay_sector_erase = 18 * TIME_US_IN_MS,
+      .delay_program_time = 0.8 * TIME_US_IN_MS,
+      .delay_sector_erase = 15 * TIME_US_IN_MS,
       .delay_chip_erase = 35 * TIME_US_IN_MS,
 
       .timeout_program_time = 3 * TIME_US_IN_MS,
