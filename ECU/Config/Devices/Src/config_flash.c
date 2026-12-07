@@ -21,7 +21,7 @@ typedef struct {
 
 static BUFFER_DMA qspi_dma_ctx_t ecu_devices_flash_dma_ctx[ECU_DEVICE_FLASH_MAX];
 
-POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_QSPI, ECU_DEVICE_FLASH_1);
+POWERMODING_FUNCS_DEFINE_CRITICAL(static, POWERMODING_USER_QSPI, ECU_DEVICE_FLASH_1);
 
 static const qspi_init_t ecu_devices_flash_init_ctx[ECU_DEVICE_FLASH_MAX] = {
     [ECU_DEVICE_FLASH_1] = {

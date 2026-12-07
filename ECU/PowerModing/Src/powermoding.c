@@ -90,8 +90,6 @@ void powermoding_loop_slow(void)
   do {
     BREAK_IF(ctx->configured != true);
 
-    powermoding_get_mode_requested(ctx);
-
     powermoding_fsm(ctx);
 
   } while(0);
@@ -129,6 +127,9 @@ error_t powermoding_get_user_request(ecu_powermoding_user_t user, ecu_powermodin
 
 error_t powermoding_user_request(ecu_powermoding_user_t user, ecu_powermoding_request_t mode_request)
 {
+#ifdef CORE_CM7
+  bool changed;
+#endif /* CORE_CM7 */
   error_t err = E_OK;
   ecu_powermoding_ctx_t *ctx = &powermoding_ctx;
 
@@ -138,7 +139,13 @@ error_t powermoding_user_request(ecu_powermoding_user_t user, ecu_powermoding_re
     BREAK_IF_ACTION(mode_request >= POWERMODING_REQ_MAX, err = E_PARAM);
 
 #ifdef CORE_CM7
-    ATOMIC_STORE(ctx->requests_user[user], mode_request);
+    changed = mode_request != ATOMIC_LOAD(ctx->requests_user[user]);
+    if(changed) {
+      ATOMIC_STORE_RELAXED(ctx->requests_user[user], mode_request);
+      ATOMIC_STORE(ctx->request_updated, true);
+    } else {
+      ATOMIC_STORE(ctx->requests_user[user], mode_request);
+    }
 #else /* CORE_CM4 */
     err = powermoding_ipc_call(&ctx->ipc, ECU_IPC_RPC_FUNC_POWERMODING_USER_REQUEST, user, mode_request, NULL, NULL);
     BREAK_IF(err != E_OK);
@@ -151,6 +158,9 @@ error_t powermoding_user_request(ecu_powermoding_user_t user, ecu_powermoding_re
 
 error_t powermoding_user_reset(ecu_powermoding_user_t user)
 {
+#ifdef CORE_CM7
+  bool changed;
+#endif /* CORE_CM7 */
   error_t err = E_OK;
   ecu_powermoding_ctx_t *ctx = &powermoding_ctx;
 
@@ -159,7 +169,13 @@ error_t powermoding_user_reset(ecu_powermoding_user_t user)
     BREAK_IF_ACTION(user >= POWERMODING_USER_MAX, err = E_PARAM);
 
 #ifdef CORE_CM7
-    ATOMIC_STORE(ctx->requests_user[user], POWERMODING_REQ_SHUTDOWN);
+    changed = POWERMODING_REQ_SHUTDOWN != ATOMIC_LOAD(ctx->requests_user[user]);
+    if(changed) {
+      ATOMIC_STORE_RELAXED(ctx->requests_user[user], POWERMODING_REQ_SHUTDOWN);
+      ATOMIC_STORE(ctx->request_updated, true);
+    } else {
+      ATOMIC_STORE(ctx->requests_user[user], POWERMODING_REQ_SHUTDOWN);
+    }
 #else /* CORE_CM4 */
     err = powermoding_ipc_call(&ctx->ipc, ECU_IPC_RPC_FUNC_POWERMODING_USER_RESET, user, 0u, NULL, NULL);
     BREAK_IF(err != E_OK);

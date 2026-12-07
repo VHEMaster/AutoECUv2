@@ -15,11 +15,13 @@ void powermoding_switch_shutdown(ecu_powermoding_ctx_t *ctx)
   //TODO: IMPLEMENT
 }
 
+OPTIMIZE_FAST INLINE
 void powermoding_get_mode_requested(ecu_powermoding_ctx_t *ctx)
 {
   ecu_powermoding_request_t mode_requested;
   ecu_powermoding_request_t request;
 
+  ctx->request_updated = false;
   mode_requested = POWERMODING_REQ_SHUTDOWN;
   for(ecu_powermoding_user_t u = 0; u < POWERMODING_USER_MAX; u++) {
     if(ctx->config->user_ignore[u] == false) {

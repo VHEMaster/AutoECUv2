@@ -8,6 +8,7 @@
 #ifndef POWERMODING_INC_POWERMODING_DEFINES_H_
 #define POWERMODING_INC_POWERMODING_DEFINES_H_
 
+#include "compiler.h"
 #include "powermoding.h"
 #include "powermoding_types.h"
 
@@ -32,6 +33,32 @@
   attribute error_t POWERMODING_FUNCS_DEFINITION(user, index, mode_get)(ecu_powermoding_mode_t *p_mode) \
   { \
     return powermoding_mode_get(p_mode); \
+  }
+
+#define POWERMODING_FUNCS_DEFINE_CRITICAL(attribute, user, index)  \
+  attribute error_t POWERMODING_FUNCS_DEFINITION(user, index, request)(ecu_powermoding_request_t request) \
+  { \
+    error_t err; \
+    uint32_t prim = EnterCritical(); \
+    err = powermoding_user_request(user + index, request); \
+    ExitCritical(prim); \
+    return err; \
+  } \
+  attribute error_t POWERMODING_FUNCS_DEFINITION(user, index, reset)(void) \
+  { \
+    error_t err; \
+    uint32_t prim = EnterCritical(); \
+    err = powermoding_user_reset(user + index); \
+    ExitCritical(prim); \
+    return err; \
+  } \
+  attribute error_t POWERMODING_FUNCS_DEFINITION(user, index, mode_get)(ecu_powermoding_mode_t *p_mode) \
+  { \
+    error_t err; \
+    uint32_t prim = EnterCritical(); \
+    err = powermoding_mode_get(p_mode); \
+    ExitCritical(prim); \
+    return err; \
   }
 
 #endif /* POWERMODING_INC_POWERMODING_DEFINES_H_ */

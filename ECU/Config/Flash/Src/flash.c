@@ -12,7 +12,7 @@
 #include "flash_memory_layout.h"
 #include "powermoding_defines.h"
 
-POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_FLASH, 0);
+POWERMODING_FUNCS_DEFINE_CRITICAL(static, POWERMODING_USER_FLASH, 0);
 
 static const ecu_powermoding_cb_funcs_t flash_powermoding_cb_funcs =
     POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_FLASH, 0);

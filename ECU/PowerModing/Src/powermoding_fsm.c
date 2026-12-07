@@ -22,60 +22,77 @@ static void powermoding_fsm_mode_running(ecu_powermoding_ctx_t *ctx);
 void powermoding_fsm(ecu_powermoding_ctx_t *ctx)
 {
   ecu_powermoding_mode_t mode_prev;
+  ecu_powermoding_request_t requested_old;
   time_us_t now;
   time_delta_us_t time_delta;
+  uint32_t prim;
 
-  mode_prev = ctx->mode_current;
+  powermoding_get_mode_requested(ctx);
 
-  switch(mode_prev) {
-    case POWERMODING_MODE_SHUTDOWN:
-      powermoding_fsm_mode_shutdown(ctx);
-      break;
-    case POWERMODING_MODE_AWAKE:
-      powermoding_fsm_mode_awake(ctx);
-      break;
-    case POWERMODING_MODE_IGN_INHIBITED:
-      powermoding_fsm_mode_inhibited(ctx);
-      break;
-    case POWERMODING_MODE_IGN_RUNDOWN:
-      powermoding_fsm_mode_rundown(ctx);
-      break;
-    case POWERMODING_MODE_IGN_TURBOTIMER:
-      powermoding_fsm_mode_turbotimer(ctx);
-      break;
-    case POWERMODING_MODE_IGNITION:
-      powermoding_fsm_mode_ignition(ctx);
-      break;
-    case POWERMODING_MODE_CRANKING:
-      powermoding_fsm_mode_cranking(ctx);
-      break;
-    case POWERMODING_MODE_RUNNING:
-      powermoding_fsm_mode_running(ctx);
-      break;
-    default:
-      ctx->mode_current = POWERMODING_MODE_SHUTDOWN;
-      ctx->mode_request = POWERMODING_MODE_SHUTDOWN;
-      ctx->mode_switch_timestamp = time_now_us();
-      break;
-  }
+  while(true) {
+    mode_prev = ctx->mode_current;
 
-  now = time_now_us();
-  if(ctx->mode_current >= POWERMODING_MODE_MAX ||
-      ctx->mode_request >= POWERMODING_MODE_MAX) {
-    ctx->mode_current = POWERMODING_MODE_UNKNOWN;
-    ctx->mode_request = POWERMODING_MODE_UNKNOWN;
-    ctx->mode_debounce_request = POWERMODING_MODE_UNKNOWN;
-  } else if(ctx->mode_current != ctx->mode_request) {
-    if(ctx->mode_debounce_request != ctx->mode_request) {
-      ctx->mode_debounce_timestamp = now;
-      ctx->mode_debounce_request = ctx->mode_request;
+    switch(mode_prev) {
+      case POWERMODING_MODE_SHUTDOWN:
+        powermoding_fsm_mode_shutdown(ctx);
+        break;
+      case POWERMODING_MODE_AWAKE:
+        powermoding_fsm_mode_awake(ctx);
+        break;
+      case POWERMODING_MODE_IGN_INHIBITED:
+        powermoding_fsm_mode_inhibited(ctx);
+        break;
+      case POWERMODING_MODE_IGN_RUNDOWN:
+        powermoding_fsm_mode_rundown(ctx);
+        break;
+      case POWERMODING_MODE_IGN_TURBOTIMER:
+        powermoding_fsm_mode_turbotimer(ctx);
+        break;
+      case POWERMODING_MODE_IGNITION:
+        powermoding_fsm_mode_ignition(ctx);
+        break;
+      case POWERMODING_MODE_CRANKING:
+        powermoding_fsm_mode_cranking(ctx);
+        break;
+      case POWERMODING_MODE_RUNNING:
+        powermoding_fsm_mode_running(ctx);
+        break;
+      default:
+        ctx->mode_current = POWERMODING_MODE_SHUTDOWN;
+        ctx->mode_request = POWERMODING_MODE_SHUTDOWN;
+        ctx->mode_switch_timestamp = time_now_us();
+        break;
     }
-    time_delta = ctx->config->mode_to_mode_debounce[ctx->mode_current][ctx->mode_request];
-    if(time_diff(now, ctx->mode_debounce_timestamp) >= time_delta) {
-      ctx->mode_current = ctx->mode_request;
+
+    now = time_now_us();
+    if(ctx->mode_current >= POWERMODING_MODE_MAX ||
+        ctx->mode_request >= POWERMODING_MODE_MAX) {
+      ctx->mode_current = POWERMODING_MODE_UNKNOWN;
+      ctx->mode_request = POWERMODING_MODE_UNKNOWN;
+      ctx->mode_debounce_request = POWERMODING_MODE_UNKNOWN;
+    } else if(ctx->mode_current != ctx->mode_request) {
+      if(ctx->mode_debounce_request != ctx->mode_request) {
+        ctx->mode_debounce_timestamp = now;
+        ctx->mode_debounce_request = ctx->mode_request;
+      }
+      time_delta = ctx->config->mode_to_mode_debounce[ctx->mode_current][ctx->mode_request];
+      if(time_diff(now, ctx->mode_debounce_timestamp) >= time_delta) {
+        prim = EnterCritical();
+        if(ctx->request_updated == true) {
+          requested_old = ctx->requested;
+          powermoding_get_mode_requested(ctx);
+          if(ctx->requested != requested_old) {
+            ExitCritical(prim);
+            continue;
+          }
+        }
+        ctx->mode_current = ctx->mode_request;
+        ExitCritical(prim);
+      }
+    } else {
+      ctx->mode_debounce_request = ctx->mode_current;
     }
-  } else {
-    ctx->mode_debounce_request = ctx->mode_current;
+    break;
   }
 
   if(ctx->mode_current != mode_prev) {

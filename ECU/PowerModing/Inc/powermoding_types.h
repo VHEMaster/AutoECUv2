@@ -64,6 +64,7 @@ typedef struct {
     ecu_powermoding_mode_t mode_debounce_request;
     ecu_powermoding_request_t requested;
     ecu_powermoding_request_t requests_user[POWERMODING_USER_MAX];
+    bool request_updated;
 
     ecu_powermoding_state_flag_t state_flags;
 
