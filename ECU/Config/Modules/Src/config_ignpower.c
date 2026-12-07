@@ -20,8 +20,8 @@ typedef struct {
 }ecu_modules_ignpower_ctx_t;
 
 static const ignpower_config_t ecu_modules_ignpower_config_default = {
-    .input_debounce_off_to_on = 100 * TIME_US_IN_MS,
-    .input_debounce_on_to_off = 100 * TIME_US_IN_MS,
+    .input_debounce_off_to_on = 20 * TIME_US_IN_MS,
+    .input_debounce_on_to_off = 20 * TIME_US_IN_MS,
 
     .input_gpio_inverted = false,
     .output_gpio_inverted = false,
