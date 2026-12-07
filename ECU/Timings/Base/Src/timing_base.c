@@ -13,6 +13,33 @@
 #include "config_hw.h"
 #include "config_timings.h"
 
+OPTIMIZE_FAST
+ITCM_FUNC static void timing_base_pulses_clean(timing_base_ctx_t *ctx)
+{
+  ignition_ctx_t *ignition_ctx = ctx->runtime.ignition_ctx;
+  injection_ctx_t *injection_ctx = ctx->runtime.injection_ctx;
+  uint32_t cylinders_count = ctx->init.calibration_config->cylinders.cylinders_count;
+  error_t err;
+
+  for(ignition_config_group_t gr = 0; gr < IGNITION_CONFIG_GROUP_MAX; gr++) {
+    if(ignition_ctx->config.groups[gr].enabled) {
+      for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
+        err = timing_pulse_clean(ignition_ctx->config.groups[gr].cylinders[cy].output_pin);
+        BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+      }
+    }
+  }
+
+  for(injection_config_group_t gr = 0; gr < INJECTION_CONFIG_GROUP_MAX; gr++) {
+    if(injection_ctx->config.groups[gr].enabled) {
+      for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
+        err = timing_pulse_clean(injection_ctx->config.groups[gr].cylinders[cy].output_pin);
+        BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+      }
+    }
+  }
+}
+
 error_t timing_base_init(timing_base_ctx_t *ctx, const timing_base_init_ctx_t *init_ctx)
 {
   error_t err = E_OK;
@@ -43,7 +70,8 @@ error_t timing_base_configure(timing_base_ctx_t *ctx, const timing_base_config_t
     BREAK_IF_ACTION(ctx == NULL || config == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
 
-    ctx->configured = false;
+    err = timing_base_reset(ctx);
+    BREAK_IF(err != E_OK);
 
     if(&ctx->config != config) {
       memcpy(&ctx->config, config, sizeof(timing_base_config_t));
@@ -62,12 +90,24 @@ error_t timing_base_configure(timing_base_ctx_t *ctx, const timing_base_config_t
 error_t timing_base_reset(timing_base_ctx_t *ctx)
 {
   error_t err = E_OK;
+  uint32_t prim;
 
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
 
+    prim = EnterCritical();
     ctx->configured = false;
+    memset(&ctx->data, 0, sizeof(ctx->data));
+    ctx->data.inhibited = true;
+    ecu_config_set_ignition_enabled(false);
+    if(ctx->runtime.configured) {
+      timing_base_pulses_clean(ctx);
+    }
+    if(ctx->init.powermoding_funcs.reset != NULL) {
+      err = ctx->init.powermoding_funcs.reset();
+    }
+    ExitCritical(prim);
 
   } while(0);
 
@@ -311,7 +351,6 @@ ITCM_FUNC void timing_base_signal_update_cb(void *usrdata, const timing_base_dat
   injection_ctx_t *injection_ctx = NULL;
   cybalance_ctx_t *cybalance_ctx = NULL;
   knockwindow_ctx_t *knockwindow_ctx = NULL;
-  const ecu_config_engine_calibration_t *calibration_config = NULL;
   error_t err;
   bool enabled;
   ecu_powermoding_mode_t powermode;
@@ -359,7 +398,6 @@ ITCM_FUNC void timing_base_signal_update_cb(void *usrdata, const timing_base_dat
       cybalance_ctx = ctx->runtime.cybalance_ctx;
       knockwindow_ctx = ctx->runtime.knockwindow_ctx;
     }
-    calibration_config = ctx->init.calibration_config;
 
     if(ctx->init.powermoding_funcs.mode_get != NULL) {
       err = ctx->init.powermoding_funcs.mode_get(&powermode);
@@ -474,24 +512,7 @@ ITCM_FUNC void timing_base_signal_update_cb(void *usrdata, const timing_base_dat
       }
     } else {
       ecu_config_set_ignition_enabled(false);
-
-      for(ignition_config_group_t gr = 0; gr < IGNITION_CONFIG_GROUP_MAX; gr++) {
-        if(ignition_ctx->config.groups[gr].enabled) {
-          for(ecu_cylinder_t cy = 0; cy < calibration_config->cylinders.cylinders_count; cy++) {
-            err = timing_pulse_clean(ignition_ctx->config.groups[gr].cylinders[cy].output_pin);
-            BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
-          }
-        }
-      }
-
-      for(injection_config_group_t gr = 0; gr < INJECTION_CONFIG_GROUP_MAX; gr++) {
-        if(injection_ctx->config.groups[gr].enabled) {
-          for(ecu_cylinder_t cy = 0; cy < calibration_config->cylinders.cylinders_count; cy++) {
-            err = timing_pulse_clean(injection_ctx->config.groups[gr].cylinders[cy].output_pin);
-            BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
-          }
-        }
-      }
+      timing_base_pulses_clean(ctx);
 
       ignition_update_trigger = true;
       injection_update_trigger = true;
