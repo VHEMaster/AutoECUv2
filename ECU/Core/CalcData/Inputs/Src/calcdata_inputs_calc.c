@@ -13,6 +13,7 @@
 #include "calcdata_virtual.h"
 #include "calcdata_flags.h"
 #include "math_misc.h"
+#include "powermoding.h"
 
 STATIC_INLINE float calcdata_inputs_calc_global_publish(ecu_core_ctx_t *ctx,
     ecu_calcdata_global_read_params_t param, float value)
@@ -50,9 +51,10 @@ void calcdata_inputs_calc_runup_flag(ecu_core_ctx_t *ctx)
   const ecu_core_runtime_value_ctx_t *rpm_thr_flag_h;
   const ecu_core_runtime_value_ctx_t *rpm_val;
 
+  bool rotates_flag = global_internal[ECU_CALCDATA_GLOBAL_READ_PARAM_ROTATES_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
+  bool runup_flag = global_internal[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
   bool rpm_idle_flag = global_internal[ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
   bool pos_idle_flag = global_internal[ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
-  bool runup_flag = global_internal[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
   bool t_pos_idle_flag;
   bool t_rpm_idle_flag;
   float pos_idle_flag_cmp_value;
@@ -71,9 +73,14 @@ void calcdata_inputs_calc_runup_flag(ecu_core_ctx_t *ctx)
     } else if(ckp_data->rpm < runup_rpm_th_l) {
       runup_flag = false;
     }
+    rotates_flag = true;
   } else {
     runup_flag = false;
+    rotates_flag = false;
   }
+
+  rotates_flag = calcdata_inputs_calc_global_publish(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_ROTATES_FLAG,
+      rotates_flag ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE) != ECU_RUNTIME_PARAMETER_FALSE;
 
   runup_flag = calcdata_inputs_calc_global_publish(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG,
       runup_flag ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE) != ECU_RUNTIME_PARAMETER_FALSE;

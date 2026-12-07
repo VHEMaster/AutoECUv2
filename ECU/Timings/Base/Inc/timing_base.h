@@ -105,6 +105,7 @@ typedef struct {
 }timing_base_cylinder_sequentialed_ctx_t;
 
 typedef struct timing_base_data_tag {
+    bool inhibited;
     timing_base_data_crankshaft_t crankshaft;
     timing_base_data_camshafts_t camshafts;
     timing_base_cylinder_sequentialed_ctx_t sequentialed[TIMING_RUNTIME_CYLINDER_SEQUENTIALED_MAX];

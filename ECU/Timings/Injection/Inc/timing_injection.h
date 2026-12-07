@@ -13,6 +13,7 @@
 
 typedef struct {
     bool initialized;
+    bool inhibited;
     bool scheduled;
     bool injected;
     bool dutycycle_limit_flag;
@@ -64,6 +65,7 @@ typedef struct {
 typedef struct {
     injection_runtime_input_ctx_t input_banked[ECU_BANK_MAX];
 
+    bool inhibited;
     float power_voltage;
     float signal_prepare_advance;
     injection_runtime_group_ctx_t groups[INJECTION_CONFIG_GROUP_MAX];

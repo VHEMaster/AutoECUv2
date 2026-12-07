@@ -24,6 +24,9 @@ error_t timing_base_init(timing_base_ctx_t *ctx, const timing_base_init_ctx_t *i
     memset(ctx, 0u, sizeof(timing_base_ctx_t));
     memcpy(&ctx->init, init_ctx, sizeof(timing_base_init_ctx_t));
 
+    if(ctx->init.powermoding_funcs.reset != NULL) {
+      ctx->init.powermoding_funcs.reset();
+    }
 
     ctx->ready = true;
 
@@ -122,6 +125,10 @@ ITCM_FUNC void timing_base_ckp_signal_update(timing_base_ctx_t *ctx, const ckp_d
 
 
     if(ckp_sensor_data.validity == CKP_DATA_VALID) {
+      if(ctx->init.powermoding_funcs.request != NULL) {
+        ctx->init.powermoding_funcs.request(POWERMODING_REQ_IGN_INHIBITED);
+      }
+
       if(crankshaft->mode < TIMING_CRANKSHAFT_MODE_VALID) {
         crankshaft->mode = TIMING_CRANKSHAFT_MODE_VALID;
       }
@@ -207,6 +214,10 @@ ITCM_FUNC void timing_base_ckp_signal_update(timing_base_ctx_t *ctx, const ckp_d
       memset(camshafts->instances, 0, sizeof(camshafts->instances));
       camshafts->synchronized = false;
       crankshaft->valid = false;
+
+      if(ctx->init.powermoding_funcs.reset != NULL) {
+        ctx->init.powermoding_funcs.reset();
+      }
     }
 
     prim = EnterCritical();
@@ -303,6 +314,7 @@ ITCM_FUNC void timing_base_signal_update_cb(void *usrdata, const timing_base_dat
   const ecu_config_engine_calibration_t *calibration_config = NULL;
   error_t err;
   bool enabled;
+  ecu_powermoding_mode_t powermode;
   ignition_config_group_mode_t group_mode_ign;
   injection_config_group_mode_t group_mode_inj;
   bool semisequential_needed = false;
@@ -348,6 +360,19 @@ ITCM_FUNC void timing_base_signal_update_cb(void *usrdata, const timing_base_dat
       knockwindow_ctx = ctx->runtime.knockwindow_ctx;
     }
     calibration_config = ctx->init.calibration_config;
+
+    if(ctx->init.powermoding_funcs.mode_get != NULL) {
+      err = ctx->init.powermoding_funcs.mode_get(&powermode);
+      if(err == E_OK) {
+        if(powermode <= POWERMODING_MODE_IGN_RUNDOWN) {
+          ctx->data.inhibited = true;
+        } else {
+          ctx->data.inhibited = false;
+        }
+      }
+    } else {
+      ctx->data.inhibited = false;
+    }
 
     if(ctx->data.crankshaft.mode >= TIMING_CRANKSHAFT_MODE_VALID) {
       ecu_config_set_ignition_enabled(true);

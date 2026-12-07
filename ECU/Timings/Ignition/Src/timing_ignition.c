@@ -126,7 +126,9 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
   ignition_runtime_group_ctx_t *runtime_gr;
   ignition_runtime_group_cylinder_ctx_t *runtime_cy;
   ecu_core_runtime_value_ctx_t *ignition_acceptance_cy;
+  ecu_core_runtime_value_ctx_t *ignition_inhibition_cy;
   ecu_core_runtime_value_ctx_t *ignition_acceptance_gr_cy;
+  ecu_core_runtime_value_ctx_t *ignition_inhibition_gr_cy;
   ecu_cylinder_t cy_opposite;
 
   float saturation_time_table;
@@ -184,6 +186,7 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
     (void)input_get_value(ctx->power_voltage_pin, &input_analog_value, NULL);
     power_voltage = (float)input_analog_value * INPUTS_ANALOG_MULTIPLIER_R;
     runtime->power_voltage = power_voltage;
+    runtime->inhibited = timing_base_data->inhibited;
 
     crankshaft_mode = crankshaft->mode;
     crankshaft_period = crankshaft->sensor_data.period;
@@ -215,6 +218,7 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
     for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
       bank_cy = calibration_config->cylinders.cylinders[cy].bank;
       ignition_acceptance_cy = &runtime->cylinders[cy].ignition_acceptance;
+      ignition_inhibition_cy = &runtime->cylinders[cy].ignition_inhibition;
       if(use_ignition_acceptance) {
         if(ignition_acceptance_cy->valid) {
           for(ignition_config_group_t gr = 0; gr < IGNITION_CONFIG_GROUP_MAX; gr++) {
@@ -241,6 +245,15 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
           runtime_gr = &runtime->groups[gr];
           runtime_gr->advance_input_cy[cy] = runtime->input_banked[bank_cy].ignition_advance.value;
         }
+      }
+      if(runtime->inhibited == false) {
+        ignition_inhibition_cy->valid = false;
+        ignition_inhibition_cy->value = ECU_RUNTIME_PARAMETER_FALSE;
+      }
+      for(ignition_config_group_t gr = 0; gr < IGNITION_CONFIG_GROUP_MAX; gr++) {
+        runtime_gr = &runtime->groups[gr];
+        ignition_inhibition_gr_cy = &runtime_gr->cylinders[cy].ignition_inhibition;
+        *ignition_inhibition_gr_cy = *ignition_inhibition_cy;
       }
     }
 
@@ -381,6 +394,7 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
                 bank_cy = calibration_config->cylinders.cylinders[cy].bank;
                 runtime_cy = &runtime_gr->cylinders[cy];
                 ignition_acceptance_gr_cy = &runtime_cy->ignition_acceptance;
+                ignition_inhibition_gr_cy = &runtime_cy->ignition_inhibition;
                 if(!group_config->cylinders[cy].disabled) {
                   ignition_advance_cy_add = group_config->cylinders[cy].advance_add;
 
@@ -418,6 +432,10 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
                   }
                   degrees_before_ignite_prev = runtime_cy->degrees_before_ignite;
 
+                  if(runtime_cy->initialized && runtime_cy->inhibited) {
+                    memset(runtime_cy, 0, sizeof(*runtime_cy));
+                  }
+
                   if(runtime_cy->initialized) {
                     if(degrees_before_ignite_cur - degrees_before_ignite_prev > 0.0f &&
                         degrees_before_ignite_cur - degrees_before_ignite_prev < 180.0f) {
@@ -446,6 +464,14 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
                         }
                         ignition_acceptance_gr_cy->valid = false;
                         runtime_cy->scheduled = true;
+
+                        if(runtime->inhibited) {
+                          if(ignition_inhibition_gr_cy != NULL) {
+                            if(ignition_inhibition_gr_cy->valid && ignition_inhibition_gr_cy->value == ECU_RUNTIME_PARAMETER_TRUE) {
+                              runtime_cy->inhibited = true;
+                            }
+                          }
+                        }
                       }
                     } else {
                       if(degrees_before_ignite_prev - degrees_before_ignite_cur < -90.0f) {
@@ -459,9 +485,17 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
                     }
 
                   } else {
-                    runtime_cy->initialized = true;
-                    runtime_cy->scheduled = false;
-                    runtime_cy->ignited = true;
+                    if(runtime->inhibited == true) {
+                      runtime_cy->initialized = false;
+                      runtime_cy->scheduled = false;
+                      runtime_cy->ignited = false;
+                      runtime_cy->inhibited = false;
+                    } else {
+                      runtime_cy->inhibited = false;
+                      runtime_cy->initialized = true;
+                      runtime_cy->scheduled = false;
+                      runtime_cy->ignited = true;
+                    }
                   }
 
                   runtime_cy->degrees_before_ignite = degrees_before_ignite_cur;

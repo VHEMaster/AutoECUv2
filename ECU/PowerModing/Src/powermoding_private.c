@@ -44,13 +44,3 @@ INLINE bool powermoding_get_state_flag(ecu_powermoding_ctx_t *ctx, ecu_powermodi
 
   return retval;
 }
-
-INLINE void powermoding_set_state_flag(ecu_powermoding_ctx_t *ctx, ecu_powermoding_state_flag_t mask)
-{
-  ctx->state_flags |= mask;
-}
-
-INLINE void powermoding_clear_state_flag(ecu_powermoding_ctx_t *ctx, ecu_powermoding_state_flag_t mask)
-{
-  ctx->state_flags &= ~mask;
-}

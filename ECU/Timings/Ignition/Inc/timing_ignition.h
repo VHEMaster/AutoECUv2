@@ -13,6 +13,7 @@
 
 typedef struct {
     bool initialized;
+    bool inhibited;
     bool scheduled;
     bool ignited;
 
@@ -21,6 +22,7 @@ typedef struct {
     float degrees_per_cycle;
     float degrees_before_ignite;
     ecu_core_runtime_value_ctx_t ignition_acceptance;
+    ecu_core_runtime_value_ctx_t ignition_inhibition;
     time_tick_t time_start;
     time_tick_t time_end;
     float time_diff;
@@ -52,11 +54,13 @@ typedef struct {
 
 typedef struct {
     ecu_core_runtime_value_ctx_t ignition_acceptance;
+    ecu_core_runtime_value_ctx_t ignition_inhibition;
 }ignition_runtime_cylinder_ctx_t;
 
 typedef struct {
     ignition_runtime_input_ctx_t input_banked[ECU_BANK_MAX];
 
+    bool inhibited;
     float power_voltage;
     float signal_prepare_advance;
     ignition_runtime_group_ctx_t groups[IGNITION_CONFIG_GROUP_MAX];

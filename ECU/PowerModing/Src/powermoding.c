@@ -94,6 +94,28 @@ void powermoding_loop_slow(void)
 
   } while(0);
 }
+
+INLINE void powermoding_set_state_flag(ecu_powermoding_state_flag_t mask)
+{
+  ecu_powermoding_ctx_t *ctx = &powermoding_ctx;
+
+  do {
+    BREAK_IF(ctx->configured != true);
+    ctx->state_flags |= mask;
+
+  } while(0);
+}
+
+INLINE void powermoding_clear_state_flag(ecu_powermoding_state_flag_t mask)
+{
+  ecu_powermoding_ctx_t *ctx = &powermoding_ctx;
+
+  do {
+    BREAK_IF(ctx->configured != true);
+    ctx->state_flags &= ~mask;
+
+  } while(0);
+}
 #endif /* CORE_CM7 */
 
 error_t powermoding_get_user_request(ecu_powermoding_user_t user, ecu_powermoding_request_t *p_mode_request)

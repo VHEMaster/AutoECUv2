@@ -133,6 +133,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
   injection_runtime_group_ctx_t *runtime_gr;
   injection_runtime_group_cylinder_ctx_t *runtime_cy;
   ecu_core_runtime_value_ctx_t *ignition_acceptance_cy;
+  ecu_core_runtime_value_ctx_t *ignition_inhibition_cy;
   ecu_cylinder_t cy_opposite;
   ecu_config_io_map_t map_type_manifold;
   ecu_config_io_map_t map_type_fuelramp;
@@ -246,6 +247,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
     (void)input_get_value(ctx->power_voltage_pin, &input_analog_value, NULL);
     power_voltage = (float)input_analog_value * INPUTS_ANALOG_MULTIPLIER_R;
     runtime->power_voltage = power_voltage;
+    runtime->inhibited = timing_base_data->inhibited;
 
     crankshaft_mode = crankshaft->mode;
     crankshaft_rpm = crankshaft->sensor_data.rpm;
@@ -620,8 +622,10 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
 
                     if(runtime_ignition != NULL) {
                       ignition_acceptance_cy = &runtime_ignition->cylinders[cy].ignition_acceptance;
+                      ignition_inhibition_cy = &runtime_ignition->cylinders[cy].ignition_inhibition;
                     } else {
                       ignition_acceptance_cy = NULL;
+                      ignition_inhibition_cy = NULL;
                     }
 
                     lag_time_cy = lag_time_gr_b[bank_cy];
@@ -684,7 +688,11 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                     }
                     degrees_before_inject_prev = runtime_cy->degrees_before_inject;
 
-                    if(runtime_cy->initialized) {
+                    if(runtime_cy->initialized && runtime_cy->inhibited) {
+                      memset(runtime_cy, 0, sizeof(*runtime_cy));
+                    }
+
+                    if(runtime_cy->initialized == true) {
                       if(degrees_before_inject_cur - degrees_before_inject_prev > 0.0f &&
                           degrees_before_inject_cur - degrees_before_inject_prev < 180.0f) {
                         degrees_before_inject_cur = degrees_before_inject_prev;
@@ -719,7 +727,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                           runtime_cy->time_pulse = pulse_time_cy;
                           runtime_cy->dutycycle = dutycycle_cy;
 
-                          if(pulse_time_cy) {
+                          if(pulse_time_cy > 0.0f) {
                             delta_us = LROUNDF((signal_prepare_advance + degrees_before_prepare) * us_per_degree);
                             if(delta_us >= 0) {
                               time_to_activate = time_add(crankshaft_data_cy->sensor_data.current.timestamp, delta_us);
@@ -741,6 +749,14 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
 
                           if(runtime_ignition != NULL && ignition_acceptance_cy != NULL) {
                             *ignition_acceptance_cy = runtime_ignition->input_banked[bank_cy].ignition_advance;
+                          }
+
+                          if(runtime->inhibited) {
+                            if(runtime_ignition != NULL && ignition_inhibition_cy != NULL) {
+                              ignition_inhibition_cy->valid = true;
+                              ignition_inhibition_cy->value = ECU_RUNTIME_PARAMETER_TRUE;
+                            }
+                            runtime_cy->inhibited = true;
                           }
                         }
                       } else {
@@ -768,9 +784,17 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                         }
                       }
                     } else {
-                      runtime_cy->initialized = true;
-                      runtime_cy->scheduled = false;
-                      runtime_cy->injected = true;
+                      if(runtime->inhibited == true) {
+                        runtime_cy->initialized = false;
+                        runtime_cy->scheduled = false;
+                        runtime_cy->injected = false;
+                        runtime_cy->inhibited = false;
+                      } else {
+                        runtime_cy->inhibited = false;
+                        runtime_cy->initialized = true;
+                        runtime_cy->scheduled = false;
+                        runtime_cy->injected = true;
+                      }
                     }
 
                     runtime_cy->degrees_before_inject = degrees_before_inject_cur;

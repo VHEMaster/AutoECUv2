@@ -23,6 +23,7 @@ typedef enum {
 }ecu_core_runtime_parameters_virtual_source_t;
 
 typedef struct {
+    bool rotates_flag;
     bool runup_flag;
     bool pos_idle_flag;
     bool rpm_idle_flag;
