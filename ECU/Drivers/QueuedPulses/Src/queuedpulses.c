@@ -299,7 +299,7 @@ ITCM_FUNC static error_t queuedpulses_schedule_gap_locked(queuedpulse_output_t *
         BREAK_IF(end_delta <= limit && end_delta > start_delta &&
             end_delta - start_delta >= QUEUEDPULSE_MINIMUM_PULSE_US);
         if(gap == NULL || (!keep_width && end_delta <= finish)) {
-          return keep_width ? E_PARAM : E_OK;
+          return keep_width ? E_PARAM : E_AGAIN;
         }
       }
       previous = gap;
@@ -414,7 +414,7 @@ ITCM_FUNC static error_t queuedpulses_schedule_locked(queuedpulse_output_t *out,
     if(keep_width) {
       end_delta = lead + width;
     } else {
-      BREAK_IF(end_delta == 0u);
+      BREAK_IF_ACTION(end_delta == 0u, err = E_AGAIN);
     }
 
     tail = out->queue_tail;
@@ -436,7 +436,7 @@ ITCM_FUNC static error_t queuedpulses_schedule_locked(queuedpulse_output_t *out,
     }
 
     BREAK_IF_ACTION(end_delta > max_delay, err = E_PARAM);
-    BREAK_IF(end_delta <= lead || end_delta - lead < QUEUEDPULSE_MINIMUM_PULSE_US);
+    BREAK_IF_ACTION(end_delta <= lead || end_delta - lead < QUEUEDPULSE_MINIMUM_PULSE_US, err = E_AGAIN);
 
     start = time_add(now, lead);
     end = time_add(now, end_delta);
@@ -532,7 +532,7 @@ ITCM_FUNC error_t queuedpulses_schedule(output_id_t output, time_us_t start, tim
   error_t err = E_OK;
 
   do {
-    BREAK_IF_ACTION(width < QUEUEDPULSE_MINIMUM_PULSE_US, err = E_OK);
+    BREAK_IF_ACTION(width < QUEUEDPULSE_MINIMUM_PULSE_US, err = E_AGAIN);
     BREAK_IF_ACTION(width > max_delay, err = E_PARAM);
     BREAK_IF_ACTION(output >= OUTPUTS_CHS_MAX, err = E_PARAM);
     BREAK_IF_ACTION(queuedpulse_ctx.timers_count == 0u, err = E_NOTRDY);

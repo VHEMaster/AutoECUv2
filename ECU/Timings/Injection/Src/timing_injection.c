@@ -744,7 +744,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                                 TIMING_LATE_POLICY_KEEP_WIDTH);
                             runtime_cy->time_end = time_now_tick();
                             runtime_cy->time_diff = time_diff(runtime_cy->time_end, runtime_cy->time_start) * TIME_US_IN_TICK;
-                            BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+                            BREAK_IF_ACTION(err != E_OK && err != E_AGAIN, BREAKPOINT(0));
                           }
 
                           runtime_cy->scheduled = true;
