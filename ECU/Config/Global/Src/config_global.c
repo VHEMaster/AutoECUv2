@@ -964,10 +964,10 @@ error_t ecu_config_global_init(void)
     memset(&ecu_config_global_engine, 0u, sizeof(ecu_config_global_engine));
 
     err = crc_init();
-    BREAK_IF(err != E_OK);
+    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
     err = flash_init();
-    BREAK_IF(err != E_OK);
+    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
     ctx->flash_config = &ecu_config_global_flash_config;
     ctx->flash_ctx = &ecu_config_global_flash_ctx;
@@ -1004,7 +1004,7 @@ error_t ecu_config_global_init(void)
       ctx->devices_ctx[c].config = &ctx->devices_config[c];
       for(int i = 0; i < ctx->devices_config[c].instances_count; i++) {
         err = flash_mem_layout_get_section_info(&section_info, ctx->devices_config[c].generic.flash_section_type, i);
-        BREAK_IF(err != E_OK);
+        BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
         BREAK_IF_ACTION(ctx->devices_config[c].generic.versions_count == 0, err = E_INVALACT);
         BREAK_IF_ACTION((ctx->devices_config[c].generic.data_size & 0x1F) != 0, err = E_INVALACT);
         BREAK_IF_ACTION(ctx->devices_config[c].generic.data_size > section_info->section_length - ECU_FLASH_SECTION_HEADER_LENGTH, err = E_INVALACT);
@@ -1015,16 +1015,16 @@ error_t ecu_config_global_init(void)
           memset(ctx->devices_config[c].generic.data_ptr + ctx->devices_config[c].generic.data_size * i,
               0u, ctx->devices_config[c].generic.data_size);
         }
-        BREAK_IF(err != E_OK);
+        BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
       }
     }
-    BREAK_IF(err != E_OK);
+    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
     for(int c = 0; c < ctx->sensors_count; c++) {
       ctx->sensors_ctx[c].config = &ctx->sensors_config[c];
       for(int i = 0; i < ctx->sensors_config[c].instances_count; i++) {
         err = flash_mem_layout_get_section_info(&section_info, ctx->sensors_config[c].generic.flash_section_type, i);
-        BREAK_IF(err != E_OK);
+        BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
         BREAK_IF_ACTION(ctx->sensors_config[c].generic.versions_count == 0, err = E_INVALACT);
         BREAK_IF_ACTION((ctx->sensors_config[c].generic.data_size & 0x1F) != 0, err = E_INVALACT);
         BREAK_IF_ACTION(ctx->sensors_config[c].generic.data_size > section_info->section_length - ECU_FLASH_SECTION_HEADER_LENGTH, err = E_INVALACT);
@@ -1035,16 +1035,17 @@ error_t ecu_config_global_init(void)
           memset(ctx->sensors_config[c].generic.data_ptr + ctx->sensors_config[c].generic.data_size * i,
               0u, ctx->sensors_config[c].generic.data_size);
         }
-        BREAK_IF(err != E_OK);
+        BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
       }
+      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
     }
-    BREAK_IF(err != E_OK);
+    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
     for(int c = 0; c < ctx->modules_count; c++) {
       ctx->modules_ctx[c].config = &ctx->modules_config[c];
       for(int i = 0; i < ctx->modules_config[c].instances_count; i++) {
         err = flash_mem_layout_get_section_info(&section_info, ctx->modules_config[c].generic.flash_section_type, i);
-        BREAK_IF(err != E_OK);
+        BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
         BREAK_IF_ACTION(ctx->modules_config[c].generic.versions_count == 0, err = E_INVALACT);
         BREAK_IF_ACTION((ctx->modules_config[c].generic.data_size & 0x1F) != 0, err = E_INVALACT);
         BREAK_IF_ACTION(ctx->modules_config[c].generic.data_size > section_info->section_length - ECU_FLASH_SECTION_HEADER_LENGTH, err = E_INVALACT);
@@ -1055,16 +1056,16 @@ error_t ecu_config_global_init(void)
           memset(ctx->modules_config[c].generic.data_ptr + ctx->modules_config[c].generic.data_size * i,
               0u, ctx->modules_config[c].generic.data_size);
         }
-        BREAK_IF(err != E_OK);
+        BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
       }
     }
-    BREAK_IF(err != E_OK);
+    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
     for(int c = 0; c < ctx->timings_count; c++) {
       ctx->timings_ctx[c].config = &ctx->timings_config[c];
       for(int i = 0; i < ctx->timings_config[c].instances_count; i++) {
         err = flash_mem_layout_get_section_info(&section_info, ctx->timings_config[c].generic.flash_section_type, i);
-        BREAK_IF(err != E_OK);
+        BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
         BREAK_IF_ACTION(ctx->timings_config[c].generic.versions_count == 0, err = E_INVALACT);
         BREAK_IF_ACTION((ctx->timings_config[c].generic.data_size & 0x1F) != 0, err = E_INVALACT);
         BREAK_IF_ACTION(ctx->timings_config[c].generic.data_size > section_info->section_length - ECU_FLASH_SECTION_HEADER_LENGTH, err = E_INVALACT);
@@ -1075,15 +1076,15 @@ error_t ecu_config_global_init(void)
           memset(ctx->timings_config[c].generic.data_ptr + ctx->timings_config[c].generic.data_size * i,
               0u, ctx->timings_config[c].generic.data_size);
         }
-        BREAK_IF(err != E_OK);
+        BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
       }
     }
-    BREAK_IF(err != E_OK);
+    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
     for(int c = 0; c < ctx->calibrations_count; c++) {
       ctx->calibrations_ctx[c].config = &ctx->calibrations_config[c];
       err = flash_mem_layout_get_section_info(&section_info, ctx->calibrations_config[c].flash_section_type, 0);
-      BREAK_IF(err != E_OK);
+      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
       BREAK_IF_ACTION(ctx->calibrations_config[c].versions_count == 0, err = E_INVALACT);
       BREAK_IF_ACTION((ctx->calibrations_config[c].data_size & 0x1F) != 0, err = E_INVALACT);
       BREAK_IF_ACTION(ctx->calibrations_config[c].data_size > section_info->section_length - ECU_FLASH_SECTION_HEADER_LENGTH, err = E_INVALACT);
@@ -1094,14 +1095,14 @@ error_t ecu_config_global_init(void)
         memset(ctx->calibrations_config[c].data_ptr,
             0u, ctx->calibrations_config[c].data_size);
       }
-      BREAK_IF(err != E_OK);
+      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
     }
-    BREAK_IF(err != E_OK);
+    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
     for(int c = 0; c < ctx->runtimes_count; c++) {
       ctx->runtimes_ctx[c].config = &ctx->runtimes_config[c];
       err = flash_mem_layout_get_section_info(&section_info, ctx->runtimes_config[c].flash_section_type, 0);
-      BREAK_IF(err != E_OK);
+      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
       BREAK_IF_ACTION(ctx->runtimes_config[c].versions_count == 0, err = E_INVALACT);
       BREAK_IF_ACTION((ctx->runtimes_config[c].data_size & 0x1F) != 0, err = E_INVALACT);
       BREAK_IF_ACTION(ctx->runtimes_config[c].data_size > section_info->section_length - ECU_FLASH_SECTION_HEADER_LENGTH, err = E_INVALACT);
@@ -1112,7 +1113,7 @@ error_t ecu_config_global_init(void)
         memset(ctx->runtimes_config[c].data_ptr,
             0u, ctx->runtimes_config[c].data_size);
       }
-      BREAK_IF(err != E_OK);
+      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
     }
     BREAK_IF(err != E_OK);
 
@@ -1120,7 +1121,7 @@ error_t ecu_config_global_init(void)
       ctx->comms_ctx[c].config = &ctx->comms_config[c];
       for(int i = 0; i < ctx->comms_config[c].instances_count; i++) {
         err = flash_mem_layout_get_section_info(&section_info, ctx->comms_config[c].generic.flash_section_type, i);
-        BREAK_IF(err != E_OK);
+        BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
         BREAK_IF_ACTION(ctx->comms_config[c].generic.versions_count == 0, err = E_INVALACT);
         BREAK_IF_ACTION((ctx->comms_config[c].generic.data_size & 0x1F) != 0, err = E_INVALACT);
         BREAK_IF_ACTION(ctx->comms_config[c].generic.data_size > section_info->section_length - ECU_FLASH_SECTION_HEADER_LENGTH, err = E_INVALACT);
@@ -1131,10 +1132,10 @@ error_t ecu_config_global_init(void)
           memset(ctx->comms_config[c].generic.data_ptr + ctx->comms_config[c].generic.data_size * i,
               0u, ctx->comms_config[c].generic.data_size);
         }
-        BREAK_IF(err != E_OK);
+        BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
       }
     }
-    BREAK_IF(err != E_OK);
+    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
 
     ctx->op_req_type = ECU_CONFIG_TYPE_MAX;
