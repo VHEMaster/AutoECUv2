@@ -13,7 +13,7 @@
 #include "config_gpio.h"
 #include "config_sensors.h"
 #include "time.h"
-#include "ckp.h"
+#include "powermoding_types.h"
 
 typedef union {
     uint32_t data;
@@ -40,8 +40,7 @@ typedef struct {
 }fuelpump_data_t;
 
 typedef struct {
-    ecu_sensor_ckp_t sensor_ckp;
-    ckp_ctx_t *ckp_ctx;
+    ecu_powermoding_cb_funcs_t powermoding_funcs;
 }fuelpump_init_ctx_t;
 
 typedef enum {
@@ -69,7 +68,6 @@ typedef struct {
 
     fuelpump_diag_t diag;
     fuelpump_data_t data;
-    ckp_data_t ckp_data;
 
     output_id_t output_drive_pin;
     input_id_t input_control_pin;

@@ -8,9 +8,10 @@
 #include <string.h>
 #include "config_indication.h"
 #include "config_ignpower.h"
-#include "config_ckp.h"
 #include "config_extern.h"
 #include "compiler.h"
+
+#include "powermoding_defines.h"
 
 typedef struct {
     indication_config_t config_default;
@@ -30,40 +31,47 @@ static const indication_config_t ecu_modules_indication_config_default = {
 
 };
 
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_INDICATIONx, ECU_MODULE_INDICATION_1);
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_INDICATIONx, ECU_MODULE_INDICATION_2);
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_INDICATIONx, ECU_MODULE_INDICATION_3);
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_INDICATIONx, ECU_MODULE_INDICATION_4);
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_INDICATIONx, ECU_MODULE_INDICATION_5);
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_INDICATIONx, ECU_MODULE_INDICATION_6);
+
 static RAM_SECTION ecu_modules_indication_ctx_t ecu_modules_indication_ctx[ECU_MODULE_INDICATION_MAX] = {
     [ECU_MODULE_INDICATION_1] = {
       .init = {
-          .sensor_ckp = ECU_SENSOR_CKP_1,
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_INDICATIONx, ECU_MODULE_INDICATION_1),
       },
       .config_default = ecu_modules_indication_config_default,
     },
     [ECU_MODULE_INDICATION_2] = {
       .init = {
-          .sensor_ckp = ECU_SENSOR_CKP_1,
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_INDICATIONx, ECU_MODULE_INDICATION_2),
       },
       .config_default = ecu_modules_indication_config_default,
     },
     [ECU_MODULE_INDICATION_3] = {
       .init = {
-          .sensor_ckp = ECU_SENSOR_CKP_1,
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_INDICATIONx, ECU_MODULE_INDICATION_3),
       },
       .config_default = ecu_modules_indication_config_default,
     },
     [ECU_MODULE_INDICATION_4] = {
       .init = {
-          .sensor_ckp = ECU_SENSOR_CKP_1,
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_INDICATIONx, ECU_MODULE_INDICATION_4),
       },
       .config_default = ecu_modules_indication_config_default,
     },
     [ECU_MODULE_INDICATION_5] = {
       .init = {
-          .sensor_ckp = ECU_SENSOR_CKP_1,
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_INDICATIONx, ECU_MODULE_INDICATION_5),
       },
       .config_default = ecu_modules_indication_config_default,
     },
     [ECU_MODULE_INDICATION_6] = {
       .init = {
-          .sensor_ckp = ECU_SENSOR_CKP_1,
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_INDICATIONx, ECU_MODULE_INDICATION_6),
       },
       .config_default = ecu_modules_indication_config_default,
     },
@@ -100,13 +108,6 @@ error_t ecu_modules_indication_init(ecu_module_indication_t instance, indication
 
     indication_ctx->config_default.enabled = ecu_sensors_indication_enabled_default[instance];
     indication_ctx->config_default.output_pin = ecu_sensors_indication_output_pin_default[instance];
-
-    if(indication_ctx->init.sensor_ckp < ECU_SENSOR_CKP_MAX) {
-      err = ecu_sensors_get_ckp_ctx(indication_ctx->init.sensor_ckp, &indication_ctx->init.ckp_ctx);
-      BREAK_IF(err != E_OK);
-    } else {
-      indication_ctx->init.ckp_ctx = NULL;
-    }
 
     err = indication_init(indication_ctx->ctx, &indication_ctx->init);
     BREAK_IF(err != E_OK);
@@ -283,19 +284,4 @@ error_t ecu_modules_indication_get_diag(ecu_module_indication_t instance, indica
   } while(0);
 
   return err;
-}
-
-static void ecu_modules_indication_ignpower_signal_update_cb(void *usrdata, bool ignpower_active)
-{
-  ecu_modules_indication_ctx_t *module_ctx = (ecu_modules_indication_ctx_t *)usrdata;
-  indication_ctx_t *ctx;
-
-  do {
-    BREAK_IF(module_ctx == NULL);
-    ctx = module_ctx->ctx;
-    BREAK_IF(ctx == NULL);
-
-    indication_ignpower_update(ctx, ignpower_active);
-
-  } while(0);
 }

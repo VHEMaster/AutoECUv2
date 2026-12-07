@@ -9,7 +9,6 @@
 #include "compiler.h"
 #include "config_coolingfan.h"
 #include "config_ignpower.h"
-#include "config_ckp.h"
 #include "config_extern.h"
 #include "powermoding_defines.h"
 
@@ -41,14 +40,12 @@ POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_COOLINGFANx, ECU_MODULE_COOLIN
 static RAM_SECTION ecu_modules_coolingfan_ctx_t ecu_modules_coolingfan_ctx[ECU_MODULE_COOLINGFAN_MAX] = {
     [ECU_MODULE_COOLINGFAN_1] = {
       .init = {
-          .sensor_ckp = ECU_SENSOR_CKP_1,
           .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_COOLINGFANx, ECU_MODULE_COOLINGFAN_1),
       },
       .config_default = ecu_modules_coolingfan_config_default,
     },
     [ECU_MODULE_COOLINGFAN_2] = {
       .init = {
-          .sensor_ckp = ECU_SENSOR_CKP_1,
           .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_COOLINGFANx, ECU_MODULE_COOLINGFAN_2),
       },
       .config_default = ecu_modules_coolingfan_config_default,
@@ -98,13 +95,6 @@ error_t ecu_modules_coolingfan_init(ecu_module_coolingfan_t instance, coolingfan
     }
     coolingfan_ctx->config_default.input_control_pin = ecu_sensors_coolingfan_input_control_pin_default[instance];
     coolingfan_ctx->config_default.input_force_pin = ecu_sensors_coolingfan_input_force_pin_default[instance];
-
-    if(coolingfan_ctx->init.sensor_ckp < ECU_SENSOR_CKP_MAX) {
-      err = ecu_sensors_get_ckp_ctx(coolingfan_ctx->init.sensor_ckp, &coolingfan_ctx->init.ckp_ctx);
-      BREAK_IF(err != E_OK);
-    } else {
-      coolingfan_ctx->init.ckp_ctx = NULL;
-    }
 
     err = coolingfan_init(coolingfan_ctx->ctx, &coolingfan_ctx->init);
     BREAK_IF(err != E_OK);
@@ -281,19 +271,4 @@ error_t ecu_modules_coolingfan_get_diag(ecu_module_coolingfan_t instance, coolin
   } while(0);
 
   return err;
-}
-
-static void ecu_modules_coolingfan_ignpower_signal_update_cb(void *usrdata, bool ignpower_active)
-{
-  ecu_modules_coolingfan_ctx_t *module_ctx = (ecu_modules_coolingfan_ctx_t *)usrdata;
-  coolingfan_ctx_t *ctx;
-
-  do {
-    BREAK_IF(module_ctx == NULL);
-    ctx = module_ctx->ctx;
-    BREAK_IF(ctx == NULL);
-
-    coolingfan_ignpower_update(ctx, ignpower_active);
-
-  } while(0);
 }

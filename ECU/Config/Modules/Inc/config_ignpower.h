@@ -11,7 +11,6 @@
 #include "config_modules.h"
 #include "ignpower.h"
 
-
 typedef enum {
   ECU_MODULE_IGNPOWER_READ_PARAM_INPUT_ACTIVE = 0,
   ECU_MODULE_IGNPOWER_READ_PARAM_OUTPUT_ACTIVE = 0,

@@ -8,15 +8,19 @@
 #include <string.h>
 #include "config_fuelpump.h"
 #include "config_ignpower.h"
-#include "config_ckp.h"
 #include "config_extern.h"
 #include "compiler.h"
+
+#include "powermoding_defines.h"
 
 typedef struct {
     fuelpump_config_t config_default;
     fuelpump_init_ctx_t init;
     fuelpump_ctx_t *ctx;
 }ecu_modules_fuelpump_ctx_t;
+
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_COOLINGFANx, ECU_MODULE_COOLINGFAN_1);
+POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_COOLINGFANx, ECU_MODULE_COOLINGFAN_2);
 
 static void ecu_modules_fuelpump_ignpower_signal_update_cb(void *usrdata, bool ignpower_active);
 
@@ -37,13 +41,13 @@ static const fuelpump_config_t ecu_modules_fuelpump_config_default = {
 static RAM_SECTION ecu_modules_fuelpump_ctx_t ecu_modules_fuelpump_ctx[ECU_MODULE_FUELPUMP_MAX] = {
     [ECU_MODULE_FUELPUMP_1] = {
       .init = {
-          .sensor_ckp = ECU_SENSOR_CKP_1,
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_COOLINGFANx, ECU_MODULE_COOLINGFAN_1),
       },
       .config_default = ecu_modules_fuelpump_config_default,
     },
     [ECU_MODULE_FUELPUMP_2] = {
       .init = {
-          .sensor_ckp = ECU_SENSOR_CKP_1,
+          .powermoding_funcs = POWERMODING_FUNCS_DEFINITIONS(POWERMODING_USER_COOLINGFANx, ECU_MODULE_COOLINGFAN_2),
       },
       .config_default = ecu_modules_fuelpump_config_default,
     },
@@ -84,13 +88,6 @@ error_t ecu_modules_fuelpump_init(ecu_module_fuelpump_t instance, fuelpump_ctx_t
     fuelpump_ctx->config_default.output_drive_pin = ecu_sensors_fuelpump_output_drive_pin_default[instance];
     fuelpump_ctx->config_default.input_control_pin = ecu_sensors_fuelpump_input_control_pin_default[instance];
     fuelpump_ctx->config_default.input_trigger_pin = ecu_sensors_fuelpump_input_trigger_pin_default[instance];
-
-    if(fuelpump_ctx->init.sensor_ckp < ECU_SENSOR_CKP_MAX) {
-      err = ecu_sensors_get_ckp_ctx(fuelpump_ctx->init.sensor_ckp, &fuelpump_ctx->init.ckp_ctx);
-      BREAK_IF(err != E_OK);
-    } else {
-      fuelpump_ctx->init.ckp_ctx = NULL;
-    }
 
     err = fuelpump_init(fuelpump_ctx->ctx, &fuelpump_ctx->init);
     BREAK_IF(err != E_OK);
@@ -250,19 +247,4 @@ error_t ecu_modules_fuelpump_get_diag(ecu_module_fuelpump_t instance, fuelpump_d
   } while(0);
 
   return err;
-}
-
-static void ecu_modules_fuelpump_ignpower_signal_update_cb(void *usrdata, bool ignpower_active)
-{
-  ecu_modules_fuelpump_ctx_t *module_ctx = (ecu_modules_fuelpump_ctx_t *)usrdata;
-  fuelpump_ctx_t *ctx;
-
-  do {
-    BREAK_IF(module_ctx == NULL);
-    ctx = module_ctx->ctx;
-    BREAK_IF(ctx == NULL);
-
-    fuelpump_ignpower_update(ctx, ignpower_active);
-
-  } while(0);
 }
