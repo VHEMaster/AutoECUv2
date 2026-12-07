@@ -170,18 +170,14 @@ static void powermoding_fsm_mode_rundown(ecu_powermoding_ctx_t *ctx)
 
 static void powermoding_fsm_mode_turbotimer(ecu_powermoding_ctx_t *ctx)
 {
-  time_us_t now, mode_switch_timestamp;
   bool flag;
-
-  mode_switch_timestamp = ctx->mode_switch_timestamp;
-  now = time_now_us();
-
-  ctx->turbotimer_passed_time = time_diff(now, mode_switch_timestamp);
 
   switch(ctx->requested) {
     case POWERMODING_REQ_SHUTDOWN:
     case POWERMODING_REQ_AWAKE:
     case POWERMODING_REQ_IGN_INHIBITED:
+      ctx->mode_request = POWERMODING_MODE_IGN_RUNDOWN;
+      break;
     case POWERMODING_REQ_IGN_TURBOTIMER:
       ctx->mode_request = POWERMODING_MODE_IGN_TURBOTIMER;
       break;
@@ -193,15 +189,9 @@ static void powermoding_fsm_mode_turbotimer(ecu_powermoding_ctx_t *ctx)
       break;
   }
 
-  if(ctx->mode_request == POWERMODING_MODE_IGN_TURBOTIMER) {
-    if(ctx->turbotimer_passed_time > ctx->turbotimer_requested_time) {
-      ctx->mode_request = POWERMODING_MODE_IGN_RUNDOWN;
-    }
-
-    flag = powermoding_get_state_flag(ctx, POWERMODING_STATE_FLAG_RUNNING);
-    if(flag != true) {
-      ctx->mode_request = POWERMODING_MODE_IGN_RUNDOWN;
-    }
+  flag = powermoding_get_state_flag(ctx, POWERMODING_STATE_FLAG_RUNNING);
+  if(flag != true) {
+    ctx->mode_request = POWERMODING_MODE_IGN_RUNDOWN;
   }
 }
 

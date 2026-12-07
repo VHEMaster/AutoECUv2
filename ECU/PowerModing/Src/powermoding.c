@@ -36,8 +36,6 @@ error_t powermoding_init(void)
     ctx->mode_debounce_request = POWERMODING_MODE_UNKNOWN;
     ctx->mode_switch_timestamp = now;
     ctx->mode_debounce_timestamp = now;
-    ctx->turbotimer_passed_time = 0;
-    ctx->turbotimer_requested_time = 0;
 
     ctx->configured = false;
 #endif /* CORE_CM7 */
@@ -97,19 +95,6 @@ void powermoding_loop_slow(void)
     powermoding_fsm(ctx);
 
   } while(0);
-}
-
-error_t powermoding_turbotimer_set_req_time(time_delta_us_t time)
-{
-  error_t err = E_OK;
-  ecu_powermoding_ctx_t *ctx = &powermoding_ctx;
-
-  do {
-    ctx->turbotimer_requested_time = time;
-
-  } while(0);
-
-  return err;
 }
 #endif /* CORE_CM7 */
 

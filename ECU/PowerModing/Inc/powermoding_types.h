@@ -93,8 +93,6 @@ typedef struct {
     ecu_powermoding_request_t requested;
     ecu_powermoding_request_t requests_user[POWERMODING_USER_MAX];
 
-    time_delta_us_t turbotimer_requested_time;
-    time_delta_us_t turbotimer_passed_time;
     ecu_powermoding_state_flag_t state_flags;
 
     bool configured;
