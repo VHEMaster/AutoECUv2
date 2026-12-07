@@ -85,6 +85,7 @@ static const ecu_config_powermoding_t ecu_calibration_powermoding_config_default
             [POWERMODING_MODE_CRANKING]         = 20 * TIME_US_IN_MS,
         },
     },
+    .user_ignore = { false },
 };
 
 error_t ecu_calibration_powermoding_get_default_config(ecu_calibration_instance_t instance, ecu_config_powermoding_t *config)

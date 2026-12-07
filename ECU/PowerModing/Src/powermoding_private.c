@@ -22,9 +22,11 @@ void powermoding_get_mode_requested(ecu_powermoding_ctx_t *ctx)
 
   mode_requested = POWERMODING_REQ_SHUTDOWN;
   for(ecu_powermoding_user_t u = 0; u < POWERMODING_USER_MAX; u++) {
-    request = ATOMIC_LOAD(ctx->requests_user[u]);
-    if(request < POWERMODING_REQ_MAX && request > mode_requested) {
-      mode_requested = request;
+    if(ctx->config->user_ignore[u] == false) {
+      request = ATOMIC_LOAD(ctx->requests_user[u]);
+      if(request < POWERMODING_REQ_MAX && request > mode_requested) {
+        mode_requested = request;
+      }
     }
   }
   ctx->requested = mode_requested;
