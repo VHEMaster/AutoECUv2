@@ -15,6 +15,9 @@ void calcdata_flags_update(ecu_core_ctx_t *ctx)
     ctx->runtime.global.misc.rotates_flag = params[ECU_CALCDATA_GLOBAL_READ_PARAM_ROTATES_FLAG].valid &&
         params[ECU_CALCDATA_GLOBAL_READ_PARAM_ROTATES_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
 
+    ctx->runtime.global.misc.rundown_flag = params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNDOWN_FLAG].valid &&
+        params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNDOWN_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
+
     ctx->runtime.global.misc.runup_flag = params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG].valid &&
         params[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
 

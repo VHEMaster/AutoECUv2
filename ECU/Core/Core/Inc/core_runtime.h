@@ -24,6 +24,7 @@ typedef enum {
 
 typedef struct {
     bool rotates_flag;
+    bool rundown_flag;
     bool runup_flag;
     bool pos_idle_flag;
     bool rpm_idle_flag;

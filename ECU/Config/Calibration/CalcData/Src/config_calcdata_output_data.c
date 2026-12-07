@@ -994,6 +994,18 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                 },
             },
         },
+        [CALCDATA_OUTPUT_STEPPER_IDLEVALVE_RUNDOWN_POS] = {
+            .data_failsafe = { .value = 0.0f },
+            .variations = 1,
+            .variants = {
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
+                    .type = CALCDATA_OUTPUT_TYPE_FAILSAFE,
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
+                    .type = CALCDATA_OUTPUT_TYPE_NONE,
+                },
+            },
+        },
         [CALCDATA_OUTPUT_STEPPER_IDLEVALVE_STARTUP_POS] = {
             .data_failsafe = { .value = 0.0f },
             .variations = 1,

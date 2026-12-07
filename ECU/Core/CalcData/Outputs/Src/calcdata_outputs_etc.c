@@ -25,6 +25,7 @@ void calcdata_outputs_etc(ecu_core_ctx_t *ctx)
   const uint32_t banks_count = ctx->runtime.global.banks_count;
   time_float_s_t running_time_current = ctx->runtime.global.misc.running_time_current;
   bool runup_flag = ctx->runtime.global.misc.runup_flag;
+  bool rundown_flag = ctx->runtime.global.misc.rundown_flag;
   bool idle_flag = ctx->runtime.global.misc.idle_flag;
 
   ecu_core_runtime_global_instance_parameters_ctx_t *output_ptr;
@@ -229,7 +230,12 @@ void calcdata_outputs_etc(ecu_core_ctx_t *ctx)
       pid_feedback_pos = pid_rpm_feedback_pos + pid_maf_feedback_pos;
       pid_feedback_pos = CLAMPF(pid_feedback_pos, setup_idle->reg_pid_min, setup_idle->reg_pid_max);
 
-      if(runup_flag) {
+      if(rundown_flag) {
+        target_pos = etc_rundown_pos->value;
+
+        output_etc_bank[bank].value = target_pos;
+        output_etc_bank[bank].valid = true;
+      } else if(runup_flag) {
         target_pos = etc_idle_target_pos->value;
         target_pos += pid_feedback_pos;
         target_pos += etc_running_pos->value * ((100.0f - etc_idle_target_pos->value) * 0.01f);

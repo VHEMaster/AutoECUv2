@@ -30,6 +30,7 @@ STATIC_INLINE float calcdata_inputs_calc_global_publish(ecu_core_ctx_t *ctx,
 void calcdata_inputs_calc_runup_flag(ecu_core_ctx_t *ctx)
 {
   error_t err;
+  ecu_powermoding_mode_t powermode;
   const ecu_core_runtime_banked_source_ctx_t *ctx_source = &ctx->runtime.banked.source;
   const ecu_config_calcdata_t *ctx_cal_calcdata = &ctx->calibration->calcdata;
   ecu_core_runtime_global_ctx_t *ctx_rt_global = &ctx->runtime.global;
@@ -53,6 +54,7 @@ void calcdata_inputs_calc_runup_flag(ecu_core_ctx_t *ctx)
 
   bool rotates_flag = global_internal[ECU_CALCDATA_GLOBAL_READ_PARAM_ROTATES_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
   bool runup_flag = global_internal[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
+  bool rundown_flag = global_internal[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNDOWN_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
   bool rpm_idle_flag = global_internal[ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
   bool pos_idle_flag = global_internal[ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
   bool t_pos_idle_flag;
@@ -79,11 +81,25 @@ void calcdata_inputs_calc_runup_flag(ecu_core_ctx_t *ctx)
     rotates_flag = false;
   }
 
+  err = powermoding_mode_get(&powermode);
+  if(err == E_OK) {
+    if(powermode <= POWERMODING_MODE_IGN_RUNDOWN) {
+      if(runup_flag) {
+        rundown_flag = true;
+      }
+    } else {
+      rundown_flag = false;
+    }
+  }
+
   rotates_flag = calcdata_inputs_calc_global_publish(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_ROTATES_FLAG,
       rotates_flag ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE) != ECU_RUNTIME_PARAMETER_FALSE;
 
   runup_flag = calcdata_inputs_calc_global_publish(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG,
       runup_flag ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE) != ECU_RUNTIME_PARAMETER_FALSE;
+
+  rundown_flag = calcdata_inputs_calc_global_publish(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RUNDOWN_FLAG,
+      rundown_flag ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE) != ECU_RUNTIME_PARAMETER_FALSE;
 
   if(runup_flag) {
     running_time_current += time_delta * TIME_S_IN_US;

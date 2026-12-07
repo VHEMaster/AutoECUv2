@@ -25,6 +25,7 @@ void calcdata_outputs_stepper(ecu_core_ctx_t *ctx)
   const uint32_t banks_count = ctx->runtime.global.banks_count;
   time_float_s_t running_time_current = ctx->runtime.global.misc.running_time_current;
   bool runup_flag = ctx->runtime.global.misc.runup_flag;
+  bool rundown_flag = ctx->runtime.global.misc.rundown_flag;
   bool idle_flag = ctx->runtime.global.misc.idle_flag;
 
   ecu_core_runtime_global_instance_parameters_ctx_t *output_ptr;
@@ -34,7 +35,8 @@ void calcdata_outputs_stepper(ecu_core_ctx_t *ctx)
 
   const ecu_core_runtime_value_ctx_t *input_rpm;
 
-  const ecu_core_runtime_value_ctx_t *stepper_stepper_startup_pos;
+  const ecu_core_runtime_value_ctx_t *stepper_rundown_pos;
+  const ecu_core_runtime_value_ctx_t *stepper_startup_pos;
   const ecu_core_runtime_value_ctx_t *stepper_idle_target_pos;
   const ecu_core_runtime_value_ctx_t *stepper_runup_move_time;
 
@@ -103,14 +105,15 @@ void calcdata_outputs_stepper(ecu_core_ctx_t *ctx)
 
       (void)core_calcdata_proc_get_input_ptr(ctx, bank, CALCDATA_RELATION_INPUT_SOURCE_SENSOR_GLOBAL_CKP_RPM, &input_rpm);
 
-      (void)core_calcdata_proc_get_output_ptr(ctx, bank, CALCDATA_OUTPUT_STEPPER_IDLEVALVE_STARTUP_POS, &stepper_stepper_startup_pos);
+      (void)core_calcdata_proc_get_output_ptr(ctx, bank, CALCDATA_OUTPUT_STEPPER_IDLEVALVE_STARTUP_POS, &stepper_startup_pos);
+      (void)core_calcdata_proc_get_output_ptr(ctx, bank, CALCDATA_OUTPUT_STEPPER_IDLEVALVE_RUNDOWN_POS, &stepper_rundown_pos);
       (void)core_calcdata_proc_get_output_ptr(ctx, bank, CALCDATA_OUTPUT_STEPPER_IDLEVALVE_IDLE_TARGET_POS, &stepper_idle_target_pos);
       (void)core_calcdata_proc_get_output_ptr(ctx, bank, CALCDATA_OUTPUT_STEPPER_IDLEVALVE_RUNUP_MOVE_TIME, &stepper_runup_move_time);
 
       stepper_pid_rpm_feedback = &stepper_bank_ctx->pid_rpm_feedback;
       stepper_pid_maf_feedback = &stepper_bank_ctx->pid_maf_feedback;
       stepper_pid_feedback = &stepper_bank_ctx->pid_feedback;
-      pos_startup = stepper_stepper_startup_pos->value;
+      pos_startup = stepper_startup_pos->value;
 
       runup_transition_moving = false;
       if(runup_flag) {
@@ -193,7 +196,12 @@ void calcdata_outputs_stepper(ecu_core_ctx_t *ctx)
       pid_feedback_pos = pid_rpm_feedback_pos + pid_maf_feedback_pos;
       pid_feedback_pos = CLAMPF(pid_feedback_pos, setup_idle->reg_pid_min, setup_idle->reg_pid_max);
 
-      if(runup_flag) {
+      if(rundown_flag) {
+        target_pos = stepper_rundown_pos->value;
+
+        output_stepper_bank[bank].value = target_pos;
+        output_stepper_bank[bank].valid = true;
+      } else if(runup_flag) {
         target_pos = stepper_idle_target_pos->value;
         target_pos += pid_feedback_pos;
 
