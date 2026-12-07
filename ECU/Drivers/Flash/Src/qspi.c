@@ -112,6 +112,8 @@ error_t qspi_lock(qspi_ctx_t *ctx)
     BREAK_IF_ACTION(ctx->ready == false || ctx->initialized == false, err = E_NOTRDY);
 
     if(ATOMIC_TRY_LOCK(ctx->lock) == true) {
+      BREAK_IF_ACTION(ctx->memory_mapping_accept || ctx->memory_mapping_pending,
+          err = E_INVALACT; ATOMIC_RELEASE(ctx->lock));
       if(ctx->init.powermoding_funcs.request != NULL) {
         err = ctx->init.powermoding_funcs.request(POWERMODING_REQ_AWAKE);
         BREAK_IF_ACTION(err != E_OK, ATOMIC_RELEASE(ctx->lock));
@@ -470,11 +472,19 @@ error_t qspi_memory_mapping_set(qspi_ctx_t *ctx, bool enabled)
     BREAK_IF_ACTION(ATOMIC_ISLOCKED(ctx->lock) == false, err = E_INVALACT);
     BREAK_IF_ACTION(ctx->cmd_ready == true, err = E_INVALACT);
 
-    ctx->memory_mapping = enabled;
-    if(ctx->memory_mapping == ctx->memory_mapping_accept) {
+    if(ctx->memory_mapping_pending) {
+      BREAK_IF_ACTION(ctx->memory_mapping != enabled, err = E_INVALACT);
       err = ctx->cmd_errcode;
+      if(err != E_AGAIN) {
+        ctx->memory_mapping = ctx->memory_mapping_accept;
+        ctx->memory_mapping_pending = false;
+      }
+    } else if(ctx->memory_mapping_accept == enabled) {
+      err = E_OK;
     } else {
+      ctx->memory_mapping = enabled;
       ctx->cmd_errcode = E_AGAIN;
+      ctx->memory_mapping_pending = true;
     }
 
   } while(0);

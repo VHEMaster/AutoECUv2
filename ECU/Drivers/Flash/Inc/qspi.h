@@ -165,6 +165,7 @@ typedef struct {
 
     bool memory_mapping;
     bool memory_mapping_accept;
+    bool memory_mapping_pending;
 
     QSPI_AutoPollingTypeDef cmd_poll;
     QSPI_CommandTypeDef cmd_ctx;
