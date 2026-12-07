@@ -13,6 +13,22 @@
 #include "interpolation.h"
 #include "config_pressure.h"
 
+static timing_base_runtime_cylinder_sequentialed_type_t injection_sequentialed_mode_get(
+    injection_config_group_mode_t mode, timing_base_crankshaft_mode_t crankshaft_mode)
+{
+  if(crankshaft_mode >= TIMING_CRANKSHAFT_MODE_VALID) {
+    if(mode == INJECTION_CONFIG_GROUP_MODE_SEMISEQUENTIAL_ONLY ||
+        (mode == INJECTION_CONFIG_GROUP_MODE_SEQUENTIAL_AND_SEMISEQUENTIAL && crankshaft_mode != TIMING_CRANKSHAFT_MODE_VALID_PHASED)) {
+      return TIMING_RUNTIME_CYLINDER_SEMISEQUENTIAL_DISTRIBUTOR;
+    }
+    if(crankshaft_mode == TIMING_CRANKSHAFT_MODE_VALID_PHASED &&
+        (mode == INJECTION_CONFIG_GROUP_MODE_SEQUENTIAL_ONLY || mode == INJECTION_CONFIG_GROUP_MODE_SEQUENTIAL_AND_SEMISEQUENTIAL)) {
+      return TIMING_RUNTIME_CYLINDER_SEQUENTIAL;
+    }
+  }
+  return TIMING_RUNTIME_CYLINDER_SEQUENTIALED_NONE;
+}
+
 error_t injection_init(injection_ctx_t *ctx, const injection_init_ctx_t *init_ctx)
 {
   error_t err = E_OK;
@@ -93,6 +109,55 @@ error_t injection_get_runtime_data_ptr(injection_ctx_t *ctx, injection_runtime_c
   } while(0);
 
   return err;
+}
+
+bool injection_rundown_update(injection_ctx_t *ctx, ignition_runtime_ctx_t *ignition_runtime,
+    bool enabled, bool stop_after_next, timing_base_crankshaft_mode_t crankshaft_mode)
+{
+  ignition_runtime_cylinder_ctx_t *ignition;
+  const injection_config_group_setup_t *config;
+  queuedpulse_output_state_t pulse;
+  uint32_t cylinders_count = ctx->init.calibration_config->cylinders.cylinders_count;
+  bool active, pending, complete = true;
+
+  ctx->stop_after_next = stop_after_next;
+  if(enabled && !stop_after_next) {
+    memset(ctx->inhibited, 0, sizeof(ctx->inhibited));
+    return false;
+  }
+  for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
+    ignition_runtime->cylinders[cy].injection_pending = false;
+    ignition_runtime->cylinders[cy].injected = false;
+  }
+  for(injection_config_group_t gr = 0; gr < INJECTION_CONFIG_GROUP_MAX; gr++) {
+    config = &ctx->config.groups[gr];
+    active = enabled && ctx->configured && ctx->config.enabled &&
+        injection_sequentialed_mode_get(config->mode, crankshaft_mode) != TIMING_RUNTIME_CYLINDER_SEQUENTIALED_NONE;
+    for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
+      if(!config->enabled || config->cylinders[cy].disabled) {
+        ctx->inhibited[gr][cy] = true;
+        continue;
+      }
+      ignition = &ignition_runtime->cylinders[cy];
+      if(timing_pulse_get_state(config->cylinders[cy].output_pin, &pulse) != E_OK) {
+        complete = false;
+        ignition->injection_pending = true;
+        continue;
+      }
+      ctx->inhibited[gr][cy] |= !active || ctx->runtime_ignition == NULL || pulse.pending || pulse.active;
+      pending = !ctx->inhibited[gr][cy] || pulse.pending || pulse.active;
+      complete &= !pending;
+      ignition->injection_pending |= pending;
+      if(pulse.completion_valid) {
+        if(!ignition->injected ||
+            time_diff(pulse.pulse_completed_time, ignition->injection_completed_time) <= (time_mask_us() >> 1u)) {
+          ignition->injection_completed_time = pulse.pulse_completed_time;
+        }
+        ignition->injected = true;
+      }
+    }
+  }
+  return complete;
 }
 
 OPTIMIZE_FAST
@@ -547,29 +612,9 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
 
             runtime_gr->initialized = true;
 
-            needtoclear = false;
-            sequentialed_mode_req = TIMING_RUNTIME_CYLINDER_SEQUENTIALED_NONE;
-
             group_mode = group_config->mode;
-            if(crankshaft_mode >= TIMING_CRANKSHAFT_MODE_VALID) {
-              if(crankshaft_mode >= TIMING_CRANKSHAFT_MODE_VALID &&
-                  group_mode == INJECTION_CONFIG_GROUP_MODE_SEMISEQUENTIAL_ONLY) {
-                sequentialed_mode_req = TIMING_RUNTIME_CYLINDER_SEMISEQUENTIAL_DISTRIBUTOR;
-              } else if(crankshaft_mode == TIMING_CRANKSHAFT_MODE_VALID_PHASED &&
-                  group_mode == INJECTION_CONFIG_GROUP_MODE_SEQUENTIAL_ONLY) {
-                sequentialed_mode_req = TIMING_RUNTIME_CYLINDER_SEQUENTIAL;
-              } else if(group_mode == INJECTION_CONFIG_GROUP_MODE_SEQUENTIAL_AND_SEMISEQUENTIAL) {
-                if(crankshaft_mode == TIMING_CRANKSHAFT_MODE_VALID_PHASED) {
-                  sequentialed_mode_req = TIMING_RUNTIME_CYLINDER_SEQUENTIAL;
-                } else {
-                  sequentialed_mode_req = TIMING_RUNTIME_CYLINDER_SEMISEQUENTIAL_DISTRIBUTOR;
-                }
-              } else {
-                needtoclear = true;
-              }
-            } else {
-              needtoclear = true;
-            }
+            sequentialed_mode_req = injection_sequentialed_mode_get(group_mode, crankshaft_mode);
+            needtoclear = sequentialed_mode_req == TIMING_RUNTIME_CYLINDER_SEQUENTIALED_NONE;
 
             dutycycle_gr_max = 0;
             dutycycle_gr_mean = 0;
@@ -737,7 +782,13 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                               runtime_cy->time_diff = time_diff(runtime_cy->time_end, runtime_cy->time_start) * TIME_US_IN_TICK;
                               BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
                             }
-                            ctx->pulse_request_counter[gr][cy]++;
+                            if(ctx->stop_after_next) {
+                              for(ecu_cylinder_t other = 0; other < cylinders_count; other++) {
+                                if(group_config->cylinders[other].output_pin == cy_config->output_pin) {
+                                  ctx->inhibited[gr][other] = true;
+                                }
+                              }
+                            }
 
                             if(runtime_ignition != NULL && ignition_acceptance_cy != NULL) {
                               *ignition_acceptance_cy = runtime_ignition->input_banked[bank_cy].ignition_advance;

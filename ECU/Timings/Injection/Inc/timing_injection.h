@@ -91,8 +91,8 @@ typedef struct {
 
     ignition_runtime_ctx_t *runtime_ignition;
 
+    bool stop_after_next;
     bool inhibited[INJECTION_CONFIG_GROUP_MAX][ECU_CYLINDER_MAX];
-    uint32_t pulse_request_counter[INJECTION_CONFIG_GROUP_MAX][ECU_CYLINDER_MAX];
 
 }injection_ctx_t;
 
@@ -101,6 +101,8 @@ error_t injection_configure(injection_ctx_t *ctx, const injection_config_t *conf
 error_t injection_reset(injection_ctx_t *ctx);
 
 error_t injection_get_runtime_data_ptr(injection_ctx_t *ctx, injection_runtime_ctx_t **runtime_data);
+bool injection_rundown_update(injection_ctx_t *ctx, ignition_runtime_ctx_t *ignition_runtime,
+    bool enabled, bool stop_after_next, timing_base_crankshaft_mode_t crankshaft_mode);
 
 void injection_signal_update_callback(injection_ctx_t *ctx, const timing_base_data_t *timing_base_data);
 

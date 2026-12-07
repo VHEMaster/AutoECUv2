@@ -52,6 +52,9 @@ typedef struct {
 
 typedef struct {
     ecu_core_runtime_value_ctx_t ignition_acceptance;
+    bool injection_pending;
+    bool injected;
+    time_us_t injection_completed_time;
 }ignition_runtime_cylinder_ctx_t;
 
 typedef struct {
@@ -80,6 +83,8 @@ typedef struct {
     input_id_t power_voltage_pin;
 
     bool inhibited[IGNITION_CONFIG_GROUP_MAX][ECU_CYLINDER_MAX];
+    bool stop_after_next;
+    uint32_t rundown_pulse_counter[IGNITION_CONFIG_GROUP_MAX][ECU_CYLINDER_MAX];
 
     ignition_runtime_ctx_t runtime;
     time_us_t signal_handle_last;
@@ -91,6 +96,9 @@ error_t ignition_configure(ignition_ctx_t *ctx, const ignition_config_t *config)
 error_t ignition_reset(ignition_ctx_t *ctx);
 
 error_t ignition_get_runtime_data_ptr(ignition_ctx_t *ctx, ignition_runtime_ctx_t **runtime_data);
+
+bool ignition_rundown_update(ignition_ctx_t *ctx, bool enabled, bool stop_after_next,
+    timing_base_crankshaft_mode_t crankshaft_mode);
 
 void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing_base_data_t *timing_base_data);
 

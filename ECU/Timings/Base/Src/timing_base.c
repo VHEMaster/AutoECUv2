@@ -48,233 +48,6 @@ static error_t timing_base_runtime_configure(timing_base_ctx_t *ctx)
   return err;
 }
 
-static void timing_base_pulses_inhibit(timing_base_ctx_t *ctx, bool inhibited)
-{
-  ignition_ctx_t *ignition_ctx = ctx->runtime.ignition_ctx;
-  injection_ctx_t *injection_ctx = ctx->runtime.injection_ctx;
-
-  for(ignition_config_group_t gr = 0; gr < IGNITION_CONFIG_GROUP_MAX; gr++) {
-    for(ecu_cylinder_t cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
-      ignition_ctx->inhibited[gr][cy] = inhibited;
-    }
-  }
-  for(injection_config_group_t gr = 0; gr < INJECTION_CONFIG_GROUP_MAX; gr++) {
-    for(ecu_cylinder_t cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
-      injection_ctx->inhibited[gr][cy] = inhibited;
-    }
-  }
-}
-
-static bool timing_base_injection_available(timing_base_ctx_t *ctx, injection_config_group_t gr, ecu_cylinder_t cy)
-{
-  injection_ctx_t *injection_ctx = ctx->runtime.injection_ctx;
-  const injection_config_group_setup_t *config = &injection_ctx->config.groups[gr];
-  const ecu_config_engine_calibration_t *calibration = ctx->init.calibration_config;
-  ecu_cylinder_t opposed = calibration->cylinders.cylinders[cy].cy_opposed;
-  bool phased = ctx->data.crankshaft.mode == TIMING_CRANKSHAFT_MODE_VALID_PHASED;
-
-  if(!injection_ctx->configured || !injection_ctx->config.enabled || !config->enabled ||
-      config->cylinders[cy].disabled || injection_ctx->runtime_ignition == NULL) {
-    return false;
-  }
-  if(config->mode == INJECTION_CONFIG_GROUP_MODE_MONO ||
-      config->mode >= INJECTION_CONFIG_GROUP_MODE_MAX ||
-      (config->mode == INJECTION_CONFIG_GROUP_MODE_SEQUENTIAL_ONLY && !phased)) {
-    return false;
-  }
-  if((config->mode == INJECTION_CONFIG_GROUP_MODE_SEMISEQUENTIAL_ONLY || !phased) &&
-      opposed < cy && config->cylinders[opposed].output_pin == config->cylinders[cy].output_pin) {
-    return false;
-  }
-  return true;
-}
-
-static bool timing_base_ignition_available(timing_base_ctx_t *ctx, ignition_config_group_t gr, ecu_cylinder_t cy)
-{
-  ignition_ctx_t *ignition_ctx = ctx->runtime.ignition_ctx;
-  const ignition_config_group_setup_t *config = &ignition_ctx->config.groups[gr];
-
-  if(!ignition_ctx->configured || !ignition_ctx->config.enabled || !config->enabled ||
-      config->cylinders[cy].disabled || config->mode == IGNITION_CONFIG_GROUP_MODE_DISTRIBUTOR ||
-      config->mode >= IGNITION_CONFIG_GROUP_MODE_MAX ||
-      (config->mode == IGNITION_CONFIG_GROUP_MODE_SEQUENTIAL_ONLY &&
-          ctx->data.crankshaft.mode != TIMING_CRANKSHAFT_MODE_VALID_PHASED)) {
-    return false;
-  }
-  return true;
-}
-
-static bool timing_base_rundown_update(timing_base_ctx_t *ctx, bool starting)
-{
-  timing_base_powermoding_ctx_t *powermoding = &ctx->runtime.powermoding;
-  ignition_ctx_t *ignition_ctx = ctx->runtime.ignition_ctx;
-  injection_ctx_t *injection_ctx = ctx->runtime.injection_ctx;
-  const injection_config_group_setup_t *injection_config;
-  const ignition_config_group_setup_t *ignition_config;
-  timing_base_powermoding_ignition_ctx_t *ignition;
-  queuedpulse_output_state_t pulse;
-  const uint32_t cylinders_count = ctx->init.calibration_config->cylinders.cylinders_count;
-  bool injection_complete[ECU_CYLINDER_MAX];
-  bool injected[ECU_CYLINDER_MAX] = {0};
-  time_us_t injection_time[ECU_CYLINDER_MAX] = {0};
-  ecu_gpio_output_pin_t pin;
-  bool stopped, available, duplicate, complete = true;
-  error_t err;
-
-  for(ecu_cylinder_t cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
-    injection_complete[cy] = true;
-  }
-
-  for(injection_config_group_t gr = 0; gr < INJECTION_CONFIG_GROUP_MAX; gr++) {
-    injection_config = &injection_ctx->config.groups[gr];
-    for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
-      if(!injection_config->enabled || injection_config->cylinders[cy].disabled) {
-        injection_ctx->inhibited[gr][cy] = true;
-        continue;
-      }
-      pin = injection_config->cylinders[cy].output_pin;
-      duplicate = false;
-      for(ecu_cylinder_t other = 0; other < cy; other++) {
-        if(!injection_config->cylinders[other].disabled &&
-            injection_config->cylinders[other].output_pin == pin) {
-          duplicate = true;
-          break;
-        }
-      }
-      if(duplicate) {
-        continue;
-      }
-
-      err = timing_pulse_get_state(pin, &pulse);
-      if(err != E_OK) {
-        complete = false;
-        for(ecu_cylinder_t other = cy; other < cylinders_count; other++) {
-          if(!injection_config->cylinders[other].disabled &&
-              injection_config->cylinders[other].output_pin == pin) {
-            injection_complete[other] = false;
-          }
-        }
-        continue;
-      }
-
-      stopped = starting ? pulse.pending || pulse.active : injection_ctx->inhibited[gr][cy];
-      available = false;
-      for(ecu_cylinder_t other = cy; other < cylinders_count; other++) {
-        if(!injection_config->cylinders[other].disabled &&
-            injection_config->cylinders[other].output_pin == pin) {
-          available |= timing_base_injection_available(ctx, gr, other);
-          if(injection_ctx->pulse_request_counter[gr][other] != powermoding->injection_request_counter[gr][other]) {
-            stopped = true;
-          }
-        }
-      }
-      stopped |= !available;
-      for(ecu_cylinder_t other = cy; other < cylinders_count; other++) {
-        if(!injection_config->cylinders[other].disabled &&
-            injection_config->cylinders[other].output_pin == pin) {
-          injection_ctx->inhibited[gr][other] = stopped;
-          injection_complete[other] &= stopped && !pulse.pending && !pulse.active;
-          if(pulse.completion_valid) {
-            if(!injected[other] || time_diff(pulse.pulse_completed_time, injection_time[other]) <= (time_mask_us() >> 1u)) {
-              injection_time[other] = pulse.pulse_completed_time;
-            }
-            injected[other] = true;
-          }
-        }
-      }
-    }
-  }
-
-  for(ignition_config_group_t gr = 0; gr < IGNITION_CONFIG_GROUP_MAX; gr++) {
-    ignition_config = &ignition_ctx->config.groups[gr];
-    for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
-      ignition = &powermoding->ignition[gr][cy];
-      if(!timing_base_ignition_available(ctx, gr, cy)) {
-        ignition->complete = true;
-        continue;
-      }
-      err = timing_pulse_get_state(ignition_config->cylinders[cy].output_pin, &pulse);
-      if(err != E_OK) {
-        complete = false;
-        continue;
-      }
-      if(starting) {
-        ignition->pulse_counter = pulse.pulses_completed;
-      }
-      if(!injection_complete[cy]) {
-        complete = false;
-        continue;
-      }
-      if(!injected[cy]) {
-        ignition->complete = true;
-      } else if(!ignition->initialized && !ignition->complete) {
-        if(pulse.pulses_completed != ignition->pulse_counter &&
-            time_diff(pulse.pulse_completed_time, injection_time[cy]) < (time_mask_us() >> 1u) &&
-            pulse.pulse_completed_time != injection_time[cy]) {
-          ignition->complete = true;
-        }
-        ignition->pulse_counter = pulse.pulses_completed;
-        ignition->initialized = true;
-      } else if(!ignition->complete) {
-        ignition->complete = pulse.pulses_completed != ignition->pulse_counter;
-      }
-      complete &= ignition->complete;
-    }
-
-    for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
-      stopped = true;
-      pin = ignition_config->cylinders[cy].output_pin;
-      for(ecu_cylinder_t other = 0; other < cylinders_count; other++) {
-        if(!ignition_config->cylinders[other].disabled &&
-            ignition_config->cylinders[other].output_pin == pin) {
-          stopped &= powermoding->ignition[gr][other].complete;
-        }
-      }
-      ignition_ctx->inhibited[gr][cy] = stopped;
-    }
-  }
-
-  for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
-    complete &= injection_complete[cy];
-  }
-  return complete;
-}
-
-static bool timing_base_pulses_pending(timing_base_ctx_t *ctx)
-{
-  ignition_ctx_t *ignition_ctx = ctx->runtime.ignition_ctx;
-  injection_ctx_t *injection_ctx = ctx->runtime.injection_ctx;
-  queuedpulse_output_state_t pulse;
-  uint32_t cylinders_count = ctx->init.calibration_config->cylinders.cylinders_count;
-  error_t err;
-
-  for(injection_config_group_t gr = 0; gr < INJECTION_CONFIG_GROUP_MAX; gr++) {
-    if(injection_ctx->config.groups[gr].enabled) {
-      for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
-        if(!injection_ctx->config.groups[gr].cylinders[cy].disabled) {
-          err = timing_pulse_get_state(injection_ctx->config.groups[gr].cylinders[cy].output_pin, &pulse);
-          if(err != E_OK || pulse.pending || pulse.active) {
-            return true;
-          }
-        }
-      }
-    }
-  }
-  for(ignition_config_group_t gr = 0; gr < IGNITION_CONFIG_GROUP_MAX; gr++) {
-    if(ignition_ctx->config.groups[gr].enabled) {
-      for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
-        if(!ignition_ctx->config.groups[gr].cylinders[cy].disabled) {
-          err = timing_pulse_get_state(ignition_ctx->config.groups[gr].cylinders[cy].output_pin, &pulse);
-          if(err != E_OK || pulse.pending || pulse.active) {
-            return true;
-          }
-        }
-      }
-    }
-  }
-  return false;
-}
-
 static void timing_base_pulses_clean(timing_base_ctx_t *ctx)
 {
   ignition_ctx_t *ignition_ctx = ctx->runtime.ignition_ctx;
@@ -305,10 +78,10 @@ OPTIMIZE_FAST
 ITCM_FUNC static void timing_base_powermoding_update(timing_base_ctx_t *ctx)
 {
   timing_base_powermoding_ctx_t *powermoding = &ctx->runtime.powermoding;
-  injection_ctx_t *injection_ctx = ctx->runtime.injection_ctx;
+  ignition_ctx_t *ignition_ctx = ctx->runtime.ignition_ctx;
   ecu_powermoding_mode_t mode;
   uint32_t prim;
-  bool starting = false;
+  bool enabled, rundown, injection_complete, ignition_complete;
   bool crankshaft_valid;
   error_t err;
 
@@ -324,47 +97,35 @@ ITCM_FUNC static void timing_base_powermoding_update(timing_base_ctx_t *ctx)
 
     if(mode >= POWERMODING_MODE_IGN_TURBOTIMER && mode < POWERMODING_MODE_MAX) {
       powermoding->state = TIMING_BASE_POWERMODING_RUNNING;
-      timing_base_pulses_inhibit(ctx, false);
-      powermoding->ignition_enabled = crankshaft_valid;
-    } else {
-      if(powermoding->state == TIMING_BASE_POWERMODING_RUNNING) {
-        memcpy(powermoding->injection_request_counter, injection_ctx->pulse_request_counter,
-            sizeof(powermoding->injection_request_counter));
-        memset(powermoding->ignition, 0, sizeof(powermoding->ignition));
-        powermoding->state = TIMING_BASE_POWERMODING_RUNDOWN;
-        starting = true;
-      }
-
-      if(powermoding->state == TIMING_BASE_POWERMODING_RUNDOWN ||
-          powermoding->state == TIMING_BASE_POWERMODING_DRAIN) {
-        if(!powermoding->request_active && ctx->init.powermoding_funcs.request != NULL) {
-          err = ctx->init.powermoding_funcs.request(POWERMODING_REQ_IGN_INHIBITED);
-          BREAK_IF(err != E_OK);
-          powermoding->request_active = true;
-        }
-      }
-
-      if(powermoding->state == TIMING_BASE_POWERMODING_RUNDOWN) {
-        if(!crankshaft_valid || !ctx->data.crankshaft.valid || timing_base_rundown_update(ctx, starting)) {
-          powermoding->state = TIMING_BASE_POWERMODING_DRAIN;
-        }
-      }
-      if(powermoding->state == TIMING_BASE_POWERMODING_DRAIN) {
-        timing_base_pulses_inhibit(ctx, true);
-        if(!timing_base_pulses_pending(ctx)) {
-          powermoding->state = TIMING_BASE_POWERMODING_STOPPED;
-        }
-      }
-      if(powermoding->state == TIMING_BASE_POWERMODING_STOPPED) {
-        timing_base_pulses_inhibit(ctx, true);
-      }
-      powermoding->ignition_enabled = powermoding->state != TIMING_BASE_POWERMODING_STOPPED;
+    } else if(powermoding->state == TIMING_BASE_POWERMODING_RUNNING) {
+      powermoding->state = TIMING_BASE_POWERMODING_RUNDOWN;
+    }
+    if(powermoding->state == TIMING_BASE_POWERMODING_RUNDOWN && (!crankshaft_valid || !ctx->data.crankshaft.valid)) {
+      powermoding->state = TIMING_BASE_POWERMODING_DRAIN;
+    }
+    rundown = powermoding->state == TIMING_BASE_POWERMODING_RUNDOWN ||
+        powermoding->state == TIMING_BASE_POWERMODING_DRAIN;
+    if(rundown && !powermoding->request_active && ctx->init.powermoding_funcs.request != NULL) {
+      err = ctx->init.powermoding_funcs.request(POWERMODING_REQ_IGN_INHIBITED);
+      BREAK_IF(err != E_OK);
+      powermoding->request_active = true;
     }
 
-    ecu_config_set_ignition_enabled(powermoding->ignition_enabled);
+    enabled = powermoding->state == TIMING_BASE_POWERMODING_RUNNING ||
+        powermoding->state == TIMING_BASE_POWERMODING_RUNDOWN;
+    injection_complete = injection_rundown_update(ctx->runtime.injection_ctx, &ignition_ctx->runtime, enabled,
+        powermoding->state != TIMING_BASE_POWERMODING_RUNNING, ctx->data.crankshaft.mode);
+    ignition_complete = ignition_rundown_update(ignition_ctx, enabled,
+        powermoding->state != TIMING_BASE_POWERMODING_RUNNING, ctx->data.crankshaft.mode);
+    if(rundown && injection_complete && ignition_complete) {
+      powermoding->state = TIMING_BASE_POWERMODING_STOPPED;
+      rundown = false;
+    }
+    enabled = powermoding->state == TIMING_BASE_POWERMODING_RUNNING ?
+        crankshaft_valid : powermoding->state != TIMING_BASE_POWERMODING_STOPPED;
+    ecu_config_set_ignition_enabled(enabled);
 
-    if(powermoding->state != TIMING_BASE_POWERMODING_RUNDOWN &&
-        powermoding->state != TIMING_BASE_POWERMODING_DRAIN && powermoding->request_active) {
+    if(!rundown && powermoding->request_active) {
       if(ctx->init.powermoding_funcs.reset != NULL) {
         err = ctx->init.powermoding_funcs.reset();
         BREAK_IF(err != E_OK);
@@ -442,6 +203,7 @@ error_t timing_base_configure(timing_base_ctx_t *ctx, const timing_base_config_t
 
 error_t timing_base_reset(timing_base_ctx_t *ctx)
 {
+  ignition_ctx_t *ignition_ctx;
   error_t err = E_OK;
   uint32_t prim;
 
@@ -453,12 +215,13 @@ error_t timing_base_reset(timing_base_ctx_t *ctx)
     ctx->configured = false;
 
     if(ctx->runtime.configured) {
-      timing_base_pulses_inhibit(ctx, true);
+      ignition_ctx = ctx->runtime.ignition_ctx;
+      (void)injection_rundown_update(ctx->runtime.injection_ctx, &ignition_ctx->runtime, false, true, ctx->data.crankshaft.mode);
+      (void)ignition_rundown_update(ignition_ctx, false, true, ctx->data.crankshaft.mode);
       ecu_config_set_ignition_enabled(false);
       timing_base_pulses_clean(ctx);
     }
     ctx->runtime.powermoding.state = TIMING_BASE_POWERMODING_STOPPED;
-    ctx->runtime.powermoding.ignition_enabled = false;
 
     if(ctx->runtime.powermoding.request_active) {
       if(ctx->init.powermoding_funcs.reset != NULL) {

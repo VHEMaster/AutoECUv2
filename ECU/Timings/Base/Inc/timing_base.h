@@ -127,17 +127,8 @@ typedef enum {
 }timing_base_powermoding_state_t;
 
 typedef struct {
-    uint32_t pulse_counter;
-    bool initialized;
-    bool complete;
-}timing_base_powermoding_ignition_ctx_t;
-
-typedef struct {
     timing_base_powermoding_state_t state;
     bool request_active;
-    bool ignition_enabled;
-    uint32_t injection_request_counter[INJECTION_CONFIG_GROUP_MAX][ECU_CYLINDER_MAX];
-    timing_base_powermoding_ignition_ctx_t ignition[IGNITION_CONFIG_GROUP_MAX][ECU_CYLINDER_MAX];
 }timing_base_powermoding_ctx_t;
 
 typedef struct {

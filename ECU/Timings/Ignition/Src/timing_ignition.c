@@ -11,6 +11,27 @@
 #include "common.h"
 #include "interpolation.h"
 
+static timing_base_runtime_cylinder_sequentialed_type_t ignition_sequentialed_mode_get(
+    ignition_config_group_mode_t group_mode, timing_base_crankshaft_mode_t crankshaft_mode)
+{
+  if(crankshaft_mode < TIMING_CRANKSHAFT_MODE_VALID) {
+    return TIMING_RUNTIME_CYLINDER_SEQUENTIALED_NONE;
+  }
+  switch(group_mode) {
+    case IGNITION_CONFIG_GROUP_MODE_SEQUENTIAL_ONLY:
+      return crankshaft_mode == TIMING_CRANKSHAFT_MODE_VALID_PHASED ?
+          TIMING_RUNTIME_CYLINDER_SEQUENTIAL : TIMING_RUNTIME_CYLINDER_SEQUENTIALED_NONE;
+    case IGNITION_CONFIG_GROUP_MODE_SEQUENTIAL_AND_SEMISEQUENTIAL:
+      return crankshaft_mode == TIMING_CRANKSHAFT_MODE_VALID_PHASED ?
+          TIMING_RUNTIME_CYLINDER_SEQUENTIAL : TIMING_RUNTIME_CYLINDER_SEMISEQUENTIAL_DISTRIBUTOR;
+    case IGNITION_CONFIG_GROUP_MODE_SEMISEQUENTIAL_ONLY:
+    case IGNITION_CONFIG_GROUP_MODE_DISTRIBUTOR:
+      return TIMING_RUNTIME_CYLINDER_SEMISEQUENTIAL_DISTRIBUTOR;
+    default:
+      return TIMING_RUNTIME_CYLINDER_SEQUENTIALED_NONE;
+  }
+}
+
 error_t ignition_init(ignition_ctx_t *ctx, const ignition_init_ctx_t *init_ctx)
 {
   error_t err = E_OK;
@@ -39,6 +60,7 @@ error_t ignition_configure(ignition_ctx_t *ctx, const ignition_config_t *config)
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
 
     ctx->configured = false;
+    ctx->stop_after_next = false;
 
     if(&ctx->config != config) {
       memcpy(&ctx->config, config, sizeof(ignition_config_t));
@@ -65,6 +87,7 @@ error_t ignition_reset(ignition_ctx_t *ctx)
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
 
     ctx->configured = false;
+    ctx->stop_after_next = false;
 
   } while(0);
 
@@ -85,6 +108,64 @@ error_t ignition_get_runtime_data_ptr(ignition_ctx_t *ctx, ignition_runtime_ctx_
   } while(0);
 
   return err;
+}
+
+bool ignition_rundown_update(ignition_ctx_t *ctx, bool enabled, bool stop_after_next,
+    timing_base_crankshaft_mode_t crankshaft_mode)
+{
+  const uint32_t cylinders_count = ctx->init.calibration_config->cylinders.cylinders_count;
+  const ignition_config_group_setup_t *config;
+  const ignition_runtime_cylinder_ctx_t *cylinder;
+  queuedpulse_output_state_t pulse;
+  bool done[ECU_CYLINDER_MAX];
+  bool starting = stop_after_next && !ctx->stop_after_next;
+  bool complete = true;
+  bool active, inhibited;
+
+  ctx->stop_after_next = stop_after_next;
+  if(enabled && !stop_after_next) {
+    memset(ctx->inhibited, 0, sizeof(ctx->inhibited));
+    return false;
+  }
+
+  for(ignition_config_group_t gr = 0; gr < IGNITION_CONFIG_GROUP_MAX; gr++) {
+    config = &ctx->config.groups[gr];
+    active = ctx->configured && ctx->config.enabled && config->mode != IGNITION_CONFIG_GROUP_MODE_DISTRIBUTOR &&
+        ignition_sequentialed_mode_get(config->mode, crankshaft_mode) != TIMING_RUNTIME_CYLINDER_SEQUENTIALED_NONE;
+    for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
+      done[cy] = true;
+      if(!config->enabled || config->cylinders[cy].disabled) {
+        continue;
+      }
+      if(timing_pulse_get_state(config->cylinders[cy].output_pin, &pulse) != E_OK) {
+        done[cy] = !enabled || !active;
+        complete = false;
+        continue;
+      }
+      if(starting) {
+        ctx->rundown_pulse_counter[gr][cy] = pulse.pulses_completed;
+      }
+      cylinder = &ctx->runtime.cylinders[cy];
+      done[cy] = !enabled || !active ||
+          (!cylinder->injection_pending && (!cylinder->injected ||
+              (pulse.completion_valid && pulse.pulses_completed != ctx->rundown_pulse_counter[gr][cy] &&
+                  pulse.pulse_completed_time != cylinder->injection_completed_time &&
+                  time_diff(pulse.pulse_completed_time, cylinder->injection_completed_time) < (time_mask_us() >> 1u))));
+      complete &= done[cy] && !pulse.pending && !pulse.active;
+    }
+    for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
+      inhibited = true;
+      for(ecu_cylinder_t other = 0; other < cylinders_count; other++) {
+        if(!config->cylinders[other].disabled &&
+            config->cylinders[other].output_pin == config->cylinders[cy].output_pin) {
+          inhibited &= done[other];
+        }
+      }
+      ctx->inhibited[gr][cy] = inhibited;
+    }
+  }
+
+  return complete;
 }
 
 OPTIMIZE_FAST
@@ -336,33 +417,11 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
             signal_prepare_advance_gr = signal_prepare_advance;
             signal_prepare_advance_gr += saturation_time * us_per_degree_inv;
 
-            needtoclear = false;
-            distributor = false;
-            sequentialed_mode = TIMING_RUNTIME_CYLINDER_SEQUENTIALED_NONE;
-
             group_mode = group_config->mode;
-            if(crankshaft_mode >= TIMING_CRANKSHAFT_MODE_VALID) {
-              if(group_mode == IGNITION_CONFIG_GROUP_MODE_DISTRIBUTOR) {
-                distributor = true;
-                sequentialed_mode = TIMING_RUNTIME_CYLINDER_SEMISEQUENTIAL_DISTRIBUTOR;
-              } else if(crankshaft_mode >= TIMING_CRANKSHAFT_MODE_VALID &&
-                  group_mode == IGNITION_CONFIG_GROUP_MODE_SEMISEQUENTIAL_ONLY) {
-                sequentialed_mode = TIMING_RUNTIME_CYLINDER_SEMISEQUENTIAL_DISTRIBUTOR;
-              } else if(crankshaft_mode == TIMING_CRANKSHAFT_MODE_VALID_PHASED &&
-                  group_mode == IGNITION_CONFIG_GROUP_MODE_SEQUENTIAL_ONLY) {
-                sequentialed_mode = TIMING_RUNTIME_CYLINDER_SEQUENTIAL;
-              } else if(group_mode == IGNITION_CONFIG_GROUP_MODE_SEQUENTIAL_AND_SEMISEQUENTIAL) {
-                if(crankshaft_mode == TIMING_CRANKSHAFT_MODE_VALID_PHASED) {
-                  sequentialed_mode = TIMING_RUNTIME_CYLINDER_SEQUENTIAL;
-                } else {
-                  sequentialed_mode = TIMING_RUNTIME_CYLINDER_SEMISEQUENTIAL_DISTRIBUTOR;
-                }
-              } else {
-                needtoclear = true;
-              }
-            } else {
-              needtoclear = true;
-            }
+            distributor = group_mode == IGNITION_CONFIG_GROUP_MODE_DISTRIBUTOR &&
+                crankshaft_mode >= TIMING_CRANKSHAFT_MODE_VALID;
+            sequentialed_mode = ignition_sequentialed_mode_get(group_mode, crankshaft_mode);
+            needtoclear = sequentialed_mode == TIMING_RUNTIME_CYLINDER_SEQUENTIALED_NONE;
 
             if(runtime_gr->sequentialed_mode != sequentialed_mode ||
                 runtime_gr->distributor != distributor) {
