@@ -183,6 +183,7 @@ error_t qspi_fast_read(qspi_ctx_t *ctx, uint32_t address, void *payload, uint32_
 error_t qspi_page_write(qspi_ctx_t *ctx, uint32_t address, const void *payload, uint32_t length)
 {
   error_t err = E_OK;
+  ecu_powermoding_mode_t powermode;
 
   do {
     BREAK_IF_ACTION(ctx == NULL || payload == NULL || length == 0, err = E_PARAM);
@@ -191,6 +192,12 @@ error_t qspi_page_write(qspi_ctx_t *ctx, uint32_t address, const void *payload, 
     BREAK_IF_ACTION(ctx->init_errcode != E_OK, err = ctx->init_errcode);
     BREAK_IF_ACTION(ATOMIC_ISLOCKED(ctx->lock) == false, err = E_INVALACT);
     BREAK_IF_ACTION(ctx->cmd_ready == true, err = E_INVALACT);
+
+    if(ctx->init.powermoding_funcs.mode_get != NULL) {
+      err = ctx->init.powermoding_funcs.mode_get(&powermode);
+      BREAK_IF(err != E_OK);
+      BREAK_IF_ACTION(powermode < POWERMODING_MODE_AWAKE, err = E_INVALACT);
+    }
 
     ctx->cmd_ctx = ctx->init.cmd_prog;
     ctx->cmd_ctx.Address = address;
@@ -218,6 +225,7 @@ error_t qspi_page_write(qspi_ctx_t *ctx, uint32_t address, const void *payload, 
 error_t qspi_sector_erase(qspi_ctx_t *ctx, uint32_t address)
 {
   error_t err = E_OK;
+  ecu_powermoding_mode_t powermode;
 
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
@@ -226,6 +234,12 @@ error_t qspi_sector_erase(qspi_ctx_t *ctx, uint32_t address)
     BREAK_IF_ACTION(ctx->init_errcode != E_OK, err = ctx->init_errcode);
     BREAK_IF_ACTION(ATOMIC_ISLOCKED(ctx->lock) == false, err = E_INVALACT);
     BREAK_IF_ACTION(ctx->cmd_ready == true, err = E_INVALACT);
+
+    if(ctx->init.powermoding_funcs.mode_get != NULL) {
+      err = ctx->init.powermoding_funcs.mode_get(&powermode);
+      BREAK_IF(err != E_OK);
+      BREAK_IF_ACTION(powermode < POWERMODING_MODE_AWAKE, err = E_INVALACT);
+    }
 
     ctx->cmd_ctx = ctx->init.cmd_se;
     ctx->cmd_ctx.Address = address;
@@ -248,6 +262,7 @@ error_t qspi_sector_erase(qspi_ctx_t *ctx, uint32_t address)
 error_t qspi_block_erase(qspi_ctx_t *ctx, uint32_t address)
 {
   error_t err = E_OK;
+  ecu_powermoding_mode_t powermode;
 
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
@@ -256,6 +271,12 @@ error_t qspi_block_erase(qspi_ctx_t *ctx, uint32_t address)
     BREAK_IF_ACTION(ctx->init_errcode != E_OK, err = ctx->init_errcode);
     BREAK_IF_ACTION(ATOMIC_ISLOCKED(ctx->lock) == false, err = E_INVALACT);
     BREAK_IF_ACTION(ctx->cmd_ready == true, err = E_INVALACT);
+
+    if(ctx->init.powermoding_funcs.mode_get != NULL) {
+      err = ctx->init.powermoding_funcs.mode_get(&powermode);
+      BREAK_IF(err != E_OK);
+      BREAK_IF_ACTION(powermode < POWERMODING_MODE_AWAKE, err = E_INVALACT);
+    }
 
     ctx->cmd_ctx = ctx->init.cmd_be;
     ctx->cmd_ctx.Address = address;
@@ -278,12 +299,19 @@ error_t qspi_block_erase(qspi_ctx_t *ctx, uint32_t address)
 error_t qspi_chip_erase(qspi_ctx_t *ctx)
 {
   error_t err = E_OK;
+  ecu_powermoding_mode_t powermode;
 
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->init_errcode != E_OK, err = ctx->init_errcode);
     BREAK_IF_ACTION(ATOMIC_ISLOCKED(ctx->lock) == false, err = E_INVALACT);
     BREAK_IF_ACTION(ctx->cmd_ready == true, err = E_INVALACT);
+
+    if(ctx->init.powermoding_funcs.mode_get != NULL) {
+      err = ctx->init.powermoding_funcs.mode_get(&powermode);
+      BREAK_IF(err != E_OK);
+      BREAK_IF_ACTION(powermode < POWERMODING_MODE_AWAKE, err = E_INVALACT);
+    }
 
     ctx->cmd_ctx = ctx->init.cmd_ce;
     ctx->cmd_wren_needed = true;
@@ -305,12 +333,19 @@ error_t qspi_chip_erase(qspi_ctx_t *ctx)
 error_t qspi_write_bpr(qspi_ctx_t *ctx, const qspi_bpr_t *bpr)
 {
   error_t err = E_OK;
+  ecu_powermoding_mode_t powermode;
 
   do {
     BREAK_IF_ACTION(ctx == NULL || bpr == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->init_errcode != E_OK, err = ctx->init_errcode);
     BREAK_IF_ACTION(ATOMIC_ISLOCKED(ctx->lock) == false, err = E_INVALACT);
     BREAK_IF_ACTION(ctx->cmd_ready == true, err = E_INVALACT);
+
+    if(ctx->init.powermoding_funcs.mode_get != NULL) {
+      err = ctx->init.powermoding_funcs.mode_get(&powermode);
+      BREAK_IF(err != E_OK);
+      BREAK_IF_ACTION(powermode < POWERMODING_MODE_AWAKE, err = E_INVALACT);
+    }
 
     ctx->cmd_ctx = ctx->init.cmd_wbpr;
     for(int i = 0; i < QSPI_BPR_SIZE; i++) {
@@ -371,6 +406,7 @@ error_t qspi_otp_read(qspi_ctx_t *ctx, uint32_t address, void *payload, uint32_t
 error_t qspi_otp_write(qspi_ctx_t *ctx, uint32_t address, const void *payload, uint32_t length)
 {
   error_t err = E_OK;
+  ecu_powermoding_mode_t powermode;
 
   do {
     BREAK_IF_ACTION(ctx == NULL || payload == NULL || length == 0, err = E_PARAM);
@@ -379,6 +415,12 @@ error_t qspi_otp_write(qspi_ctx_t *ctx, uint32_t address, const void *payload, u
     BREAK_IF_ACTION(ctx->init_errcode != E_OK, err = ctx->init_errcode);
     BREAK_IF_ACTION(ATOMIC_ISLOCKED(ctx->lock) == false, err = E_INVALACT);
     BREAK_IF_ACTION(ctx->cmd_ready == true, err = E_INVALACT);
+
+    if(ctx->init.powermoding_funcs.mode_get != NULL) {
+      err = ctx->init.powermoding_funcs.mode_get(&powermode);
+      BREAK_IF(err != E_OK);
+      BREAK_IF_ACTION(powermode < POWERMODING_MODE_AWAKE, err = E_INVALACT);
+    }
 
     ctx->cmd_ctx = ctx->init.cmd_psid;
     ctx->cmd_ctx.Address = address;
@@ -403,12 +445,19 @@ error_t qspi_otp_write(qspi_ctx_t *ctx, uint32_t address, const void *payload, u
 error_t qspi_otp_lock(qspi_ctx_t *ctx)
 {
   error_t err = E_OK;
+  ecu_powermoding_mode_t powermode;
 
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->init_errcode != E_OK, err = ctx->init_errcode);
     BREAK_IF_ACTION(ATOMIC_ISLOCKED(ctx->lock) == false, err = E_INVALACT);
     BREAK_IF_ACTION(ctx->cmd_ready == true, err = E_INVALACT);
+
+    if(ctx->init.powermoding_funcs.mode_get != NULL) {
+      err = ctx->init.powermoding_funcs.mode_get(&powermode);
+      BREAK_IF(err != E_OK);
+      BREAK_IF_ACTION(powermode < POWERMODING_MODE_AWAKE, err = E_INVALACT);
+    }
 
     ctx->cmd_ctx = ctx->init.cmd_lsid;
     ctx->cmd_wren_needed = true;

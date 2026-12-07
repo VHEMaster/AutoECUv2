@@ -138,6 +138,7 @@ error_t flash_section_write(uint16_t section_type, uint16_t section_index, flash
   flash_runtime_ctx_t *ctx = &flash_runtime_ctx;
   error_t err = E_AGAIN;
   flash_cmd_type_t cmd = FLASH_CMD_WRITE;
+  ecu_powermoding_mode_t powermode;
 
   do {
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
@@ -145,6 +146,13 @@ error_t flash_section_write(uint16_t section_type, uint16_t section_index, flash
     BREAK_IF_ACTION(ctx->cmd_request != FLASH_CMD_NONE && ctx->cmd_request != cmd, err = E_INVALACT);
 
     if(ctx->cmd_request == FLASH_CMD_NONE) {
+      if(ctx->powermoding_funcs.mode_get != NULL) {
+        err = ctx->powermoding_funcs.mode_get(&powermode);
+        BREAK_IF(err != E_OK);
+        BREAK_IF_ACTION(powermode < POWERMODING_MODE_AWAKE, err = E_INVALACT);
+      }
+
+      err = E_AGAIN;
       ctx->cmd_section_type = section_type;
       ctx->cmd_section_index = section_index;
       ctx->cmd_payload_version = payload_version;
