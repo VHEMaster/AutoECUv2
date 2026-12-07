@@ -610,6 +610,8 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                         if(runtime_cy->initialized) {
                           memset(runtime_cy, 0, sizeof(*runtime_cy));
                         }
+                        runtime_ignition->cylinders[cy].ignition_inhibition =
+                            runtime_ignition->cylinders[cy_opposite].ignition_inhibition;
                         continue;
                       }
                     }

@@ -403,6 +403,11 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
                       sequentialed_mode == TIMING_RUNTIME_CYLINDER_SEMISEQUENTIAL_DISTRIBUTOR) {
                     if(cy_opposite > cy && !group_config->cylinders[cy_opposite].disabled) {
                       ignition_advance_cy_add = MIN(ignition_advance_cy_add, group_config->cylinders[cy_opposite].advance_add);
+                      if(group_config->cylinders[cy_opposite].output_pin == group_config->cylinders[cy].output_pin) {
+                        ignition_inhibition_cy = &runtime->cylinders[cy_opposite].ignition_inhibition;
+                        ignition_inhibition_gr_cy->valid &= ignition_inhibition_cy->valid &&
+                            ignition_inhibition_cy->value == ECU_RUNTIME_PARAMETER_TRUE;
+                      }
                     } else if(group_config->cylinders[cy_opposite].output_pin == group_config->cylinders[cy].output_pin) {
                       if(runtime_cy->initialized) {
                         memset(runtime_cy, 0, sizeof(*runtime_cy));
