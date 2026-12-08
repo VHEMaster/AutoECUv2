@@ -31,6 +31,8 @@ error_t ignpower_configure(ignpower_ctx_t *ctx, const ignpower_config_t *config)
   error_t err = E_OK;
   time_us_t now;
   bool valid;
+  input_value_t input_value;
+  bool value_bool;
 
   do {
     BREAK_IF_ACTION(ctx == NULL || config == NULL, err = E_PARAM);
@@ -63,6 +65,8 @@ error_t ignpower_configure(ignpower_ctx_t *ctx, const ignpower_config_t *config)
 
         err = ecu_config_gpio_input_get_id(ctx->config.input_signal_pin, &ctx->input_signal_pin);
         BREAK_IF(err != E_OK);
+      } else {
+        ctx->input_signal_pin = ECU_IN_NONE;
       }
 
       err = ecu_config_gpio_output_valid(ctx->config.output_relay_pin, &valid);
@@ -80,6 +84,24 @@ error_t ignpower_configure(ignpower_ctx_t *ctx, const ignpower_config_t *config)
         BREAK_IF(err != E_OK);
 
         err = ecu_config_gpio_output_write(ctx->config.output_relay_pin, ctx->config.output_gpio_inverted);
+        BREAK_IF(err != E_OK);
+      } else {
+        ctx->output_relay_pin = ECU_OUT_NONE;
+      }
+
+      if(ctx->config.direct_support &&
+          ctx->input_signal_pin_locked &&
+          ctx->output_relay_pin_locked) {
+        err = ecu_config_gpio_input_read(ctx->config.input_signal_pin, &input_value);
+        BREAK_IF(err != E_OK);
+
+        value_bool = input_value ? true : false;
+        value_bool ^= ctx->config.input_gpio_inverted;
+        ctx->data.input_physical = value_bool;
+        ctx->data.output_active = value_bool;
+        value_bool ^= ctx->config.output_gpio_inverted;
+
+        err = ecu_config_gpio_output_write(ctx->config.output_relay_pin, value_bool);
         BREAK_IF(err != E_OK);
       }
 
@@ -191,23 +213,31 @@ void ignpower_loop_slow(ignpower_ctx_t *ctx)
         }
       }
 
-      if(ctx->init.powermoding_funcs.mode_get != NULL) {
-        err = ctx->init.powermoding_funcs.mode_get(&powermode);
-        if(err == E_OK) {
-          if(powermode >= POWERMODING_MODE_IGN_INHIBITED) {
-            ctx->data.output_active = true;
+      if(ctx->config.direct_support) {
+        if(ctx->init.powermoding_funcs.mode_get != NULL) {
+          err = ctx->init.powermoding_funcs.mode_get(&powermode);
+          if(err == E_OK) {
+            if(powermode >= POWERMODING_MODE_IGN_INHIBITED) {
+              ctx->data.output_active = true;
+            } else {
+              ctx->data.output_active = false;
+            }
           } else {
-            ctx->data.output_active = false;
+            ctx->diag.bits.ignpower_handling = true;
           }
         } else {
-          ctx->diag.bits.ignpower_handling = true;
+          ctx->data.output_active = ctx->data.input_active;
+        }
+
+        if(ctx->data.output_override_valid) {
+          ctx->data.output_active = ctx->data.output_override_value;
         }
       } else {
-        ctx->data.output_active = ctx->data.input_active;
-      }
-
-      if(ctx->data.output_override_valid) {
-        ctx->data.output_active = ctx->data.output_override_value;
+        if(ctx->data.output_override_valid) {
+          ctx->data.output_active = ctx->data.output_override_value;
+        } else {
+          ctx->data.output_active = false;
+        }
       }
 
       if(ctx->output_active_prev != ctx->data.output_active) {
