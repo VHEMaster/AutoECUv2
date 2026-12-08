@@ -1613,6 +1613,38 @@ ITCM_FUNC error_t ecu_config_gpio_output_write(ecu_gpio_output_pin_t pin, output
   return err;
 }
 
+error_t ecu_config_gpio_output_is_settled(ecu_gpio_output_pin_t pin, bool *settled)
+{
+  error_t err = E_OK;
+  tle6240_ctx_t *ctx = NULL;
+
+  do {
+    BREAK_IF_ACTION(settled == NULL, err = E_PARAM);
+    *settled = false;
+    BREAK_IF_ACTION(pin <= ECU_OUT_NONE || pin >= ECU_OUT_MAX, err = E_PARAM);
+
+    switch(ecu_gpio_setup.outputs[pin].if_id) {
+      case ECU_OUT_IF_OUTS1_SPI:
+        err = ecu_devices_get_output_ctx(ECU_DEVICE_OUTPUT_1, &ctx);
+        break;
+      case ECU_OUT_IF_OUTS2_SPI:
+        err = ecu_devices_get_output_ctx(ECU_DEVICE_OUTPUT_2, &ctx);
+        break;
+      default:
+        *settled = true;
+        break;
+    }
+    BREAK_IF(err != E_OK);
+
+    if(ctx != NULL) {
+      err = tle6240_is_settled(ctx, settled);
+    }
+
+  } while(0);
+
+  return err;
+}
+
 ITCM_FUNC error_t ecu_config_gpio_input_get_id(ecu_gpio_input_pin_t pin, input_id_t *id)
 {
   error_t err = E_OK;

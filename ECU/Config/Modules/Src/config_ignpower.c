@@ -169,6 +169,45 @@ error_t ecu_modules_ignpower_get_diag(ecu_module_ignpower_t instance, ignpower_d
   return err;
 }
 
+error_t ecu_modules_ignpower_shutdown_ready(bool *ready)
+{
+  error_t err = E_OK;
+  ignpower_ctx_t *ctx;
+  bool settled = true;
+
+  do {
+    BREAK_IF_ACTION(ready == NULL, err = E_PARAM);
+    *ready = false;
+
+    for(ecu_module_ignpower_t instance = 0; instance < ECU_MODULE_IGNPOWER_MAX; instance++) {
+      ctx = ecu_modules_ignpower_ctx[instance].ctx;
+      if(ctx != NULL) {
+        err = ignpower_shutdown_ready(ctx, &settled);
+        BREAK_IF(err != E_OK);
+        BREAK_IF(settled == false);
+      }
+    }
+    BREAK_IF(err != E_OK);
+
+    *ready = settled;
+
+  } while(0);
+
+  return err;
+}
+
+void ecu_modules_ignpower_sleep_poll(void)
+{
+  ignpower_ctx_t *ctx;
+
+  for(ecu_module_ignpower_t instance = 0; instance < ECU_MODULE_IGNPOWER_MAX; instance++) {
+    ctx = ecu_modules_ignpower_ctx[instance].ctx;
+    if(ctx != NULL) {
+      ignpower_loop_slow(ctx);
+    }
+  }
+}
+
 error_t ecu_modules_ignpower_set_input_override(ecu_module_ignpower_t instance, bool valid, bool active)
 {
   error_t err = E_OK;

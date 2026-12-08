@@ -134,6 +134,27 @@ error_t tle6240_diagnostics(tle6240_ctx_t *ctx, tle6240_diag_t *diag)
   return err;
 }
 
+error_t tle6240_is_settled(tle6240_ctx_t *ctx, bool *settled)
+{
+  error_t err = E_OK;
+  uint32_t prim;
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL || settled == NULL, err = E_PARAM);
+    *settled = false;
+    BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
+
+    prim = EnterCritical();
+    *settled = ctx->process_fsm == TLE6240_PROCESS_CONDITION &&
+        ctx->spi_busy == false && ctx->output_updated == false &&
+        ctx->output_temp == ctx->output_state && ctx->diag.comm_status == E_OK;
+    ExitCritical(prim);
+
+  } while(0);
+
+  return err;
+}
+
 ITCM_FUNC error_t tle6240_ch_write(tle6240_ctx_t *ctx, uint8_t channel, bool value)
 {
   error_t err = E_OK;

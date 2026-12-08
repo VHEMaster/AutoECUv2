@@ -23,6 +23,7 @@ typedef enum {
 
   POWERMODING_USER_SIGNALS,
   POWERMODING_USER_IGNPOWER,
+  POWERMODING_USER_WAKEUP,
 
   POWERMODING_USER_QSPI,
   POWERMODING_USER_FLASH,
@@ -73,8 +74,17 @@ typedef enum {
   POWERMODING_REQ_MAX
 }ecu_powermoding_request_t;
 
+typedef enum {
+  POWERMODING_SHUTDOWN_RELAY = 0,
+  POWERMODING_SHUTDOWN_SLEEP,
+  POWERMODING_SHUTDOWN_MAX
+}ecu_powermoding_shutdown_strategy_t;
+
 typedef struct {
+    ecu_powermoding_shutdown_strategy_t shutdown_strategy;
     time_delta_us_t shutdown_state_phy_accept_time;
+    time_delta_us_t sleep_poll_period;
+    time_delta_us_t wakeup_hold_time;
 
     time_delta_us_t mode_to_mode_debounce[POWERMODING_MODE_MAX][POWERMODING_MODE_MAX];
     bool user_ignore[POWERMODING_USER_MAX];

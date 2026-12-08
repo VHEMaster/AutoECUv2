@@ -68,6 +68,7 @@ error_t ignpower_reset(ignpower_ctx_t *ctx);
 
 error_t ignpower_get_data(ignpower_ctx_t *ctx, ignpower_data_t *data);
 error_t ignpower_get_diag(ignpower_ctx_t *ctx, ignpower_diag_t *diag);
+error_t ignpower_shutdown_ready(ignpower_ctx_t *ctx, bool *ready);
 
 void ignpower_loop_slow(ignpower_ctx_t *ctx);
 

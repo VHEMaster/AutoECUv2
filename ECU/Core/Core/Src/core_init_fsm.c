@@ -7,6 +7,7 @@
 
 #include "core_init_fsm.h"
 #include "config_global.h"
+#include "powermoding.h"
 
 void core_init_fsm(ecu_core_ctx_t *ctx)
 {
@@ -34,6 +35,9 @@ void core_init_fsm(ecu_core_ctx_t *ctx)
       case ECU_CORE_INIT_FSM_READ_FLASH:
         // TODO: replace ECU_CONFIG_OP_DEFAULT to ECU_CONFIG_OP_READ when ready
         err = ecu_config_global_operation(ECU_CONFIG_OP_DEFAULT, ECU_CONFIG_TYPE_ALL, 0, 0);
+        if(err == E_OK) {
+          err = powermoding_set_config(&ctx->calibration->powermoding);
+        }
         if(err == E_OK) {
           ctx->fsm_core_init++;
           continue;

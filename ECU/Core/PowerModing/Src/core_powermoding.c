@@ -22,9 +22,6 @@ error_t core_powermoding_init(ecu_core_ctx_t *ctx)
     err = powermoding_get_ctx(&ctx->powermoding);
     BREAK_IF(err != E_OK);
 
-    err = powermoding_set_config(&ctx->calibration->powermoding);
-    BREAK_IF(err != E_OK);
-
   } while(0);
 
   return err;

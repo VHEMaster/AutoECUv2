@@ -6,6 +6,7 @@
  */
 
 #include "ignpower.h"
+#include "powermoding.h"
 #include "compiler.h"
 #include <string.h>
 
@@ -134,6 +135,7 @@ error_t ignpower_reset(ignpower_ctx_t *ctx)
 void ignpower_loop_slow(ignpower_ctx_t *ctx)
 {
   ecu_powermoding_mode_t powermode;
+  ecu_powermoding_shutdown_strategy_t shutdown_strategy;
   time_delta_us_t time_debounce;
   input_value_t input_value;
   bool input_bool;
@@ -194,10 +196,15 @@ void ignpower_loop_slow(ignpower_ctx_t *ctx)
       if(ctx->init.powermoding_funcs.mode_get != NULL) {
         err = ctx->init.powermoding_funcs.mode_get(&powermode);
         if(err == E_OK) {
-          if(powermode >= POWERMODING_MODE_IGN_INHIBITED) {
-            ctx->data.output_active = true;
+          err = powermoding_shutdown_strategy_get(&shutdown_strategy);
+          if(err == E_OK) {
+            if(shutdown_strategy == POWERMODING_SHUTDOWN_RELAY) {
+              ctx->data.output_active = ctx->data.input_active || !powermoding_shutdown_requested();
+            } else {
+              ctx->data.output_active = powermode >= POWERMODING_MODE_IGN_INHIBITED;
+            }
           } else {
-            ctx->data.output_active = false;
+            ctx->diag.bits.ignpower_handling = true;
           }
         } else {
           ctx->diag.bits.ignpower_handling = true;
@@ -227,6 +234,38 @@ void ignpower_loop_slow(ignpower_ctx_t *ctx)
 
     }
   }
+}
+
+error_t ignpower_shutdown_ready(ignpower_ctx_t *ctx, bool *ready)
+{
+  error_t err = E_OK;
+  output_value_t value;
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL || ready == NULL, err = E_PARAM);
+    *ready = false;
+    BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
+
+    if(ctx->configured == false) {
+      *ready = true;
+      break;
+    }
+
+    BREAK_IF(ctx->data.output_active || ctx->output_active_prev);
+    if(ctx->output_relay_pin_locked == false) {
+      *ready = true;
+      break;
+    }
+
+    err = output_get_value(ctx->output_relay_pin, &value);
+    BREAK_IF(err != E_OK);
+    BREAK_IF((value != 0) != ctx->config.output_gpio_inverted);
+
+    err = ecu_config_gpio_output_is_settled(ctx->config.output_relay_pin, ready);
+
+  } while(0);
+
+  return err;
 }
 
 error_t ignpower_get_data(ignpower_ctx_t *ctx, ignpower_data_t *data)

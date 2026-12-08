@@ -12,7 +12,17 @@
 
 void powermoding_switch_shutdown(ecu_powermoding_ctx_t *ctx)
 {
-  //TODO: IMPLEMENT
+  uint32_t prim = EnterCritical();
+
+  powermoding_get_mode_requested(ctx);
+  ctx->shutdown_requested = ctx->configured &&
+      ctx->mode_current == POWERMODING_MODE_SHUTDOWN &&
+      ctx->requested == POWERMODING_REQ_SHUTDOWN;
+  if(ctx->shutdown_requested == false) {
+    ctx->mode_request = POWERMODING_MODE_AWAKE;
+  }
+
+  ExitCritical(prim);
 }
 
 OPTIMIZE_FAST INLINE

@@ -10,7 +10,10 @@
 #include "versioned_calibration.h"
 
 static const ecu_config_powermoding_t ecu_calibration_powermoding_config_default = {
+    .shutdown_strategy = POWERMODING_SHUTDOWN_RELAY,
     .shutdown_state_phy_accept_time = 200 * TIME_US_IN_MS,
+    .sleep_poll_period = 20 * TIME_US_IN_MS,
+    .wakeup_hold_time = 5 * TIME_US_IN_S,
     .mode_to_mode_debounce = {
         [POWERMODING_MODE_SHUTDOWN] = {
             [POWERMODING_MODE_AWAKE]            = 50 * TIME_US_IN_MS,

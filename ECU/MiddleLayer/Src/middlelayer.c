@@ -9,6 +9,7 @@
 #include "common.h"
 #include "middlelayer.h"
 #include "config_hw.h"
+#include "powermoding.h"
 
 #ifdef CORE_CM7
 #include "middlelayer_spi.h"
@@ -26,7 +27,6 @@
 
 #ifdef CORE_CM4
 #include "middlelayer_comm.h"
-#include "powermoding.h"
 #endif /* CORE_CM4 */
 
 #include "middlelayer_ipc.h"
@@ -47,6 +47,10 @@ static ml_loop_time_msmt_t ml_loop_time_msmt = {0};
 
 static void middlelayer_tim_slow_irq(void)
 {
+  if(powermoding_is_quiesced()) {
+    return;
+  }
+
   TIME_MSMT_START(&ml_loop_time_msmt.slow);
 
 #ifdef CORE_CM7
@@ -76,6 +80,10 @@ static void middlelayer_tim_slow_irq(void)
 #ifdef CORE_CM7
 ITCM_FUNC static void middlelayer_tim_fast_irq(void *)
 {
+  if(powermoding_is_quiesced()) {
+    return;
+  }
+
   TIME_MSMT_START(&ml_loop_time_msmt.fast);
 
   middlelayer_gpio_loop_fast();
@@ -97,6 +105,10 @@ ITCM_FUNC static void middlelayer_tim_fast_irq(void *)
 
 void middlelayer_loop(void)
 {
+  if(powermoding_loop_main()) {
+    return;
+  }
+
   TIME_MSMT_START(&ml_loop_time_msmt.main);
 
   ecu_config_iwgd_refresh();
@@ -126,6 +138,10 @@ void middlelayer_loop(void)
 
 static void middlelayer_tim_comm_irq(void)
 {
+  if(powermoding_is_quiesced()) {
+    return;
+  }
+
   TIME_MSMT_START(&ml_loop_time_msmt.comm);
 
 #ifdef CORE_CM4

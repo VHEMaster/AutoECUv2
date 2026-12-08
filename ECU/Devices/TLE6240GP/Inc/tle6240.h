@@ -120,6 +120,7 @@ error_t tle6240_write_all(tle6240_ctx_t *ctx, uint16_t value);
 
 error_t tle6240_update(tle6240_ctx_t *ctx);
 error_t tle6240_diagnostics(tle6240_ctx_t *ctx, tle6240_diag_t *diag);
+error_t tle6240_is_settled(tle6240_ctx_t *ctx, bool *settled);
 
 error_t tle6240_ch_write(tle6240_ctx_t *ctx, uint8_t channel, bool value);
 error_t tle6240_ch_read(tle6240_ctx_t *ctx, uint8_t channel, bool *value);

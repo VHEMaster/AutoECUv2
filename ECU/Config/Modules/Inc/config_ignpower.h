@@ -30,6 +30,8 @@ error_t ecu_modules_ignpower_reset(ecu_module_ignpower_t instance);
 
 error_t ecu_modules_ignpower_get_data(ecu_module_ignpower_t instance, ignpower_data_t *data);
 error_t ecu_modules_ignpower_get_diag(ecu_module_ignpower_t instance, ignpower_diag_t *diag);
+error_t ecu_modules_ignpower_shutdown_ready(bool *ready);
+void ecu_modules_ignpower_sleep_poll(void);
 
 error_t ecu_modules_ignpower_set_input_override(ecu_module_ignpower_t instance, bool valid, bool active);
 error_t ecu_modules_ignpower_set_output_override(ecu_module_ignpower_t instance, bool valid, bool active);

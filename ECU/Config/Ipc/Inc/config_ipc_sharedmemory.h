@@ -12,7 +12,7 @@
 #include "ipc_sharedmemory.h"
 
 #define ECU_IPC_SHAREDMEMORY_BUFFER_SIZE_1 (49152u) // Common runtime parameter mirror
-#define ECU_IPC_SHAREDMEMORY_BUFFER_SIZE_2 (1024u) // Unused
+#define ECU_IPC_SHAREDMEMORY_BUFFER_SIZE_2 (1024u) // PowerModing sleep handshake
 
 typedef struct {
     uint8_t buffer_1[ECU_IPC_SHAREDMEMORY_BUFFER_SIZE_1];

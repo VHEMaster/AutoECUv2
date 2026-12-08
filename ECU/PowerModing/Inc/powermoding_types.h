@@ -69,6 +69,9 @@ typedef struct {
     ecu_powermoding_state_flag_t state_flags;
 
     bool configured;
+    bool shutdown_requested;
+    bool wakeup_requested;
+    time_us_t wakeup_timestamp;
 #endif /* CORE_CM7 */
 }ecu_powermoding_ctx_t;
 
