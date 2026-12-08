@@ -45,9 +45,12 @@ typedef struct {
 }ecu_core_ctx_t;
 
 void core_init(void);
+
 void core_loop_main(void);
 void core_loop_slow(void);
 void core_loop_comm(void);
 void core_loop_fast(void);
+
+void core_get_instance(ecu_core_ctx_t **p_ctx);
 
 #endif /* CORE_INC_CORE_H_ */

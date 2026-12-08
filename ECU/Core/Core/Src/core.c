@@ -89,3 +89,12 @@ ITCM_FUNC void core_loop_fast(void)
 {
 
 }
+
+void core_get_instance(ecu_core_ctx_t **p_ctx)
+{
+  ecu_core_ctx_t *ctx = &ecu_core_ctx;
+
+  if(p_ctx != NULL) {
+    *p_ctx = ctx;
+  }
+}
