@@ -84,7 +84,7 @@ void calcdata_inputs_calc_runup_flag(ecu_core_ctx_t *ctx)
   err = powermoding_mode_get(&powermode);
   if(err == E_OK) {
     if(powermode <= POWERMODING_MODE_IGN_RUNDOWN) {
-      if(runup_flag) {
+      if(rotates_flag || runup_flag) {
         rundown_flag = true;
       }
     } else {
