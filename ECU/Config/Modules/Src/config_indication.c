@@ -19,8 +19,6 @@ typedef struct {
     indication_ctx_t *ctx;
 }ecu_modules_indication_ctx_t;
 
-static void ecu_modules_indication_ignpower_signal_update_cb(void *usrdata, bool ignpower_active);
-
 static const indication_config_t ecu_modules_indication_config_default = {
     .trigger_source = INDICATION_CONFIG_TRIGGER_CRANKSHAFT,
     .module_ignpower = ECU_MODULE_IGNPOWER_1,

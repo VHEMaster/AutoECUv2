@@ -11,8 +11,8 @@
 #include "common.h"
 #include "powermoding_types.h"
 
-void powermoding_mcu_sleep_standby_aquire(ecu_powermoding_ctx_t *ctx);
-void powermoding_mcu_sleep_standby_release(ecu_powermoding_ctx_t *ctx);
+void powermoding_ecu_shutdown_aquire(ecu_powermoding_ctx_t *ctx);
+void powermoding_ecu_shutdown_release(ecu_powermoding_ctx_t *ctx);
 void powermoding_power_shutdown_aquire(ecu_powermoding_ctx_t *ctx);
 void powermoding_power_shutdown_release(ecu_powermoding_ctx_t *ctx);
 void powermoding_get_mode_requested(ecu_powermoding_ctx_t *ctx);

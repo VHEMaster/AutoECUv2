@@ -58,8 +58,8 @@ void powermoding_fsm(ecu_powermoding_ctx_t *ctx)
         powermoding_fsm_mode_running(ctx);
         break;
       default:
-        ctx->mode_current = POWERMODING_MODE_SHUTDOWN;
-        ctx->mode_request = POWERMODING_MODE_SHUTDOWN;
+        ctx->mode_current = POWERMODING_MODE_AWAKE;
+        ctx->mode_request = POWERMODING_MODE_AWAKE;
         ctx->mode_switch_timestamp = time_now_us();
         break;
     }
@@ -95,14 +95,15 @@ void powermoding_fsm(ecu_powermoding_ctx_t *ctx)
     break;
   }
 
-  if(ctx->mode_current <= POWERMODING_MODE_AWAKE) {
+  if(ctx->mode_current == POWERMODING_MODE_SHUTDOWN ||
+      ctx->mode_current == POWERMODING_MODE_AWAKE) {
     powermoding_power_shutdown_aquire(ctx);
   } else {
     powermoding_power_shutdown_release(ctx);
   }
 
   if(ctx->mode_current != POWERMODING_MODE_SHUTDOWN) {
-    powermoding_mcu_sleep_standby_release(ctx);
+    powermoding_ecu_shutdown_release(ctx);
   }
 
   if(ctx->mode_current != mode_prev) {
@@ -131,11 +132,10 @@ static void powermoding_fsm_mode_shutdown(ecu_powermoding_ctx_t *ctx)
 
   if(ctx->mode_request == POWERMODING_MODE_SHUTDOWN) {
     if(time_diff(now, mode_switch_timestamp) > config->shutdown_state_phy_accept_time) {
-      powermoding_mcu_sleep_standby_aquire(ctx);
-    } else {
-      powermoding_mcu_sleep_standby_release(ctx);
+      powermoding_ecu_shutdown_aquire(ctx);
     }
   } else {
+    powermoding_ecu_shutdown_release(ctx);
     ctx->mode_switch_timestamp = now;
   }
 }

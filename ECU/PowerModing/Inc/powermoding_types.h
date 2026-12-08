@@ -53,7 +53,7 @@ typedef struct {
 }ecu_powermoding_ipc_ctx_t;
 
 typedef struct {
-    bool mcu_aquired;
+    bool ecu_aquired;
     bool power_aquired;
 }ecu_powermoding_shutdown_ctx_t;
 

@@ -22,8 +22,6 @@ typedef struct {
 POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_COOLINGFANx, ECU_MODULE_COOLINGFAN_1);
 POWERMODING_FUNCS_DEFINE(static, POWERMODING_USER_COOLINGFANx, ECU_MODULE_COOLINGFAN_2);
 
-static void ecu_modules_fuelpump_ignpower_signal_update_cb(void *usrdata, bool ignpower_active);
-
 static const fuelpump_config_t ecu_modules_fuelpump_config_default = {
     .trigger_source = FUELPUMP_CONFIG_TRIGGER_CRANKSHAFT,
     .module_ignpower = ECU_MODULE_IGNPOWER_1,

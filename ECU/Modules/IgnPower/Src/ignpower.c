@@ -93,16 +93,22 @@ error_t ignpower_configure(ignpower_ctx_t *ctx, const ignpower_config_t *config)
           ctx->input_signal_pin_locked &&
           ctx->output_relay_pin_locked) {
         err = ecu_config_gpio_input_read(ctx->config.input_signal_pin, &input_value);
-        BREAK_IF(err != E_OK);
+        if(err != E_AGAIN) {
+          BREAK_IF(err != E_OK);
 
-        value_bool = input_value ? true : false;
-        value_bool ^= ctx->config.input_gpio_inverted;
-        ctx->data.input_physical = value_bool;
-        ctx->data.output_active = value_bool;
-        value_bool ^= ctx->config.output_gpio_inverted;
+          value_bool = input_value ? true : false;
+          value_bool ^= ctx->config.input_gpio_inverted;
+          ctx->data.input_physical = value_bool;
+          ctx->data.output_active = value_bool;
+          value_bool ^= ctx->config.output_gpio_inverted;
 
-        err = ecu_config_gpio_output_write(ctx->config.output_relay_pin, value_bool);
-        BREAK_IF(err != E_OK);
+          err = ecu_config_gpio_output_write(ctx->config.output_relay_pin, value_bool);
+          BREAK_IF(err != E_OK);
+
+          ctx->output_active_prev = value_bool;
+        } else {
+          err = E_OK;
+        }
       }
 
       now = time_now_us();

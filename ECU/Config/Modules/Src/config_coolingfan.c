@@ -18,8 +18,6 @@ typedef struct {
     coolingfan_ctx_t *ctx;
 }ecu_modules_coolingfan_ctx_t;
 
-static void ecu_modules_coolingfan_ignpower_signal_update_cb(void *usrdata, bool ignpower_active);
-
 static const coolingfan_config_t ecu_modules_coolingfan_config_default = {
     .module_ignpower = ECU_MODULE_IGNPOWER_1,
     .ckp_trigger = COOLINGFAN_CONFIG_CKP_TRIGGER_DETECTED,
