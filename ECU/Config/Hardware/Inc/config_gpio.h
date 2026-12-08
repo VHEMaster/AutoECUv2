@@ -189,6 +189,7 @@ error_t ecu_config_gpio_input_get_id(ecu_gpio_input_pin_t pin, input_id_t *id);
 error_t ecu_config_gpio_input_lock(ecu_gpio_input_pin_t pin);
 error_t ecu_config_gpio_input_unlock(ecu_gpio_input_pin_t pin);
 error_t ecu_config_gpio_input_valid(ecu_gpio_input_pin_t pin, bool *valid);
+error_t ecu_config_gpio_input_read(ecu_gpio_input_pin_t pin, input_value_t *value);
 
 error_t ecu_config_gpio_exti_init(void);
 error_t ecu_config_gpio_exti_register(uint16_t exti_pin, ecu_gpio_exti_cb_t func, void *usrdata);

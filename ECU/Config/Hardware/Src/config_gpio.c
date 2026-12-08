@@ -1830,3 +1830,19 @@ ITCM_FUNC error_t ecu_config_gpio_input_valid(ecu_gpio_input_pin_t pin, bool *va
 
   return err;
 }
+
+ITCM_FUNC error_t ecu_config_gpio_input_read(ecu_gpio_input_pin_t pin, input_value_t *value)
+{
+  error_t err = E_OK;
+  input_id_t id;
+
+  do {
+    BREAK_IF_ACTION(pin <= ECU_IN_NONE || pin >= ECU_IN_MAX, err = E_PARAM);
+
+    id = ecu_gpio_setup.inputs[pin].input_id;
+    err = input_get_value(id, value, NULL);
+
+  } while(0);
+
+  return err;
+}
