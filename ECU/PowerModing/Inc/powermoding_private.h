@@ -11,9 +11,9 @@
 #include "common.h"
 #include "powermoding_types.h"
 
-void powermoding_ecu_shutdown_aquire(ecu_powermoding_ctx_t *ctx);
+void powermoding_ecu_shutdown_acquire(ecu_powermoding_ctx_t *ctx);
 void powermoding_ecu_shutdown_release(ecu_powermoding_ctx_t *ctx);
-void powermoding_power_shutdown_aquire(ecu_powermoding_ctx_t *ctx);
+void powermoding_power_shutdown_acquire(ecu_powermoding_ctx_t *ctx);
 void powermoding_power_shutdown_release(ecu_powermoding_ctx_t *ctx);
 void powermoding_get_mode_requested(ecu_powermoding_ctx_t *ctx);
 bool powermoding_get_state_flag(ecu_powermoding_ctx_t *ctx, ecu_powermoding_state_flag_t mask);

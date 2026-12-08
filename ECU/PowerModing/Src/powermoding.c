@@ -71,6 +71,7 @@ error_t powermoding_set_config(const ecu_config_powermoding_t *config)
 
   do {
     BREAK_IF_ACTION(config == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(config->shutdown_strategy >= POWERMODING_SHUTDOWN_STRATEGY_MAX, err = E_PARAM);
 
     ctx->configured = false;
 

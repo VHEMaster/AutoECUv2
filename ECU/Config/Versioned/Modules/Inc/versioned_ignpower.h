@@ -20,7 +20,7 @@ typedef enum {
 typedef struct {
     bool enabled;
 
-    bool direct_support;
+    bool standalone_support;
     ecu_gpio_input_pin_t input_signal_pin;
     ecu_gpio_output_pin_t output_relay_pin;
 

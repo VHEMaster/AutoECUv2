@@ -89,7 +89,7 @@ error_t ignpower_configure(ignpower_ctx_t *ctx, const ignpower_config_t *config)
         ctx->output_relay_pin = ECU_OUT_NONE;
       }
 
-      if(ctx->config.direct_support &&
+      if(ctx->config.standalone_support &&
           ctx->input_signal_pin_locked &&
           ctx->output_relay_pin_locked) {
         err = ecu_config_gpio_input_read(ctx->config.input_signal_pin, &input_value);
@@ -105,7 +105,7 @@ error_t ignpower_configure(ignpower_ctx_t *ctx, const ignpower_config_t *config)
           err = ecu_config_gpio_output_write(ctx->config.output_relay_pin, value_bool);
           BREAK_IF(err != E_OK);
 
-          ctx->output_active_prev = value_bool;
+          ctx->output_active_prev = ctx->data.output_active;
         } else {
           err = E_OK;
         }
@@ -219,11 +219,11 @@ void ignpower_loop_slow(ignpower_ctx_t *ctx)
         }
       }
 
-      if(ctx->config.direct_support) {
+      if(ctx->config.standalone_support) {
         if(ctx->init.powermoding_funcs.mode_get != NULL) {
           err = ctx->init.powermoding_funcs.mode_get(&powermode);
           if(err == E_OK) {
-            if(powermode >= POWERMODING_MODE_IGN_INHIBITED) {
+            if(powermode != POWERMODING_MODE_SHUTDOWN) {
               ctx->data.output_active = true;
             } else {
               ctx->data.output_active = false;

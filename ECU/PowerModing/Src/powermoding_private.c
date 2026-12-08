@@ -10,7 +10,7 @@
 #include "common.h"
 #include "ecu_types.h"
 
-void powermoding_ecu_shutdown_aquire(ecu_powermoding_ctx_t *ctx)
+void powermoding_ecu_shutdown_acquire(ecu_powermoding_ctx_t *ctx)
 {
   error_t err = E_OK;
 
@@ -19,8 +19,8 @@ void powermoding_ecu_shutdown_aquire(ecu_powermoding_ctx_t *ctx)
   do {
     BREAK_IF(ctx == NULL);
     BREAK_IF(ctx->configured == false);
-    BREAK_IF(ctx->shutdown.ecu_aquired == true);
-    BREAK_IF(ctx->shutdown.power_aquired == false);
+    BREAK_IF(ctx->shutdown.ecu_acquired == true);
+    BREAK_IF(ctx->shutdown.power_acquired == false);
 
     //TODO: IMPLEMENT
 
@@ -36,7 +36,7 @@ void powermoding_ecu_shutdown_release(ecu_powermoding_ctx_t *ctx)
   do {
     BREAK_IF(ctx == NULL);
     BREAK_IF(ctx->configured == false);
-    BREAK_IF(ctx->shutdown.ecu_aquired == false);
+    BREAK_IF(ctx->shutdown.ecu_acquired == false);
 
     //TODO: IMPLEMENT
 
@@ -44,7 +44,7 @@ void powermoding_ecu_shutdown_release(ecu_powermoding_ctx_t *ctx)
 }
 
 
-void powermoding_power_shutdown_aquire(ecu_powermoding_ctx_t *ctx)
+void powermoding_power_shutdown_acquire(ecu_powermoding_ctx_t *ctx)
 {
   error_t err = E_OK;
 
@@ -53,7 +53,7 @@ void powermoding_power_shutdown_aquire(ecu_powermoding_ctx_t *ctx)
   do {
     BREAK_IF(ctx == NULL);
     BREAK_IF(ctx->configured == false);
-    BREAK_IF(ctx->shutdown.power_aquired == true);
+    BREAK_IF(ctx->shutdown.power_acquired == true);
 
     //TODO: IMPLEMENT
 
@@ -69,7 +69,7 @@ void powermoding_power_shutdown_release(ecu_powermoding_ctx_t *ctx)
   do {
     BREAK_IF(ctx == NULL);
     BREAK_IF(ctx->configured == false);
-    BREAK_IF(ctx->shutdown.power_aquired == false);
+    BREAK_IF(ctx->shutdown.power_acquired == false);
 
     //TODO: IMPLEMENT
 

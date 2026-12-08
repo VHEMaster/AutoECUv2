@@ -71,6 +71,9 @@ void powermoding_fsm(ecu_powermoding_ctx_t *ctx)
       ctx->mode_request = POWERMODING_MODE_UNKNOWN;
       ctx->mode_debounce_request = POWERMODING_MODE_UNKNOWN;
     } else if(ctx->mode_current != ctx->mode_request) {
+      if(ctx->mode_current == POWERMODING_MODE_SHUTDOWN) {
+        powermoding_ecu_shutdown_release(ctx);
+      }
       if(ctx->mode_debounce_request != ctx->mode_request) {
         ctx->mode_debounce_timestamp = now;
         ctx->mode_debounce_request = ctx->mode_request;
@@ -97,7 +100,7 @@ void powermoding_fsm(ecu_powermoding_ctx_t *ctx)
 
   if(ctx->mode_current == POWERMODING_MODE_SHUTDOWN ||
       ctx->mode_current == POWERMODING_MODE_AWAKE) {
-    powermoding_power_shutdown_aquire(ctx);
+    powermoding_power_shutdown_acquire(ctx);
   } else {
     powermoding_power_shutdown_release(ctx);
   }
@@ -132,7 +135,7 @@ static void powermoding_fsm_mode_shutdown(ecu_powermoding_ctx_t *ctx)
 
   if(ctx->mode_request == POWERMODING_MODE_SHUTDOWN) {
     if(time_diff(now, mode_switch_timestamp) > config->shutdown_state_phy_accept_time) {
-      powermoding_ecu_shutdown_aquire(ctx);
+      powermoding_ecu_shutdown_acquire(ctx);
     }
   } else {
     powermoding_ecu_shutdown_release(ctx);
