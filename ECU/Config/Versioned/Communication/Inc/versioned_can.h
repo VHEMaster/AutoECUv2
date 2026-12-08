@@ -81,6 +81,12 @@ typedef struct {
 
 typedef struct {
     bool enabled;
+    uint32_t id; // CAN_MESSAGE_EXTENDED_ID_FLAG selects a 29-bit identifier.
+    uint32_t mask;
+}can_config_wakeup_t;
+
+typedef struct {
+    bool enabled;
     bool fdcan_supported;
 
     can_baudrate_t baudrate;
@@ -88,6 +94,7 @@ typedef struct {
     uint32_t brs_threshold;
     can_cfg_global_filter_t global_filter;
     can_config_filter_t filter_config[CAN_RX_FILTER_MAX];
+    can_config_wakeup_t wakeup;
     uint32_t align ALIGNED_CACHE;
 }can_config_v1_t ALIGNED_CACHE;
 

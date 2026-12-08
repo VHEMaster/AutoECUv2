@@ -61,6 +61,20 @@ typedef struct {
     uint32_t write;
 }can_rxfifo_t;
 
+typedef struct {
+    bool active;
+    bool wakeup;
+    bool replay_pending;
+    uint32_t global_filter;
+    uint32_t extended_mask;
+    uint32_t interrupt_enable;
+    uint32_t interrupt_lines;
+    uint32_t interrupt_line_enable;
+    uint32_t standard_filters[CAN_RX_FILTER_MAX];
+    uint32_t extended_filters[CAN_RX_FILTER_MAX * 2];
+    can_message_t message;
+}can_sleep_ctx_t;
+
 typedef struct can_ctx_tag {
     can_config_t config;
     can_init_ctx_t init;
@@ -76,11 +90,17 @@ typedef struct can_ctx_tag {
     CAN_FILTER_TYPE filter;
 
     can_rxfifo_t rxfifo;
+    can_sleep_ctx_t sleep;
 }can_ctx_t;
 
 error_t can_init(can_ctx_t *ctx, const can_init_ctx_t *init_ctx);
 error_t can_configure(can_ctx_t *ctx, const can_config_t *config);
 error_t can_reset(can_ctx_t *ctx);
+
+error_t can_sleep_prepare(can_ctx_t *ctx);
+// The first wake frame is dispatched after resume, before subsequent frames.
+error_t can_sleep_resume(can_ctx_t *ctx);
+bool can_sleep_wakeup_pending(const can_ctx_t *ctx);
 
 void can_loop_main(can_ctx_t *ctx);
 void can_loop_slow(can_ctx_t *ctx);

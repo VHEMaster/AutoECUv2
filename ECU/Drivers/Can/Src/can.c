@@ -27,6 +27,48 @@ static const struct {
 
 #define CAN_LBK_NORMAL(ctx) HAL_GPIO_WritePin((ctx)->config.lbk_pin.port, (ctx)->config.lbk_pin.pin, GPIO_PIN_RESET)
 #define CAN_LBK_LOOPBACK(ctx) HAL_GPIO_WritePin((ctx)->config.lbk_pin.port, (ctx)->config.lbk_pin.pin, GPIO_PIN_SET)
+#define CAN_SLEEP_INIT_TIMEOUT_COUNT 50u
+
+static bool can_wakeup_config_valid(const can_config_wakeup_t *config)
+{
+  uint32_t id_max = (config->id & CAN_MESSAGE_EXTENDED_ID_FLAG) ? 0x1FFFFFFFu : 0x7FFu;
+
+  return !config->enabled || ((config->id & ~CAN_MESSAGE_EXTENDED_ID_FLAG) <= id_max && config->mask <= id_max);
+}
+
+static error_t can_sleep_set_init(CAN_HANDLE_TYPE *handle, bool enabled)
+{
+  uint32_t value = enabled ? FDCAN_CCCR_INIT : 0u;
+  uint32_t counter = 0u;
+
+  MODIFY_REG(handle->Instance->CCCR, FDCAN_CCCR_INIT, value);
+  while((handle->Instance->CCCR & FDCAN_CCCR_INIT) != value) {
+    if(counter++ > CAN_SLEEP_INIT_TIMEOUT_COUNT) {
+      handle->ErrorCode |= HAL_FDCAN_ERROR_TIMEOUT;
+      handle->State = HAL_FDCAN_STATE_ERROR;
+      return E_HAL;
+    }
+  }
+
+  return E_OK;
+}
+
+static error_t can_sleep_stop(CAN_HANDLE_TYPE *handle)
+{
+  error_t err = can_sleep_set_init(handle, true);
+
+  RETURN_IF(err != E_OK, err);
+
+  // HAL Stop sets CCE and resets the FIFO status; check before that reset.
+  if(HAL_FDCAN_GetRxFifoFillLevel(handle, FDCAN_RX_FIFO0) != 0u ||
+      HAL_FDCAN_GetRxFifoFillLevel(handle, FDCAN_RX_FIFO1) != 0u ||
+      handle->Instance->NDAT1 != 0u || handle->Instance->NDAT2 != 0u) {
+    err = can_sleep_set_init(handle, false);
+    return err == E_OK ? E_AGAIN : err;
+  }
+
+  return HAL_FDCAN_Stop(handle) == HAL_OK ? E_OK : E_HAL;
+}
 
 error_t can_init(can_ctx_t *ctx, const can_init_ctx_t *init_ctx)
 {
@@ -104,11 +146,13 @@ error_t can_configure(can_ctx_t *ctx, const can_config_t *config)
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(!ctx->initialized, err = E_INVALACT);
+    BREAK_IF_ACTION(ctx->sleep.active, err = E_NOTRDY);
     BREAK_IF_ACTION(config == NULL, err = E_PARAM);
     BREAK_IF_ACTION(config->baudrate >= CAN_BAUDRATE_MAX, err = E_PARAM);
     BREAK_IF_ACTION(config->baudrate_brs >= CAN_BAUDRATE_MAX, err = E_PARAM);
     BREAK_IF_ACTION(config->fdcan_supported == true &&
         config->baudrate > config->baudrate_brs, err = E_PARAM);
+    BREAK_IF_ACTION(!can_wakeup_config_valid(&config->wakeup), err = E_PARAM);
 
     memset(ctx->rx_callbacks, 0, sizeof(ctx->rx_callbacks));
     memset(ctx->err_callbacks, 0, sizeof(ctx->err_callbacks));
@@ -297,6 +341,163 @@ error_t can_configure(can_ctx_t *ctx, const can_config_t *config)
   return err;
 }
 
+error_t can_sleep_prepare(can_ctx_t *ctx)
+{
+  error_t err = E_OK;
+  HAL_StatusTypeDef status;
+  CAN_HANDLE_TYPE *handle;
+  FDCAN_FilterTypeDef filter = {0};
+  volatile uint32_t *standard_filters;
+  volatile uint32_t *extended_filters;
+  uint32_t prim = EnterCritical();
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(ctx->configured == false, err = E_NOTRDY);
+    BREAK_IF_ACTION(ctx->sleep.replay_pending, err = E_AGAIN);
+    BREAK_IF_ACTION(ctx->rxfifo.read != ctx->rxfifo.write, err = E_AGAIN);
+    BREAK_IF_ACTION(!can_wakeup_config_valid(&ctx->config.wakeup), err = E_PARAM);
+
+    handle = ctx->init.handle;
+    BREAK_IF_ACTION(handle->State != HAL_FDCAN_STATE_BUSY, err = E_NOTRDY);
+    BREAK_IF_ACTION(handle->Instance->PSR & FDCAN_PSR_BO, err = E_NOTRDY);
+    BREAK_IF(ctx->sleep.active);
+    BREAK_IF_ACTION(handle->Init.StdFiltersNbr > CAN_RX_FILTER_MAX ||
+        handle->Init.ExtFiltersNbr > CAN_RX_FILTER_MAX, err = E_PARAM);
+    if(ctx->config.wakeup.enabled) {
+      BREAK_IF_ACTION((ctx->config.wakeup.id & CAN_MESSAGE_EXTENDED_ID_FLAG) ?
+          handle->Init.ExtFiltersNbr == 0u : handle->Init.StdFiltersNbr == 0u, err = E_PARAM);
+    }
+    BREAK_IF_ACTION(handle->Instance->TXBRP != 0u, err = E_AGAIN);
+    BREAK_IF_ACTION(HAL_FDCAN_GetRxFifoFillLevel(handle, FDCAN_RX_FIFO0) != 0u ||
+        HAL_FDCAN_GetRxFifoFillLevel(handle, FDCAN_RX_FIFO1) != 0u ||
+        handle->Instance->NDAT1 != 0u || handle->Instance->NDAT2 != 0u, err = E_AGAIN);
+
+    ctx->sleep.global_filter = handle->Instance->GFC;
+    ctx->sleep.extended_mask = handle->Instance->XIDAM;
+    ctx->sleep.interrupt_enable = handle->Instance->IE;
+    ctx->sleep.interrupt_lines = handle->Instance->ILS;
+    ctx->sleep.interrupt_line_enable = handle->Instance->ILE;
+    handle->Instance->IE = 0u;
+    handle->Instance->ILE = 0u;
+
+    err = can_sleep_stop(handle);
+    if(err != E_OK) {
+      handle->Instance->IE = ctx->sleep.interrupt_enable;
+      handle->Instance->ILE = ctx->sleep.interrupt_line_enable;
+      break;
+    }
+
+    standard_filters = (volatile uint32_t *)(uintptr_t)handle->msgRam.StandardFilterSA;
+    extended_filters = (volatile uint32_t *)(uintptr_t)handle->msgRam.ExtendedFilterSA;
+    for(uint32_t i = 0; i < handle->Init.StdFiltersNbr; i++) {
+      ctx->sleep.standard_filters[i] = standard_filters[i];
+      standard_filters[i] = 0u;
+    }
+    for(uint32_t i = 0; i < handle->Init.ExtFiltersNbr * 2u; i++) {
+      ctx->sleep.extended_filters[i] = extended_filters[i];
+      extended_filters[i] = 0u;
+    }
+    ctx->sleep.wakeup = false;
+    ctx->sleep.active = true;
+
+    status = HAL_FDCAN_ConfigGlobalFilter(handle, FDCAN_REJECT, FDCAN_REJECT,
+        FDCAN_REJECT_REMOTE, FDCAN_REJECT_REMOTE);
+    if(status == HAL_OK) {
+      status = HAL_FDCAN_ConfigExtendedIdMask(handle, 0x1FFFFFFFu);
+    }
+    if(status == HAL_OK && ctx->config.wakeup.enabled) {
+      filter.IdType = (ctx->config.wakeup.id & CAN_MESSAGE_EXTENDED_ID_FLAG) ? FDCAN_EXTENDED_ID : FDCAN_STANDARD_ID;
+      filter.FilterType = FDCAN_FILTER_MASK;
+      filter.FilterConfig = FDCAN_FILTER_TO_RXFIFO0;
+      filter.FilterID1 = ctx->config.wakeup.id & ~CAN_MESSAGE_EXTENDED_ID_FLAG;
+      filter.FilterID2 = ctx->config.wakeup.mask;
+      status = HAL_FDCAN_ConfigFilter(handle, &filter);
+    }
+    if(status == HAL_OK) {
+      handle->Instance->ILS = 0u;
+      handle->Instance->IE = ctx->config.wakeup.enabled ? FDCAN_IT_RX_FIFO0_NEW_MESSAGE : 0u;
+      handle->Instance->ILE = ctx->config.wakeup.enabled ? FDCAN_INTERRUPT_LINE0 : 0u;
+      __HAL_RCC_C2_FDCAN_CLK_SLEEP_ENABLE();
+      status = HAL_FDCAN_Start(handle);
+    }
+    if(status != HAL_OK) {
+      (void)can_sleep_resume(ctx);
+      err = E_HAL;
+    }
+
+  } while(0);
+
+  ExitCritical(prim);
+
+  return err;
+}
+
+error_t can_sleep_resume(can_ctx_t *ctx)
+{
+  error_t err = E_OK;
+  HAL_StatusTypeDef status;
+  CAN_HANDLE_TYPE *handle;
+  volatile uint32_t *standard_filters;
+  volatile uint32_t *extended_filters;
+  uint32_t interrupt_enable;
+  uint32_t interrupt_line_enable;
+  uint32_t prim = EnterCritical();
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+    BREAK_IF(ctx->sleep.active == false);
+
+    handle = ctx->init.handle;
+    interrupt_enable = handle->Instance->IE;
+    interrupt_line_enable = handle->Instance->ILE;
+    handle->Instance->IE = 0u;
+    handle->Instance->ILE = 0u;
+    if(handle->State == HAL_FDCAN_STATE_BUSY) {
+      err = can_sleep_stop(handle);
+      if(err != E_OK) {
+        if(err == E_AGAIN) {
+          handle->Instance->IE = interrupt_enable;
+          handle->Instance->ILE = interrupt_line_enable;
+        }
+        break;
+      }
+    }
+    BREAK_IF_ACTION(handle->State != HAL_FDCAN_STATE_READY, err = E_HAL);
+
+    standard_filters = (volatile uint32_t *)(uintptr_t)handle->msgRam.StandardFilterSA;
+    extended_filters = (volatile uint32_t *)(uintptr_t)handle->msgRam.ExtendedFilterSA;
+    for(uint32_t i = 0; i < handle->Init.StdFiltersNbr; i++) {
+      standard_filters[i] = ctx->sleep.standard_filters[i];
+    }
+    for(uint32_t i = 0; i < handle->Init.ExtFiltersNbr * 2u; i++) {
+      extended_filters[i] = ctx->sleep.extended_filters[i];
+    }
+    handle->Instance->GFC = ctx->sleep.global_filter;
+    handle->Instance->XIDAM = ctx->sleep.extended_mask;
+    handle->Instance->ILS = ctx->sleep.interrupt_lines;
+
+    status = HAL_FDCAN_Start(handle);
+    BREAK_IF_ACTION(status != HAL_OK, err = E_HAL);
+
+    ctx->sleep.replay_pending = ctx->sleep.wakeup;
+    ctx->sleep.wakeup = false;
+    ctx->sleep.active = false;
+    handle->Instance->IE = ctx->sleep.interrupt_enable;
+    handle->Instance->ILE = ctx->sleep.interrupt_line_enable;
+
+  } while(0);
+
+  ExitCritical(prim);
+
+  return err;
+}
+
+bool can_sleep_wakeup_pending(const can_ctx_t *ctx)
+{
+  return ctx != NULL && ATOMIC_LOAD(ctx->sleep.wakeup);
+}
+
 error_t can_tx(can_ctx_t *ctx, const can_message_t *message)
 {
   error_t err = E_OK;
@@ -304,6 +505,7 @@ error_t can_tx(can_ctx_t *ctx, const can_message_t *message)
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->configured == false, err = E_INVALACT);
+    BREAK_IF_ACTION(ctx->sleep.active, err = E_NOTRDY);
     BREAK_IF_ACTION(message == NULL, err = E_PARAM);
 
     err = can_private_tx_send_msg(ctx, message);
@@ -321,6 +523,7 @@ error_t can_rx(can_ctx_t *ctx, can_message_t *message)
   do {
     BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
     BREAK_IF_ACTION(ctx->configured == false, err = E_INVALACT);
+    BREAK_IF_ACTION(ctx->sleep.active, err = E_NOTRDY);
     BREAK_IF_ACTION(message == NULL, err = E_PARAM);
 
     read = ctx->rxfifo.read;
@@ -507,9 +710,18 @@ error_t can_register_err_callback(can_ctx_t *ctx, can_err_callback_func_t func, 
 
 void can_loop_main(can_ctx_t *ctx)
 {
+  uint32_t prim;
+
   do {
     BREAK_IF(ctx == NULL);
     BREAK_IF(ctx->configured == false);
+
+    prim = EnterCritical();
+    if(ctx->sleep.active == false && ctx->sleep.replay_pending) {
+      ctx->sleep.replay_pending = false;
+      can_private_rx_dispatch_msg(ctx, &ctx->sleep.message);
+    }
+    ExitCritical(prim);
 
   } while(0);
 }
@@ -638,6 +850,7 @@ error_t can_reset(can_ctx_t *ctx)
   do {
     BREAK_IF(ctx == NULL);
     BREAK_IF_ACTION(ctx->configured == false, err = E_INVALACT);
+    BREAK_IF_ACTION(ctx->sleep.active, err = E_NOTRDY);
 
     if(gpio_valid(&ctx->init.lbk_pin)) {
       gpio_set(&ctx->init.lbk_pin); // Loopback mode

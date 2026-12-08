@@ -113,9 +113,6 @@ error_t can_private_rx_get_msg(can_ctx_t *ctx, uint32_t rxindex)
 {
   error_t err = E_OK;
   HAL_StatusTypeDef status;
-  uint32_t read, write, pos;
-  can_rx_cb_t *cb;
-  bool handled = false;
   uint32_t data_length;
 
   do {
@@ -139,32 +136,20 @@ error_t can_private_rx_get_msg(can_ctx_t *ctx, uint32_t rxindex)
         break;
       }
 
-      for(int i = 0; i < CAN_RX_CB_MAX; i++) {
-        cb = &ctx->rx_callbacks[i];
-        BREAK_IF(cb->enabled == false);
-        if(ctx->rxmessage.id >= cb->msg_id_start && ctx->rxmessage.id <= cb->msg_id_end) {
-          if(cb->func != NULL) {
-            cb->func(ctx, &ctx->rxmessage, cb->usrdata);
-          }
-          handled = true;
+      if(ctx->sleep.active) {
+        if(ctx->config.wakeup.enabled && !ATOMIC_LOAD(ctx->sleep.wakeup) &&
+            ctx->rxheader.RxFrameType == FDCAN_DATA_FRAME &&
+            ((ctx->rxmessage.id ^ ctx->config.wakeup.id) &
+                (ctx->config.wakeup.mask | CAN_MESSAGE_EXTENDED_ID_FLAG)) == 0u) {
+          ctx->sleep.message = ctx->rxmessage;
+          ATOMIC_STORE(ctx->sleep.wakeup, true);
         }
-      }
-
-      if(!handled) {
-        read = ctx->rxfifo.read;
-        write = ctx->rxfifo.write;
-        pos = write;
-
-        if(++write >= CAN_RX_FIFO_SIZE) {
-          write = 0;
+      } else {
+        if(ctx->sleep.replay_pending) {
+          ctx->sleep.replay_pending = false;
+          can_private_rx_dispatch_msg(ctx, &ctx->sleep.message);
         }
-        if(write != read) {
-          memcpy(&ctx->rxfifo.buffer[pos], &ctx->rxmessage, sizeof(can_message_t));
-          ctx->rxfifo.write = write;
-        } else {
-          // CAN RX FIFO FULL
-          // TODO: DTC here
-        }
+        can_private_rx_dispatch_msg(ctx, &ctx->rxmessage);
       }
     } else {
       err = E_HAL;
@@ -173,6 +158,41 @@ error_t can_private_rx_get_msg(can_ctx_t *ctx, uint32_t rxindex)
   } while(0);
 
   return err;
+}
+
+void can_private_rx_dispatch_msg(can_ctx_t *ctx, const can_message_t *message)
+{
+  uint32_t read, write, pos;
+  can_rx_cb_t *cb;
+  bool handled = false;
+
+  for(int i = 0; i < CAN_RX_CB_MAX; i++) {
+    cb = &ctx->rx_callbacks[i];
+    BREAK_IF(cb->enabled == false);
+    if(message->id >= cb->msg_id_start && message->id <= cb->msg_id_end) {
+      if(cb->func != NULL) {
+        cb->func(ctx, message, cb->usrdata);
+      }
+      handled = true;
+    }
+  }
+
+  if(!handled) {
+    read = ctx->rxfifo.read;
+    write = ctx->rxfifo.write;
+    pos = write;
+
+    if(++write >= CAN_RX_FIFO_SIZE) {
+      write = 0;
+    }
+    if(write != read) {
+      memcpy(&ctx->rxfifo.buffer[pos], message, sizeof(can_message_t));
+      ctx->rxfifo.write = write;
+    } else {
+      // CAN RX FIFO FULL
+      // TODO: DTC here
+    }
+  }
 }
 
 error_t can_private_tx_send_msg(can_ctx_t *ctx, const can_message_t *message)

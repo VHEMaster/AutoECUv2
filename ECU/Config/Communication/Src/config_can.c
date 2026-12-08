@@ -78,6 +78,11 @@ static const can_config_t ecu_comm_can_default_config[ECU_COMM_CAN_MAX] = {
     .baudrate = CAN_BAUDRATE_500KBPS,
     .baudrate_brs = CAN_BAUDRATE_1MBPS,
     .brs_threshold = 12,
+    .wakeup = {
+        .enabled = false,
+        .id = 0u,
+        .mask = 0x7FFu,
+    },
     .global_filter = {
         .reject_remote_std = true,
         .reject_remote_ext = true,
@@ -266,6 +271,8 @@ error_t ecu_comm_can_configure(ecu_comm_can_t instance, const can_config_t *conf
 #endif /* CORE_CM7 */
 
 #ifdef CORE_CM4
+    BREAK_IF_ACTION(can_ctx->ctx != NULL && can_ctx->ctx->sleep.active, err = E_NOTRDY);
+
     memset(can_ctx->rx_callbacks, 0, sizeof(can_ctx->rx_callbacks));
     memset(can_ctx->err_callbacks, 0, sizeof(can_ctx->err_callbacks));
     can_ctx->rx_callbacks_count = 0;
@@ -357,6 +364,55 @@ error_t ecu_comm_can_receive(ecu_comm_can_t instance, can_message_t *message)
 }
 
 #ifdef CORE_CM4
+error_t ecu_comm_can_sleep_prepare(void)
+{
+  error_t err = E_OK;
+  can_ctx_t *ctx;
+
+  for(ecu_comm_can_t i = 0; i < ECU_COMM_CAN_MAX; i++) {
+    ctx = ecu_comm_can_ctx[i].ctx;
+    if(ctx != NULL && ctx->configured) {
+      err = can_sleep_prepare(ctx);
+      if(err != E_OK) {
+        (void)ecu_comm_can_sleep_resume();
+        break;
+      }
+    }
+  }
+
+  return err;
+}
+
+error_t ecu_comm_can_sleep_resume(void)
+{
+  error_t err = E_OK;
+  error_t result;
+  can_ctx_t *ctx;
+
+  for(ecu_comm_can_t i = 0; i < ECU_COMM_CAN_MAX; i++) {
+    ctx = ecu_comm_can_ctx[i].ctx;
+    if(ctx != NULL) {
+      result = can_sleep_resume(ctx);
+      if(err == E_OK) {
+        err = result;
+      }
+    }
+  }
+
+  return err;
+}
+
+bool ecu_comm_can_sleep_wakeup_pending(void)
+{
+  for(ecu_comm_can_t i = 0; i < ECU_COMM_CAN_MAX; i++) {
+    if(can_sleep_wakeup_pending(ecu_comm_can_ctx[i].ctx)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 error_t ecu_comm_can_register_rx_callback(ecu_comm_can_t instance, uint32_t msg_id_start, uint32_t msg_id_end, ecu_comm_can_rx_callback_t func, void *usrdata)
 {
   error_t err = E_OK;

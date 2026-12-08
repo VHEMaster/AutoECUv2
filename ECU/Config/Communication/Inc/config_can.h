@@ -20,6 +20,9 @@ typedef void (*ecu_comm_can_err_callback_t)(ecu_comm_can_t instance, void *usrda
 
 #ifdef CORE_CM4
 error_t ecu_comm_can_init(ecu_comm_can_t instance, can_ctx_t *ctx);
+error_t ecu_comm_can_sleep_prepare(void);
+error_t ecu_comm_can_sleep_resume(void);
+bool ecu_comm_can_sleep_wakeup_pending(void);
 #endif /* CORE_CM4 */
 error_t ecu_comm_can_get_default_config(ecu_comm_can_t instance, can_config_t *config);
 error_t ecu_comm_can_configure(ecu_comm_can_t instance, const can_config_t *config);
