@@ -10,6 +10,7 @@
 #include "versioned_calibration.h"
 
 static const ecu_config_powermoding_t ecu_calibration_powermoding_config_default = {
+    .shutdown_strategy = POWERMODING_SHUTDOWN_STRATEGY_RELAY_POWEROFF,
     .shutdown_state_phy_accept_time = 200 * TIME_US_IN_MS,
     .mode_to_mode_debounce = {
         [POWERMODING_MODE_SHUTDOWN] = {

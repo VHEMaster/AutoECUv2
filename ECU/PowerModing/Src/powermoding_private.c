@@ -10,9 +10,69 @@
 #include "common.h"
 #include "ecu_types.h"
 
-void powermoding_switch_shutdown(ecu_powermoding_ctx_t *ctx)
+void powermoding_mcu_sleep_standby_aquire(ecu_powermoding_ctx_t *ctx)
 {
-  //TODO: IMPLEMENT
+  error_t err = E_OK;
+
+  (void)err;
+
+  do {
+    BREAK_IF(ctx == NULL);
+    BREAK_IF(ctx->configured == false);
+    BREAK_IF(ctx->shutdown.mcu_aquired == true);
+
+    //TODO: IMPLEMENT
+
+  } while(0);
+}
+
+void powermoding_mcu_sleep_standby_release(ecu_powermoding_ctx_t *ctx)
+{
+  error_t err = E_OK;
+
+  (void)err;
+
+  do {
+    BREAK_IF(ctx == NULL);
+    BREAK_IF(ctx->configured == false);
+    BREAK_IF(ctx->shutdown.mcu_aquired == false);
+
+    //TODO: IMPLEMENT
+
+  } while(0);
+}
+
+
+void powermoding_power_shutdown_aquire(ecu_powermoding_ctx_t *ctx)
+{
+  error_t err = E_OK;
+
+  (void)err;
+
+  do {
+    BREAK_IF(ctx == NULL);
+    BREAK_IF(ctx->configured == false);
+    BREAK_IF(ctx->shutdown.power_aquired == true);
+
+    //TODO: IMPLEMENT
+
+  } while(0);
+}
+
+void powermoding_power_shutdown_release(ecu_powermoding_ctx_t *ctx)
+{
+  error_t err = E_OK;
+
+  (void)err;
+
+  do {
+    BREAK_IF(ctx == NULL);
+    BREAK_IF(ctx->configured == false);
+    BREAK_IF(ctx->shutdown.power_aquired == false);
+
+    //TODO: IMPLEMENT
+
+  } while(0);
 }
 
 OPTIMIZE_FAST INLINE

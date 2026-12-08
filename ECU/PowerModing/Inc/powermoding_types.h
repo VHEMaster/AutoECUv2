@@ -53,6 +53,11 @@ typedef struct {
 }ecu_powermoding_ipc_ctx_t;
 
 typedef struct {
+    bool mcu_aquired;
+    bool power_aquired;
+}ecu_powermoding_shutdown_ctx_t;
+
+typedef struct {
     ecu_powermoding_ipc_ctx_t ipc;
 
 #ifdef CORE_CM7
@@ -67,6 +72,7 @@ typedef struct {
     bool request_updated;
 
     ecu_powermoding_state_flag_t state_flags;
+    ecu_powermoding_shutdown_ctx_t shutdown;
 
     bool configured;
 #endif /* CORE_CM7 */

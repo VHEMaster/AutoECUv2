@@ -73,7 +73,15 @@ typedef enum {
   POWERMODING_REQ_MAX
 }ecu_powermoding_request_t;
 
+typedef enum {
+  POWERMODING_SHUTDOWN_STRATEGY_RELAY_POWEROFF = 0,
+  POWERMODING_SHUTDOWN_STRATEGY_SLEEP_STANDBY,
+  POWERMODING_SHUTDOWN_STRATEGY_MAX
+}ecu_powermoding_shutdown_strategy_t;
+
 typedef struct {
+    ecu_powermoding_shutdown_strategy_t shutdown_strategy;
+
     time_delta_us_t shutdown_state_phy_accept_time;
 
     time_delta_us_t mode_to_mode_debounce[POWERMODING_MODE_MAX][POWERMODING_MODE_MAX];
