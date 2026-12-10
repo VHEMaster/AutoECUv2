@@ -31,12 +31,22 @@ typedef struct {
 
 typedef struct {
     float position_table[TPS_POSITION_TABLE_SIZE];
+    float area_table[TPS_POSITION_TABLE_SIZE];
+
     float body_diameter;
     float shaft_diameter;
     float plate_thickness;
     float angle_closed_deg;
     float closed_area;
 }tps_config_geometric_area_t;
+
+
+typedef enum {
+  TPS_CONFIG_GEOMETRIC_AREA_TYPE_DISABLED = 0,
+  TPS_CONFIG_GEOMETRIC_AREA_TYPE_BY_CALCULATION,
+  TPS_CONFIG_GEOMETRIC_AREA_TYPE_BY_TABLE,
+  TPS_CONFIG_GEOMETRIC_AREA_TYPE_MAX,
+}tps_config_geometric_area_type_t;
 
 typedef struct {
     bool enabled;
@@ -55,7 +65,7 @@ typedef struct {
 
     time_delta_us_t boot_time;
 
-    bool calculate_geometric_area;
+    tps_config_geometric_area_type_t geometric_area_calc_type;
     tps_config_geometric_area_t geometric_area;
 
     uint32_t align ALIGNED_CACHE;

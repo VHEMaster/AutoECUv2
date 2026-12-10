@@ -59,8 +59,8 @@ error_t tps_configure(tps_ctx_t *ctx, const tps_config_t *config)
     }
 
     if(ctx->config.enabled == true) {
-      if(ctx->config.calculate_geometric_area == true) {
-        err = tps_area_init(ctx, &ctx->config.geometric_area);
+      if(ctx->config.geometric_area_calc_type > TPS_CONFIG_GEOMETRIC_AREA_TYPE_DISABLED) {
+        err = tps_area_init(ctx, &ctx->config.geometric_area, ctx->config.geometric_area_calc_type);
         BREAK_IF(err != E_OK);
       }
 
@@ -232,7 +232,8 @@ void tps_loop_slow(tps_ctx_t *ctx)
         geometric_area_valid = false;
         geometric_area_abs = 0.0f;
         geometric_area_rel = 0.0f;
-        if(ctx->config.calculate_geometric_area && position_valid && ctx->geometric_area.valid) {
+        if(ctx->config.geometric_area_calc_type > TPS_CONFIG_GEOMETRIC_AREA_TYPE_DISABLED &&
+            position_valid && ctx->geometric_area.valid) {
           err = tps_area_calculate(ctx, pos, &geometric_area_rel, &geometric_area_abs);
           if(err == E_OK) {
             geometric_area_valid = true;

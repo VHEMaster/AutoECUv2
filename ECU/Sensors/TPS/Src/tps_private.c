@@ -82,7 +82,7 @@ static error_t tps_area_calc(const tps_geometric_area_coffs_t *coeffs,
   return E_OK;
 }
 
-error_t tps_area_init(tps_ctx_t *ctx, const tps_config_geometric_area_t *config)
+error_t tps_area_init(tps_ctx_t *ctx, const tps_config_geometric_area_t *config, tps_config_geometric_area_type_t type)
 {
   error_t err = E_OK;
   tps_geometric_area_coffs_t *c;
@@ -97,68 +97,98 @@ error_t tps_area_init(tps_ctx_t *ctx, const tps_config_geometric_area_t *config)
 
     BREAK_IF_ACTION(config == NULL, err = E_PARAM);
 
-    BREAK_IF_ACTION(!isfinite(config->body_diameter) ||
-        !isfinite(config->shaft_diameter) ||
-        !isfinite(config->plate_thickness) ||
-        !isfinite(config->angle_closed_deg), err = E_PARAM);
-
-    BREAK_IF_ACTION(config->body_diameter <= 0.0f ||
-        !(config->shaft_diameter > 0.0f && config->shaft_diameter < config->body_diameter) ||
-        !(config->plate_thickness > 0.0f && config->plate_thickness < config->body_diameter) ||
-        !(config->angle_closed_deg > 0.0f && config->angle_closed_deg < 90.0f), err = E_PARAM);
-
-
     BREAK_IF_ACTION(config->position_table[0u] != 0.0f, err = E_PARAM);
     BREAK_IF_ACTION(config->position_table[TPS_POSITION_TABLE_SIZE - 1u] != 100.0f, err = E_PARAM);
 
-    BREAK_IF_ACTION(!isfinite(config->closed_area) ||
-        config->closed_area < 0.0f, err = E_PARAM);
+    if(type == TPS_CONFIG_GEOMETRIC_AREA_TYPE_BY_CALCULATION) {
+      BREAK_IF_ACTION(!isfinite(config->body_diameter) ||
+          !isfinite(config->shaft_diameter) ||
+          !isfinite(config->plate_thickness) ||
+          !isfinite(config->angle_closed_deg), err = E_PARAM);
 
-    c = &ctx->geometric_area.coffs;
-    c->area_scale = config->body_diameter * config->body_diameter;
-    c->shaft_ratio = config->shaft_diameter / config->body_diameter;
-    c->plate_ratio = config->plate_thickness / config->body_diameter;
-    c->angle_closed = config->angle_closed_deg / (180.0f / (float)M_PI);
-    c->angle_range = (float)M_PI_2 - c->angle_closed;
+      BREAK_IF_ACTION(config->body_diameter <= 0.0f ||
+          !(config->shaft_diameter > 0.0f && config->shaft_diameter < config->body_diameter) ||
+          !(config->plate_thickness > 0.0f && config->plate_thickness < config->body_diameter) ||
+          !(config->angle_closed_deg > 0.0f && config->angle_closed_deg < 90.0f), err = E_PARAM);
 
-    BREAK_IF_ACTION(!(c->angle_range > 0.0f), err = E_PARAM);
+      BREAK_IF_ACTION(!isfinite(config->closed_area) ||
+          config->closed_area < 0.0f, err = E_PARAM);
 
-    c->tan_closed = tanf(c->angle_closed);
-    c->plate_ratio_scaled = c->plate_ratio / cosf(c->angle_closed);
+      c = &ctx->geometric_area.coffs;
+      c->area_scale = config->body_diameter * config->body_diameter;
+      c->shaft_ratio = config->shaft_diameter / config->body_diameter;
+      c->plate_ratio = config->plate_thickness / config->body_diameter;
+      c->angle_closed = config->angle_closed_deg / (180.0f / (float)M_PI);
+      c->angle_range = (float)M_PI_2 - c->angle_closed;
 
-    x = MAXF(c->shaft_ratio, c->plate_ratio);
-    tps_area_segment(x, &y, &j);
-    c->area_max = c->area_scale * FMAF(-x, y, j);
+      BREAK_IF_ACTION(!(c->angle_range > 0.0f), err = E_PARAM);
 
-    BREAK_IF_ACTION(!isfinite(c->area_max) || !(c->area_max > 0.0f), err = E_BADVALUE);
-    BREAK_IF_ACTION(!(config->closed_area < c->area_max), err = E_PARAM);
+      c->tan_closed = tanf(c->angle_closed);
+      c->plate_ratio_scaled = c->plate_ratio / cosf(c->angle_closed);
 
-    c->inv_area_max = 1.0f / c->area_max;
-    BREAK_IF_ACTION(!isfinite(c->inv_area_max), err = E_OVERFLOW);
+      x = MAXF(c->shaft_ratio, c->plate_ratio);
+      tps_area_segment(x, &y, &j);
+      c->area_max = c->area_scale * FMAF(-x, y, j);
 
-    area_range_scale = (c->area_max - config->closed_area) / c->area_max;
+      BREAK_IF_ACTION(!isfinite(c->area_max) || !(c->area_max > 0.0f), err = E_BADVALUE);
+      BREAK_IF_ACTION(!(config->closed_area < c->area_max), err = E_PARAM);
 
-    for(uint32_t i = 0; i < TPS_POSITION_TABLE_SIZE; i++) {
-      position = config->position_table[i];
-      BREAK_IF_ACTION(i > 0u &&
-          !(position > config->position_table[i - 1u]), err = E_PARAM);
+      c->inv_area_max = 1.0f / c->area_max;
+      BREAK_IF_ACTION(!isfinite(c->inv_area_max), err = E_OVERFLOW);
 
-      err = tps_area_calc(&ctx->geometric_area.coffs, position, &area);
+      area_range_scale = (c->area_max - config->closed_area) / c->area_max;
+
+      for(uint32_t i = 0; i < TPS_POSITION_TABLE_SIZE; i++) {
+        position = config->position_table[i];
+        BREAK_IF_ACTION(i > 0u &&
+            !(position > config->position_table[i - 1u]), err = E_PARAM);
+
+        err = tps_area_calc(&ctx->geometric_area.coffs, position, &area);
+        BREAK_IF(err != E_OK);
+
+        if(area >= c->area_max) {
+          area = c->area_max;
+        } else {
+          area = FMAF(area, area_range_scale, config->closed_area);
+          area = CLAMPF(area, config->closed_area, c->area_max);
+        }
+
+        BREAK_IF_ACTION(i > 0u &&
+            area < ctx->geometric_area.area_table.geometric[i - 1u], err = E_BADVALUE);
+
+        ctx->geometric_area.area_table.geometric[i] = area;
+      }
+      BREAK_IF(err != E_OK);
+    } else if(type == TPS_CONFIG_GEOMETRIC_AREA_TYPE_BY_TABLE) {
+      c = &ctx->geometric_area.coffs;
+      c->area_max = 0.0f;
+
+      for(uint32_t i = 0; i < TPS_POSITION_TABLE_SIZE; i++) {
+        position = config->position_table[i];
+        area = config->area_table[i];
+
+        BREAK_IF_ACTION(!isfinite(area) || !(area >= 0.0f), err = E_PARAM);
+        BREAK_IF_ACTION(!isfinite(position) || !(position >= 0.0f), err = E_PARAM);
+
+        if(area >= c->area_max) {
+          c->area_max = area;
+        }
+
+        BREAK_IF_ACTION(i > 0u && !(position > config->position_table[i - 1u]), err = E_PARAM);
+        BREAK_IF_ACTION(i > 0u && !(area >= config->area_table[i - 1u]), err = E_PARAM);
+
+        ctx->geometric_area.area_table.geometric[i] = area;
+      }
       BREAK_IF(err != E_OK);
 
-      if(area >= c->area_max) {
-        area = c->area_max;
-      } else {
-        area = FMAF(area, area_range_scale, config->closed_area);
-        area = CLAMPF(area, config->closed_area, c->area_max);
-      }
+      BREAK_IF_ACTION(!(c->area_max > config->area_table[0u]), err = E_BADVALUE);
 
-      BREAK_IF_ACTION(i > 0u &&
-          area < ctx->geometric_area.area_table.geometric[i - 1u], err = E_BADVALUE);
-
-      ctx->geometric_area.area_table.geometric[i] = area;
+      c->inv_area_max = 1.0f / c->area_max;
+      BREAK_IF_ACTION(!isfinite(c->inv_area_max), err = E_OVERFLOW);
+    } else {
+      err = E_PARAM;
+      break;
     }
-    BREAK_IF(err != E_OK);
 
     ctx->geometric_area.valid = true;
 

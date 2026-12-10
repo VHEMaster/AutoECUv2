@@ -48,13 +48,16 @@ static const tps_config_t ecu_sensors_tps_config_default = {
 
     .boot_time = 50 * TIME_US_IN_MS,
 
-    .calculate_geometric_area = true,
+    .geometric_area_calc_type = TPS_CONFIG_GEOMETRIC_AREA_TYPE_BY_CALCULATION,
     .geometric_area = {
         .position_table = {
             0.0f, 0.8f, 1.6f, 2.4f, 3.2f, 4.1f, 5.1f, 6.3f,
             7.5f, 8.9f, 10.3f, 12.1f, 13.8f, 15.8f, 17.8f, 20.2f,
             22.5f, 25.3f, 28.1f, 31.2f, 34.4f, 38.5f, 42.7f, 47.2f,
             51.8f, 57.3f, 62.8f, 69.4f, 75.9f, 83.4f, 90.9f, 100.0f,
+        },
+        .area_table = {
+
         },
         .body_diameter = 60.0f,
         .shaft_diameter = 10.0f,
