@@ -396,19 +396,36 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_tps(ecu_core_ctx_
   const ecu_core_runtime_global_instance_parameters_ctx_t *src;
   const ecu_core_runtime_value_ctx_t *src_trusted;
   const ecu_core_runtime_value_ctx_t *src_read;
+  ecu_core_runtime_banked_source_bank_input_ctx_t *dest_base;
   ecu_core_runtime_value_ctx_t *dest_ptr;
 
   ecu_config_io_instance_t instance = ECU_CONFIG_IO_TPS_PRIMARY;
-  ecu_config_calcdata_relation_input_source_index_t dest_index = CALCDATA_RELATION_INPUT_SOURCE_SENSOR_BANKED_TPS_THROTTLE_POSITION;
+  ecu_config_calcdata_relation_input_source_index_t dest_index;
 
   src = ctx->runtime.banked.raw.banks[bank].sensors_tps[instance];
-  dest_ptr = &ctx->runtime.banked.source.banks[bank].inputs[dest_index].value;
+  dest_base = ctx->runtime.banked.source.banks[bank].inputs;
+
   if(src != NULL) {
     src_trusted = &src->params[ECU_COMMON_READ][ECU_SENSOR_TPS_READ_PARAM_TRUSTED];
+
     src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_TPS_READ_PARAM_THROTTLE_POSITION];
+    dest_index = CALCDATA_RELATION_INPUT_SOURCE_SENSOR_BANKED_TPS_THROTTLE_POSITION;
+    dest_ptr = &dest_base[dest_index].value;
+
+    dest_ptr->value = src_read->value;
+    dest_ptr->valid = core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted);
+
+    src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_TPS_READ_PARAM_THROTTLE_GEOMETRIC_AREA_ABS];
+    dest_index = CALCDATA_RELATION_INPUT_SOURCE_SENSOR_BANKED_TPS_GEOMETRIC_AREA;
+    dest_ptr = &dest_base[dest_index].value;
+
     dest_ptr->value = src_read->value;
     dest_ptr->valid = core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted);
   } else {
-    memset(dest_ptr, 0, sizeof(*dest_ptr));
+    dest_index = CALCDATA_RELATION_INPUT_SOURCE_SENSOR_BANKED_TPS_THROTTLE_POSITION;
+    memset(&dest_base[dest_index].value, 0, sizeof(ecu_core_runtime_value_ctx_t));
+
+    dest_index = CALCDATA_RELATION_INPUT_SOURCE_SENSOR_BANKED_TPS_GEOMETRIC_AREA;
+    memset(&dest_base[dest_index].value, 0, sizeof(ecu_core_runtime_value_ctx_t));
   }
 }
