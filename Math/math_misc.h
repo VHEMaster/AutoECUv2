@@ -156,16 +156,27 @@ STATIC_INLINE float math_flow_factor(float relative_pressure_drop)
 
 OPTIMIZE_FAST
 STATIC_INLINE float math_calc_airflow_gps(float geometric_area, float discharge_coefficient,
-    float pressure_upstream, float pressure_downstream, float temperature_upstream)
+    float pressure_upstream, float pressure_downstream, float temperature_upstream, float *p_flow_criticality)
 {
-  float x, g, airflow;
+  float criticality, airflow;
+  float x, g;
 
   RETURN_IF(pressure_downstream >= pressure_upstream, 0.0f);
-  RETURN_IF(geometric_area <= 0.0f, 0.0f);
-  RETURN_IF(discharge_coefficient <= 0.0f, 0.0f);
 
   x = (pressure_upstream - pressure_downstream) / pressure_upstream;
   x = MINF(x, MATH_MISC_FLOW_CRITICAL_DROP);
+
+  if(p_flow_criticality != NULL) {
+    if(x >= MATH_MISC_FLOW_CRITICAL_DROP) {
+      criticality = 1.0f;
+    } else {
+      criticality = x * (1.0f / MATH_MISC_FLOW_CRITICAL_DROP);
+    }
+    *p_flow_criticality = criticality;
+  }
+
+  RETURN_IF(geometric_area <= 0.0f, 0.0f);
+  RETURN_IF(discharge_coefficient <= 0.0f, 0.0f);
 
   g = math_flow_factor(x);
 
