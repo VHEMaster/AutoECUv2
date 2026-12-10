@@ -162,7 +162,12 @@ STATIC_INLINE float math_calc_airflow_gps(float geometric_area, float discharge_
   float criticality, airflow;
   float x, g;
 
-  RETURN_IF(pressure_downstream >= pressure_upstream, 0.0f);
+  if(pressure_downstream >= pressure_upstream) {
+    if(p_flow_criticality != NULL) {
+      *p_flow_criticality = 0.0f;
+    }
+    return 0.0f;
+  }
 
   x = (pressure_upstream - pressure_downstream) / pressure_upstream;
   x = MINF(x, MATH_MISC_FLOW_CRITICAL_DROP);
