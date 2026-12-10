@@ -18,6 +18,7 @@
 #define MATH_MISC_FLOW_FACTOR_TABLE_SIZE  (32u)
 #define MATH_MISC_FLOW_CRITICAL_DROP      (0.4717182123f)
 #define MATH_MISC_AIR_GAS_CONSTANT        (287.05f)
+#define MATH_MISC_TEMPERATURE_ZERO_K      (-273.15f)
 
 extern const float math_misc_flow_factor_table[MATH_MISC_FLOW_FACTOR_TABLE_SIZE];
 
@@ -113,7 +114,7 @@ STATIC_INLINE float math_calc_air_density_mgcc(float temperature, float pressure
 {
   const float R = 0.00287052874f;
 
-  temperature += 273.15f;
+  temperature -= MATH_MISC_TEMPERATURE_ZERO_K;
   return pressure / (R * temperature);
 }
 
@@ -123,10 +124,10 @@ STATIC_INLINE float math_calc_ntc_thermistor(float calibration_temperature, floa
   float value;
 
   value = 1.0f / beta;
-  value *= logf(resistance / calibration_resistance);
-  value += 1.0f / (calibration_temperature + 273.15f);
+  value *= fast_log(resistance / calibration_resistance);
+  value += 1.0f / (calibration_temperature - MATH_MISC_TEMPERATURE_ZERO_K);
   value = 1.0f / value;
-  value -= 273.15f;
+  value += MATH_MISC_TEMPERATURE_ZERO_K;
 
   return value;
 }
@@ -181,7 +182,7 @@ STATIC_INLINE float math_calc_airflow_gps(float geometric_area, float discharge_
   g = math_flow_factor(x);
 
   airflow = geometric_area * pressure_upstream * discharge_coefficient;
-  airflow *= fast_sqrt((20000.0f / MATH_MISC_AIR_GAS_CONSTANT * x * g) / (temperature_upstream + 273.15f));
+  airflow *= fast_sqrt((20000.0f / MATH_MISC_AIR_GAS_CONSTANT * x * g) / (temperature_upstream - MATH_MISC_TEMPERATURE_ZERO_K));
 
   return airflow;
 }

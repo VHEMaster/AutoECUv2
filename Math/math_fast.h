@@ -51,7 +51,34 @@ STATIC_INLINE float fast_rsqrt_accurate(float number)
   return conv.f;
 }
 
-#define fast_sqrt(x) fast_sqrt_asm(x)
-#define fast_rsqrt(x) fast_rsqrt_accurate(x)
+STATIC_INLINE float fast_log_accurate(float number)
+{
+  const uint32_t base = 0x3F2AAAABu;
+  const float ln2 = 0.6931471805599453f;
+  int32_t exponent;
+  float r;
+  float p;
+
+  union {
+    float f;
+    uint32_t i;
+  } conv = {number};
+
+  exponent = conv.i >> 23;
+  conv.i = ((conv.i - base) & 0x007FFFFFu) + base;
+  exponent -= conv.i >> 23;
+
+  r = conv.f - 1.0f;
+  p = FMAF(r, 0.22182204f, -0.27009676f);
+  p = FMAF(r, p, 0.33270794f);
+  p = FMAF(r, p, -0.49971325f);
+  p = FMAF(r * r, p, r);
+
+  return FMAF(exponent, ln2, p);
+}
+
+#define fast_sqrt(x)    fast_sqrt_asm(x)
+#define fast_rsqrt(x)   fast_rsqrt_accurate(x)
+#define fast_log(x)     fast_log_accurate(x)
 
 #endif /* MATH_FAST_H_ */
