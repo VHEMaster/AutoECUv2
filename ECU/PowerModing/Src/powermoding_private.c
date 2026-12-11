@@ -10,7 +10,12 @@
 #include "common.h"
 #include "ecu_types.h"
 
-void powermoding_ecu_shutdown_acquire(ecu_powermoding_ctx_t *ctx)
+static void powermoding_ecu_shutdown_acquire(ecu_powermoding_ctx_t *ctx);
+static void powermoding_ecu_shutdown_release(ecu_powermoding_ctx_t *ctx);
+static void powermoding_power_shutdown_acquire(ecu_powermoding_ctx_t *ctx);
+static void powermoding_power_shutdown_release(ecu_powermoding_ctx_t *ctx);
+
+static void powermoding_ecu_shutdown_acquire(ecu_powermoding_ctx_t *ctx)
 {
   error_t err = E_OK;
 
@@ -18,16 +23,18 @@ void powermoding_ecu_shutdown_acquire(ecu_powermoding_ctx_t *ctx)
 
   do {
     BREAK_IF(ctx == NULL);
-    BREAK_IF(ctx->configured == false);
     BREAK_IF(ctx->shutdown.ecu_acquired == true);
     BREAK_IF(ctx->shutdown.power_acquired == false);
 
+
     //TODO: IMPLEMENT
+
+    ctx->shutdown.ecu_acquired = true;
 
   } while(0);
 }
 
-void powermoding_ecu_shutdown_release(ecu_powermoding_ctx_t *ctx)
+static void powermoding_ecu_shutdown_release(ecu_powermoding_ctx_t *ctx)
 {
   error_t err = E_OK;
 
@@ -35,16 +42,18 @@ void powermoding_ecu_shutdown_release(ecu_powermoding_ctx_t *ctx)
 
   do {
     BREAK_IF(ctx == NULL);
-    BREAK_IF(ctx->configured == false);
     BREAK_IF(ctx->shutdown.ecu_acquired == false);
 
-    //TODO: IMPLEMENT
+      //TODO: IMPLEMENT
+
+    ctx->shutdown.power_acquired = false;
+    ctx->shutdown.ecu_acquired = false;
 
   } while(0);
 }
 
 
-void powermoding_power_shutdown_acquire(ecu_powermoding_ctx_t *ctx)
+static void powermoding_power_shutdown_acquire(ecu_powermoding_ctx_t *ctx)
 {
   error_t err = E_OK;
 
@@ -52,15 +61,16 @@ void powermoding_power_shutdown_acquire(ecu_powermoding_ctx_t *ctx)
 
   do {
     BREAK_IF(ctx == NULL);
-    BREAK_IF(ctx->configured == false);
     BREAK_IF(ctx->shutdown.power_acquired == true);
 
     //TODO: IMPLEMENT
 
+    ctx->shutdown.power_acquired = true;
+
   } while(0);
 }
 
-void powermoding_power_shutdown_release(ecu_powermoding_ctx_t *ctx)
+static void powermoding_power_shutdown_release(ecu_powermoding_ctx_t *ctx)
 {
   error_t err = E_OK;
 
@@ -68,10 +78,56 @@ void powermoding_power_shutdown_release(ecu_powermoding_ctx_t *ctx)
 
   do {
     BREAK_IF(ctx == NULL);
-    BREAK_IF(ctx->configured == false);
     BREAK_IF(ctx->shutdown.power_acquired == false);
 
     //TODO: IMPLEMENT
+
+    ctx->shutdown.power_acquired = false;
+
+  } while(0);
+}
+
+void powermoding_switch_to_awake(ecu_powermoding_ctx_t *ctx)
+{
+  do {
+    BREAK_IF(ctx == NULL);
+    BREAK_IF(ctx->configured == false);
+    BREAK_IF(ctx->config == NULL);
+
+    if(ctx->config->shutdown_strategy == POWERMODING_SHUTDOWN_STRATEGY_RELAY_POWEROFF) {
+      powermoding_power_shutdown_release(ctx);
+      powermoding_ecu_shutdown_release(ctx);
+    } else if(ctx->config->shutdown_strategy == POWERMODING_SHUTDOWN_STRATEGY_SLEEP_STANDBY) {
+      powermoding_ecu_shutdown_release(ctx);
+      powermoding_power_shutdown_acquire(ctx);
+    }
+
+  } while(0);
+}
+
+void powermoding_switch_to_shutdown(ecu_powermoding_ctx_t *ctx)
+{
+  do {
+    BREAK_IF(ctx == NULL);
+    BREAK_IF(ctx->configured == false);
+    BREAK_IF(ctx->config == NULL);
+
+    if(ctx->config->shutdown_strategy == POWERMODING_SHUTDOWN_STRATEGY_RELAY_POWEROFF) {
+      powermoding_power_shutdown_acquire(ctx);
+    } else if(ctx->config->shutdown_strategy == POWERMODING_SHUTDOWN_STRATEGY_SLEEP_STANDBY) {
+      powermoding_ecu_shutdown_acquire(ctx);
+    }
+
+  } while(0);
+}
+
+void powermoding_switch_release(ecu_powermoding_ctx_t *ctx)
+{
+  do {
+    BREAK_IF(ctx == NULL);
+
+    powermoding_power_shutdown_release(ctx);
+    powermoding_ecu_shutdown_release(ctx);
 
   } while(0);
 }
