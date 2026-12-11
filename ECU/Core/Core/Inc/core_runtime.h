@@ -41,8 +41,9 @@ typedef struct {
 }ecu_core_runtime_global_misc_ctx_t;
 
 typedef struct {
-
-}ecu_core_runtime_global_powermoding_ctx_t;
+    bool output_valid;
+    bool output_value;
+}ecu_core_runtime_global_power_ctx_t;
 
 typedef struct {
     uint32_t banks_count;
@@ -52,6 +53,7 @@ typedef struct {
     ecu_core_runtime_global_parameters_ctx_t parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_MAX];
 
     ecu_core_runtime_global_misc_ctx_t misc;
+    ecu_core_runtime_global_power_ctx_t power;
 
 }ecu_core_runtime_global_ctx_t;
 

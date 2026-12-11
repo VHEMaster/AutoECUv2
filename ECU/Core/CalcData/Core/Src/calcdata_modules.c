@@ -204,17 +204,18 @@ static void calcdata_module_read_ignpower(ecu_core_ctx_t *ctx, ecu_module_instan
 
 static void calcdata_module_write_etc(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
-  const ecu_core_runtime_value_ctx_t *param_wr_ctx;
+  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, ETC, instance);
+  ecu_core_runtime_value_ctx_t *param_wr_ctx;
 
-  param_wr_ctx = &CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, ETC, instance)[ECU_MODULE_ETC_WRITE_PARAM_ENABLED];
+  param_wr_ctx = &params_wr_ctx[ECU_MODULE_ETC_WRITE_PARAM_ENABLED];
   if(param_wr_ctx->valid) {
       (void)ecu_modules_etc_set_enabled(instance, param_wr_ctx->value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
   }
-  param_wr_ctx = &CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, ETC, instance)[ECU_MODULE_ETC_WRITE_PARAM_POS_TARGET];
+  param_wr_ctx = &params_wr_ctx[ECU_MODULE_ETC_WRITE_PARAM_POS_TARGET];
   if(param_wr_ctx->valid) {
       (void)ecu_modules_etc_set_target_position(instance, param_wr_ctx->value);
   }
-  param_wr_ctx = &CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, ETC, instance)[ECU_MODULE_ETC_WRITE_PARAM_AREA_TARGET];
+  param_wr_ctx = &params_wr_ctx[ECU_MODULE_ETC_WRITE_PARAM_AREA_TARGET];
   if(param_wr_ctx->valid) {
       (void)ecu_modules_etc_set_target_area(instance, param_wr_ctx->value);
   }
@@ -222,64 +223,80 @@ static void calcdata_module_write_etc(ecu_core_ctx_t *ctx, ecu_module_instance_t
 
 static void calcdata_module_write_vvt(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
-  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.modules[ECU_MODULE_TYPE_VVT][instance].params[ECU_COMMON_WRITE];
+  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, VVT, instance);
+  ecu_core_runtime_value_ctx_t *param_wr_ctx;
 
-  if(params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_ENABLED].valid) {
-    (void)ecu_modules_vvt_set_enabled(instance, params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_ENABLED].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
+  param_wr_ctx = &params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_ENABLED];
+  if(param_wr_ctx->valid) {
+    (void)ecu_modules_vvt_set_enabled(instance, param_wr_ctx->value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
   }
-  if(params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_POS_TARGET].valid) {
-    (void)ecu_modules_vvt_set_target_position(instance, params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_POS_TARGET].value);
+  param_wr_ctx = &params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_POS_TARGET];
+  if(param_wr_ctx->valid) {
+    (void)ecu_modules_vvt_set_target_position(instance, param_wr_ctx->value);
   }
-  if(params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_DUTYCYCLE_TARGET].valid) {
-    (void)ecu_modules_vvt_set_target_dutycycle(instance, params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_DUTYCYCLE_TARGET].value);
+  param_wr_ctx = &params_wr_ctx[ECU_MODULE_VVT_WRITE_PARAM_DUTYCYCLE_TARGET];
+  if(param_wr_ctx->valid) {
+    (void)ecu_modules_vvt_set_target_dutycycle(instance, param_wr_ctx->value);
   }
 }
 
 static void calcdata_module_write_coolingfan(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
-  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.modules[ECU_MODULE_TYPE_COOLINGFAN][instance].params[ECU_COMMON_WRITE];
+  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, COOLINGFAN, instance);
+  ecu_core_runtime_value_ctx_t *param_wr_ctx;
 
-  if(params_wr_ctx[ECU_MODULE_COOLINGFAN_WRITE_PARAM_ACTIVATE_TRIGGER].valid) {
-    (void)ecu_modules_coolingfan_activate_trigger(instance, params_wr_ctx[ECU_MODULE_COOLINGFAN_WRITE_PARAM_ACTIVATE_TRIGGER].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
+  param_wr_ctx = &params_wr_ctx[ECU_MODULE_COOLINGFAN_WRITE_PARAM_ACTIVATE_TRIGGER];
+  if(param_wr_ctx->valid) {
+    (void)ecu_modules_coolingfan_activate_trigger(instance, param_wr_ctx->value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
   }
-  if(params_wr_ctx[ECU_MODULE_COOLINGFAN_WRITE_PARAM_EMERGENCY_TRIGGER].valid) {
-    (void)ecu_modules_coolingfan_emergency_trigger(instance, params_wr_ctx[ECU_MODULE_COOLINGFAN_WRITE_PARAM_EMERGENCY_TRIGGER].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
+  param_wr_ctx = &params_wr_ctx[ECU_MODULE_COOLINGFAN_WRITE_PARAM_EMERGENCY_TRIGGER];
+  if(param_wr_ctx->valid) {
+    (void)ecu_modules_coolingfan_emergency_trigger(instance, param_wr_ctx->value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
   }
 }
 
 static void calcdata_module_write_ignpower(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
-  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.modules[ECU_MODULE_TYPE_IGNPOWER][instance].params[ECU_COMMON_WRITE];
+  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, IGNPOWER, instance);
+  ecu_core_runtime_value_ctx_t *param_wr_ctx;
 
-  ecu_modules_ignpower_set_input_override(instance, params_wr_ctx[ECU_MODULE_IGNPOWER_WRITE_PARAM_INPUT_OVERRIDE].valid,
-      params_wr_ctx[ECU_MODULE_IGNPOWER_WRITE_PARAM_INPUT_OVERRIDE].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
+  param_wr_ctx = &params_wr_ctx[ECU_MODULE_IGNPOWER_WRITE_PARAM_INPUT_OVERRIDE];
+  ecu_modules_ignpower_set_input_override(instance, param_wr_ctx->valid,
+      param_wr_ctx->value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
 
-  ecu_modules_ignpower_set_output_override(instance, params_wr_ctx[ECU_MODULE_IGNPOWER_WRITE_PARAM_OUTPUT_OVERRIDE].valid,
-      params_wr_ctx[ECU_MODULE_IGNPOWER_WRITE_PARAM_OUTPUT_OVERRIDE].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
+  param_wr_ctx = &params_wr_ctx[ECU_MODULE_IGNPOWER_WRITE_PARAM_OUTPUT_OVERRIDE];
+  ecu_modules_ignpower_set_output_override(instance, param_wr_ctx->valid,
+      param_wr_ctx->value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
 
 }
 
 static void calcdata_module_write_indication(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
-  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.modules[ECU_MODULE_TYPE_INDICATION][instance].params[ECU_COMMON_WRITE];
+  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, INDICATION, instance);
+  ecu_core_runtime_value_ctx_t *param_wr_ctx;
 
-  if(params_wr_ctx[ECU_MODULE_INDICATION_WRITE_PARAM_SET_MANUAL_ENGAGED].valid) {
-    (void)ecu_modules_indication_manual_set(instance, params_wr_ctx[ECU_MODULE_INDICATION_WRITE_PARAM_SET_MANUAL_ENGAGED].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
+  param_wr_ctx = &params_wr_ctx[ECU_MODULE_INDICATION_WRITE_PARAM_SET_MANUAL_ENGAGED];
+  if(param_wr_ctx->valid) {
+    (void)ecu_modules_indication_manual_set(instance, param_wr_ctx->value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
   }
 }
 
 static void calcdata_module_write_wgcv(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
-  const ecu_core_runtime_value_ctx_t *params_wr_ctx = ctx->runtime.global.parameters.modules[ECU_MODULE_TYPE_WGCV][instance].params[ECU_COMMON_WRITE];
+  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, WGCV, instance);
+  ecu_core_runtime_value_ctx_t *param_wr_ctx;
 
-  if(params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_ENABLED].valid) {
-    (void)ecu_modules_wgcv_set_enabled(instance, params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_ENABLED].value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
+  param_wr_ctx = &params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_ENABLED];
+  if(param_wr_ctx->valid) {
+    (void)ecu_modules_wgcv_set_enabled(instance, param_wr_ctx->value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
   }
-  if(params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_TARGET_BOOST].valid) {
-    (void)ecu_modules_wgcv_set_target_boost(instance, params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_TARGET_BOOST].value);
+  param_wr_ctx = &params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_TARGET_BOOST];
+  if(param_wr_ctx->valid) {
+    (void)ecu_modules_wgcv_set_target_boost(instance, param_wr_ctx->value);
   }
-  if(params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_TARGET_DUTYCYCLE].valid) {
-    (void)ecu_modules_wgcv_set_dutycycle(instance, params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_TARGET_DUTYCYCLE].value);
+  param_wr_ctx = &params_wr_ctx[ECU_MODULE_WGCV_WRITE_PARAM_TARGET_DUTYCYCLE];
+  if(param_wr_ctx->valid) {
+    (void)ecu_modules_wgcv_set_dutycycle(instance, param_wr_ctx->value);
   }
 }
 

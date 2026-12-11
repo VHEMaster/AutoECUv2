@@ -7,6 +7,9 @@
 
 #include "calcdata_flags.h"
 #include "powermoding.h"
+#include "config_ignpower.h"
+
+static void calcdata_flags_powermoding_update(ecu_core_ctx_t *ctx);
 
 void calcdata_flags_update(ecu_core_ctx_t *ctx)
 {
@@ -49,4 +52,46 @@ void calcdata_flags_update(ecu_core_ctx_t *ctx)
       powermoding_clear_state_flag(POWERMODING_STATE_FLAG_CRANKING | POWERMODING_STATE_FLAG_RUNNING);
     }
 
+    calcdata_flags_powermoding_update(ctx);
+
+}
+
+static void calcdata_flags_powermoding_update(ecu_core_ctx_t *ctx)
+{
+  error_t err;
+  bool shutdown_acquired;
+  bool relay_output;
+  ecu_core_runtime_value_ctx_t *params;
+  ecu_module_ignpower_t instance;
+
+  const ecu_config_engine_calibration_t *calibration;
+  const ecu_core_runtime_global_instance_parameters_ctx_t *base;
+  const ecu_module_ignpower_write_params_t param_index = ECU_MODULE_IGNPOWER_WRITE_PARAM_OUTPUT_OVERRIDE;
+
+  do {
+    BREAK_IF(ctx == NULL);
+
+    calibration = ctx->calibration;
+    BREAK_IF(calibration == NULL);
+
+    instance = calibration->io.banked.global.module_ignpower[ECU_CONFIG_IO_IGNPOWER_PRIMARY];
+    BREAK_IF(instance >= ECU_MODULE_IGNPOWER_MAX);
+
+    err = powermoding_power_shutdown_acquired(&shutdown_acquired);
+    BREAK_IF(err != E_OK);
+
+    base = &ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].modules[ECU_MODULE_TYPE_IGNPOWER][instance];
+    BREAK_IF(base == NULL);
+
+    BREAK_IF(base->count[ECU_COMMON_WRITE] < param_index);
+
+    params = base->params[ECU_COMMON_WRITE];
+    BREAK_IF(params == NULL);
+
+    relay_output = !shutdown_acquired;
+
+    params[param_index].value = relay_output;
+    params[param_index].valid = true;
+
+  } while(0);
 }
