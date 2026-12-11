@@ -27,4 +27,7 @@ error_t powermoding_user_request(ecu_powermoding_user_t user, ecu_powermoding_re
 error_t powermoding_user_reset(ecu_powermoding_user_t user);
 error_t powermoding_mode_get(ecu_powermoding_mode_t *mode);
 
+error_t powermoding_ecu_shutdown_acquired(bool *value);
+error_t powermoding_power_shutdown_acquired(bool *value);
+
 #endif /* POWERMODING_INC_POWERMODING_H_ */

@@ -113,6 +113,34 @@ static error_t powermoding_rpc_mode_get(uint32_t *resp_count, error_t *result, v
   return E_OK;
 }
 
+static error_t powermoding_rpc_ecu_shutdown_acquired(uint32_t *resp_count, error_t *result, void *usrdata)
+{
+  ecu_powermoding_ipc_ctx_t *ctx = usrdata;
+  bool value;
+
+  *result = powermoding_ecu_shutdown_acquired(&value);
+  if(*result == E_OK) {
+    ctx->response = value;
+    *resp_count = 1u;
+  }
+
+  return E_OK;
+}
+
+static error_t powermoding_rpc_power_shutdown_acquired(uint32_t *resp_count, error_t *result, void *usrdata)
+{
+  ecu_powermoding_ipc_ctx_t *ctx = usrdata;
+  bool value;
+
+  *result = powermoding_power_shutdown_acquired(&value);
+  if(*result == E_OK) {
+    ctx->response = value;
+    *resp_count = 1u;
+  }
+
+  return E_OK;
+}
+
 #endif /* CORE_CM7 */
 
 #ifdef CORE_CM4
@@ -237,6 +265,14 @@ error_t powermoding_ipc_init(ecu_powermoding_ipc_ctx_t *ctx)
 
     err = ecu_ipc_rpc_executor_register_func(ECU_IPC_RPC_EXECUTOR_1, ECU_IPC_RPC_FUNC_POWERMODING_MODE_GET, 0u,
         powermoding_rpc_unpack, powermoding_rpc_mode_get, powermoding_rpc_pack, ctx);
+    BREAK_IF(err != E_OK);
+
+    err = ecu_ipc_rpc_executor_register_func(ECU_IPC_RPC_EXECUTOR_1, ECU_IPC_RPC_FUNC_POWERMODING_ECU_SHUTDOWN_ACQUIRED, 0u,
+        powermoding_rpc_unpack, powermoding_rpc_ecu_shutdown_acquired, powermoding_rpc_pack, ctx);
+    BREAK_IF(err != E_OK);
+
+    err = ecu_ipc_rpc_executor_register_func(ECU_IPC_RPC_EXECUTOR_1, ECU_IPC_RPC_FUNC_POWERMODING_POWER_SHUTDOWN_ACQUIRED, 0u,
+        powermoding_rpc_unpack, powermoding_rpc_power_shutdown_acquired, powermoding_rpc_pack, ctx);
     BREAK_IF(err != E_OK);
 #else /* CORE_CM4 */
     err = ecu_ipc_get_rpc_caller_ctx(ECU_IPC_RPC_CALLER_1, &ctx->caller);
