@@ -100,7 +100,7 @@ void powermoding_fsm(ecu_powermoding_ctx_t *ctx)
 
   if(ctx->mode_current == POWERMODING_MODE_AWAKE) {
     powermoding_switch_to_awake(ctx);
-  } else {
+  } else if(ctx->mode_current != POWERMODING_MODE_SHUTDOWN) {
     powermoding_switch_release(ctx);
   }
 

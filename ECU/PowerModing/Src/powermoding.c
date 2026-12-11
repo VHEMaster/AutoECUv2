@@ -251,9 +251,8 @@ error_t powermoding_ecu_shutdown_acquired(bool *value)
 #else /* CORE_CM4 */
     err = powermoding_ipc_call(&ctx->ipc, ECU_IPC_RPC_FUNC_POWERMODING_ECU_SHUTDOWN_ACQUIRED, 0u, 0u, value, &response);
     BREAK_IF(err != E_OK);
-    BREAK_IF_ACTION(response >= POWERMODING_MODE_MAX, err = E_BADRESP);
 
-    *value = (bool)response;
+    *value = response ? true : false;
 #endif /* CORE_CM7 */
 
   } while(0);
@@ -279,7 +278,7 @@ error_t powermoding_power_shutdown_acquired(bool *value)
     BREAK_IF(err != E_OK);
     BREAK_IF_ACTION(response >= POWERMODING_MODE_MAX, err = E_BADRESP);
 
-    *value = (bool)response;
+    *value = response ? true : false;
 #endif /* CORE_CM7 */
 
   } while(0);

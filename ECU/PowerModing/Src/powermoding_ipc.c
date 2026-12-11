@@ -151,6 +151,8 @@ static error_t powermoding_rpc_start(uint32_t *func_id, uint32_t *args_count, vo
   *func_id = ctx->func;
   switch(ctx->func) {
     case ECU_IPC_RPC_FUNC_POWERMODING_MODE_GET:
+    case ECU_IPC_RPC_FUNC_POWERMODING_ECU_SHUTDOWN_ACQUIRED:
+    case ECU_IPC_RPC_FUNC_POWERMODING_POWER_SHUTDOWN_ACQUIRED:
       *args_count = 0u;
       break;
     case ECU_IPC_RPC_FUNC_POWERMODING_USER_REQUEST:

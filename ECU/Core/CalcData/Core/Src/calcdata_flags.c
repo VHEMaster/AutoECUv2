@@ -83,7 +83,7 @@ static void calcdata_flags_powermoding_update(ecu_core_ctx_t *ctx)
     base = &ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].modules[ECU_MODULE_TYPE_IGNPOWER][instance];
     BREAK_IF(base == NULL);
 
-    BREAK_IF(base->count[ECU_COMMON_WRITE] < param_index);
+    BREAK_IF(param_index >= base->count[ECU_COMMON_WRITE]);
 
     params = base->params[ECU_COMMON_WRITE];
     BREAK_IF(params == NULL);
