@@ -60,10 +60,10 @@ typedef struct {
     ecu_core_runtime_value_ctx_t allowed;
     ecu_core_runtime_value_ctx_t injection_phase;
     ecu_core_runtime_value_ctx_t injection_mass;
-    ecu_core_runtime_value_ctx_t fuel_pressure;
-    ecu_core_runtime_value_ctx_t manifold_pressure;
-    ecu_core_runtime_value_ctx_t barometric_pressure;
-    ecu_core_runtime_value_ctx_t fuel_temperature;
+    ecu_core_runtime_value_ctx_t manifold_pressures[ECU_CONFIG_IO_MAP_MAX];
+    ecu_core_runtime_value_ctx_t barometric_pressures[ECU_CONFIG_IO_BPS_MAX];
+    ecu_core_runtime_value_ctx_t fuel_pressures[ECU_CONFIG_IO_FPS_MAX];
+    ecu_core_runtime_value_ctx_t fuel_temperatures[ECU_CONFIG_IO_FTS_MAX];
 }injection_runtime_input_ctx_t;
 
 typedef struct {

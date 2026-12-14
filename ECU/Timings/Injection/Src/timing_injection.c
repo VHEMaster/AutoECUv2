@@ -472,18 +472,18 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
               if(group_config->performance_fuel_pressure_fuelramp_source == INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_FPS) {
                 const ecu_core_runtime_value_ctx_t *fps = &runtime->input_banked[b].fuel_pressure;
                 const ecu_core_runtime_value_ctx_t *map = &runtime->input_banked[b].manifold_pressure;
-                const ecu_core_runtime_value_ctx_t *bar = &runtime->input_banked[b].barometric_pressure;
+                const ecu_core_runtime_value_ctx_t *bps = &runtime->input_banked[b].barometric_pressure;
                 ramp_pressure_gr = group_config->performance_fuelramp_nominal_pressure;
                 injector_input_pressure_gr = ramp_pressure_gr;
                 injector_output_pressure_gr = 0.0f;
-                if(fps->valid && map->valid && bar->valid && fps->value >= 0.0f && map->value > 0.0f && bar->value > 0.0f) {
+                if(fps->valid && map->valid && bps->valid) {
                   float fuel_pressure = CLAMPF(fps->value,
                       group_config->performance_fuel_pressure_fuelramp_clamp_min,
                       group_config->performance_fuel_pressure_fuelramp_clamp_max);
                   float manifold_pressure = CLAMPF(map->value,
                       group_config->performance_fuel_pressure_manifold_clamp_min,
                       group_config->performance_fuel_pressure_manifold_clamp_max);
-                  float barometric_pressure = CLAMPF(bar->value,
+                  float barometric_pressure = CLAMPF(bps->value,
                       group_config->performance_fuel_pressure_barometric_clamp_min,
                       group_config->performance_fuel_pressure_barometric_clamp_max);
                   float pressure_diff = fuel_pressure + barometric_pressure - manifold_pressure;

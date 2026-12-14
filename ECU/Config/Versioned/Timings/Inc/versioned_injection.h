@@ -86,11 +86,16 @@ typedef enum {
 }injection_config_perf_units_t;
 
 typedef enum {
-  INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_NONE = 0,
-  INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_RELATIVE_MAP,
-  INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_FPS,
-  INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_MAX
-}injection_config_perf_press_source_t;
+  INJECTION_CONFIG_GROUP_OUTLET_PRESSURE_SOURCE_STATIC = 0,
+  INJECTION_CONFIG_GROUP_OUTLET_PRESSURE_SOURCE_MAP,
+  INJECTION_CONFIG_GROUP_OUTLET_PRESSURE_SOURCE_BPS,
+  INJECTION_CONFIG_GROUP_OUTLET_PRESSURE_SOURCE_MAX,
+}injection_config_outlet_pressure_source_t;
+
+typedef enum {
+  INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_SIMPLE = 0,
+  INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_MAX
+}injection_config_perf_calc_strategy_t;
 
 typedef struct {
     uint32_t items;
@@ -146,12 +151,14 @@ typedef struct {
     float performance_fuel_temperature_expansion;
 
     float performance_fuelramp_nominal_pressure;
-    injection_config_perf_press_source_t performance_fuel_pressure_manifold_source;
-    ecu_config_io_map_t performance_fuel_pressure_manifold_io_type;
-    injection_config_perf_press_source_t performance_fuel_pressure_barometric_source;
-    ecu_config_io_bps_t performance_fuel_pressure_barometric_io_type;
-    injection_config_perf_press_source_t performance_fuel_pressure_fuelramp_source;
-    ecu_config_io_fps_t performance_fuel_pressure_fuelramp_io_type;
+
+    injection_config_perf_calc_strategy_t performance_calc_strategy;
+    injection_config_outlet_pressure_source_t performance_outlet_pressure_source;
+    ecu_config_io_map_t performance_fuel_pressure_map_io_type;
+    ecu_config_io_bps_t performance_fuel_pressure_bps_io_type;
+
+    ecu_config_io_fts_t performance_fuel_temperature_io_type;
+    ecu_config_io_fps_t performance_fuel_pressure_io_type;
 
     float performance_fuel_pressure_manifold_clamp_min;
     float performance_fuel_pressure_manifold_clamp_max;

@@ -152,12 +152,14 @@ static const injection_config_t ecu_timings_injection_config_default = {
             .performance_fuel_mass_per_cc = 750.0f,
 
             .performance_fuelramp_nominal_pressure = 3.0f,
-            .performance_fuel_pressure_manifold_source    = INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_NONE,
-            .performance_fuel_pressure_manifold_io_type   = ECU_CONFIG_IO_MAP_MANIFOLD,
-            .performance_fuel_pressure_barometric_source  = INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_NONE,
-            .performance_fuel_pressure_barometric_io_type = ECU_CONFIG_IO_BPS_PRIMARY,
-            .performance_fuel_pressure_fuelramp_source    = INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_NONE,
-            .performance_fuel_pressure_fuelramp_io_type   = ECU_CONFIG_IO_FPS_PRIMARY,
+
+            .performance_calculation_strategy = 0,
+            .performance_outlet_pressure_source = INJECTION_CONFIG_GROUP_OUTLET_PRESSURE_SOURCE_MAP,
+            .performance_fuel_pressure_map_io_type = ECU_CONFIG_IO_MAP_MANIFOLD,
+            .performance_fuel_pressure_bps_io_type = ECU_CONFIG_IO_BPS_PRIMARY,
+            .performance_fuel_temperature_io_type = ECU_CONFIG_IO_FPS_PRIMARY,
+            .performance_fuel_pressure_io_type = ECU_CONFIG_IO_FTS_PRIMARY,
+
 
             .performance_fuel_temperature_reference = 20.0f,
             .performance_fuel_temperature_expansion = 0.0012f,
