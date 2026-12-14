@@ -237,6 +237,16 @@ static const ecu_config_sensors_config_t ecu_config_sensors = {
             .ctx = &ecu_config_pressure_ctx[ECU_SENSOR_PRESSURE_6],
         },
         {
+            .type = ECU_SENSOR_TYPE_PRESSURE,
+            .instance = ECU_SENSOR_PRESSURE_7,
+            .ctx = &ecu_config_pressure_ctx[ECU_SENSOR_PRESSURE_7],
+        },
+        {
+            .type = ECU_SENSOR_TYPE_PRESSURE,
+            .instance = ECU_SENSOR_PRESSURE_8,
+            .ctx = &ecu_config_pressure_ctx[ECU_SENSOR_PRESSURE_8],
+        },
+        {
             .type = ECU_SENSOR_TYPE_TEMPERATURE,
             .instance = ECU_SENSOR_TEMPERATURE_1,
             .ctx = &ecu_config_temperature_ctx[ECU_SENSOR_TEMPERATURE_1],
@@ -265,6 +275,16 @@ static const ecu_config_sensors_config_t ecu_config_sensors = {
             .type = ECU_SENSOR_TYPE_TEMPERATURE,
             .instance = ECU_SENSOR_TEMPERATURE_6,
             .ctx = &ecu_config_temperature_ctx[ECU_SENSOR_TEMPERATURE_6],
+        },
+        {
+            .type = ECU_SENSOR_TYPE_TEMPERATURE,
+            .instance = ECU_SENSOR_TEMPERATURE_7,
+            .ctx = &ecu_config_temperature_ctx[ECU_SENSOR_TEMPERATURE_7],
+        },
+        {
+            .type = ECU_SENSOR_TYPE_TEMPERATURE,
+            .instance = ECU_SENSOR_TEMPERATURE_8,
+            .ctx = &ecu_config_temperature_ctx[ECU_SENSOR_TEMPERATURE_8],
         },
     },
 };

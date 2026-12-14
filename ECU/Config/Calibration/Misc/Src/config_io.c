@@ -74,6 +74,12 @@ static const ecu_config_io_t ecu_calibration_io_config_default = {
               .sensor_tps = {
                   [ECU_CONFIG_IO_TPS_PRIMARY] = ECU_SENSOR_TPS_1,
               },
+              .sensor_fps = {
+                  [ECU_CONFIG_IO_FPS_PRIMARY] = ECU_SENSOR_NONE,
+              },
+              .sensor_fts = {
+                  [ECU_CONFIG_IO_FTS_PRIMARY] = ECU_SENSOR_NONE,
+              },
 
               .device_stepper = {
                   [ECU_CONFIG_IO_STEPPER_IDLEVALVE] = ECU_DEVICE_NONE,
@@ -122,6 +128,12 @@ static const ecu_config_io_t ecu_calibration_io_config_default = {
                   .sensor_tps = {
                       [ECU_CONFIG_IO_TPS_PRIMARY] = ECU_SENSOR_NONE,
                   },
+                  .sensor_fps = {
+                      [ECU_CONFIG_IO_FPS_PRIMARY] = ECU_SENSOR_NONE,
+                  },
+                  .sensor_fts = {
+                      [ECU_CONFIG_IO_FTS_PRIMARY] = ECU_SENSOR_NONE,
+                  },
 
                   .device_stepper = {
                       [ECU_CONFIG_IO_STEPPER_IDLEVALVE] = ECU_DEVICE_NONE,
@@ -167,6 +179,12 @@ static const ecu_config_io_t ecu_calibration_io_config_default = {
                   },
                   .sensor_tps = {
                       [ECU_CONFIG_IO_TPS_PRIMARY] = ECU_SENSOR_NONE,
+                  },
+                  .sensor_fps = {
+                      [ECU_CONFIG_IO_FPS_PRIMARY] = ECU_SENSOR_NONE,
+                  },
+                  .sensor_fts = {
+                      [ECU_CONFIG_IO_FTS_PRIMARY] = ECU_SENSOR_NONE,
                   },
 
                   .device_stepper = {

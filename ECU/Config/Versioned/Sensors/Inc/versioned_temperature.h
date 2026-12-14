@@ -17,7 +17,7 @@ typedef enum {
   TEMPERATURE_CONFIG_VERSION_MAX
 }temperature_config_versions_t;
 
-#define TEMPERATURE_RELATION_ITEMS_MAX    64
+#define TEMPERATURE_RELATION_ITEMS_MAX    32
 #define TEMPERATURE_RELATION_ITEMS_MIN    8
 
 typedef enum {

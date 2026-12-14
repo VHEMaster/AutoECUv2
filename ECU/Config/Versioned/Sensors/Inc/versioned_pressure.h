@@ -17,7 +17,7 @@ typedef enum {
   PRESSURE_CONFIG_VERSION_MAX
 }pressure_config_versions_t;
 
-#define PRESSURE_RELATION_ITEMS_MAX    64
+#define PRESSURE_RELATION_ITEMS_MAX    32
 #define PRESSURE_RELATION_ITEMS_MIN    4
 
 typedef enum {

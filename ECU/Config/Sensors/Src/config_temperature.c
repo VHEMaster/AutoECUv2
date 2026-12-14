@@ -148,6 +148,39 @@ static const temperature_config_t ecu_sensors_iat_config_default = {
     .calc_mode = TEMPERATURE_CALC_MODE_TABLE_REF_VALUE,
 };
 
+static const temperature_config_t ecu_sensors_fts_config_default = {
+    .signal_resistance_to_value = {
+        .table = {
+            .items = 20,
+            .input = {
+                58.1f, 71.9f, 89.9f, 113.3f,
+                144.5f, 186.6f, 244.0f, 323.4f,
+                434.9f, 594.0f, 824.0f, 1167,
+                1683, 2480, 3740, 5784,
+                9195, 15067, 25524, 44864
+            },
+            .output = {
+                150, 140, 130, 120,
+                110, 100, 90, 80,
+                70, 60, 50, 40,
+                30, 20, 10, 0,
+                -10, -20, -30, -40
+            },
+        },
+        .input_low = 40,
+        .input_high = 60000,
+    },
+    .signal_resistance_calculated = {
+        .calibration_resistance = 2480,
+        .calibration_temperature = 20,
+        .thermistor_beta = 3490,
+    },
+    .slew_rate = 10.0f,
+    .boot_time = 100 * TIME_US_IN_MS,
+    .signal_mode = TEMPERATURE_SIGNAL_MODE_RESISTANCE,
+    .calc_mode = TEMPERATURE_CALC_MODE_TABLE_REF_VALUE,
+};
+
 static const temperature_config_t ecu_sensors_ots_config_default = {
     .signal_resistance_to_value = {
         .input_low = 10,
@@ -178,6 +211,8 @@ static const ecu_sensors_temperature_preset_t ecu_sensors_temperature_presets[EC
     [ECU_SENSOR_TEMPERATURE_4] = {&ecu_sensors_iat_config_default, ECU_IN_PORT1_PIN8, true},
     [ECU_SENSOR_TEMPERATURE_5] = {&ecu_sensors_ots_config_default, ECU_IN_PORT2_PIN3, false},
     [ECU_SENSOR_TEMPERATURE_6] = {&ecu_sensors_ots_config_default, ECU_IN_NONE, false},
+    [ECU_SENSOR_TEMPERATURE_7] = {&ecu_sensors_fts_config_default, ECU_IN_NONE, false},
+    [ECU_SENSOR_TEMPERATURE_8] = {&ecu_sensors_fts_config_default, ECU_IN_NONE, false},
 };
 
 error_t ecu_sensors_temperature_init(ecu_sensor_temperature_t instance, temperature_ctx_t *ctx)

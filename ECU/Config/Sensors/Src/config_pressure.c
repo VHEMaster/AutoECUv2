@@ -90,6 +90,19 @@ static const pressure_config_t ecu_sensors_ops_config_default = {
     .calc_mode = PRESSURE_CALC_MODE_TABLE_REF_VALUE,
 };
 
+static const pressure_config_t ecu_sensors_fps_config_default = {
+    .signal_to_value[PRESSURE_SIGNAL_MODE_VOLTAGE] = {
+        .input_low = 0.150f,
+        .input_high = 4.900f,
+        .input_step = 5.0f / 256,
+        .gain = 2.5f,
+        .offset = -1.25f,
+    },
+    .boot_time = 100 * TIME_US_IN_MS,
+    .signal_mode = PRESSURE_SIGNAL_MODE_VOLTAGE,
+    .calc_mode = PRESSURE_CALC_MODE_OFFSET_GAIN,
+};
+
 static const ecu_sensors_pressure_preset_t ecu_sensors_pressure_presets[ECU_SENSOR_PRESSURE_MAX] = {
     [ECU_SENSOR_PRESSURE_1] = {&ecu_sensors_map_config_default, ECU_IN_PORT2_PIN10, true},
     [ECU_SENSOR_PRESSURE_2] = {&ecu_sensors_map_config_default, ECU_IN_NONE, false},
@@ -97,6 +110,8 @@ static const ecu_sensors_pressure_preset_t ecu_sensors_pressure_presets[ECU_SENS
     [ECU_SENSOR_PRESSURE_4] = {&ecu_sensors_map_config_default, ECU_IN_NONE, false},
     [ECU_SENSOR_PRESSURE_5] = {&ecu_sensors_ops_config_default, ECU_IN_PORT2_PIN3, false},
     [ECU_SENSOR_PRESSURE_6] = {&ecu_sensors_ops_config_default, ECU_IN_NONE, false},
+    [ECU_SENSOR_PRESSURE_7] = {&ecu_sensors_fps_config_default, ECU_IN_NONE, false},
+    [ECU_SENSOR_PRESSURE_8] = {&ecu_sensors_fps_config_default, ECU_IN_NONE, false},
 };
 
 error_t ecu_sensors_pressure_init(ecu_sensor_pressure_t instance, pressure_ctx_t *ctx)

@@ -87,6 +87,16 @@ typedef enum {
 }ecu_config_io_ops_t;
 
 typedef enum {
+  ECU_CONFIG_IO_FTS_PRIMARY = 0,
+  ECU_CONFIG_IO_FTS_MAX
+}ecu_config_io_fts_t;
+
+typedef enum {
+  ECU_CONFIG_IO_FPS_PRIMARY = 0,
+  ECU_CONFIG_IO_FPS_MAX
+}ecu_config_io_fps_t;
+
+typedef enum {
   ECU_CONFIG_IO_STEPPER_IDLEVALVE = 0,
   ECU_CONFIG_IO_STEPPER_MAX
 }ecu_config_io_stepper_t;
@@ -151,7 +161,8 @@ typedef struct {
     ecu_sensor_maf_t sensor_maf[ECU_CONFIG_IO_MAF_MAX];
     ecu_sensor_pressure_t sensor_map[ECU_CONFIG_IO_MAP_MAX];
     ecu_sensor_tps_t sensor_tps[ECU_CONFIG_IO_TPS_MAX];
-
+    ecu_sensor_pressure_t sensor_fps[ECU_CONFIG_IO_FPS_MAX];
+    ecu_sensor_temperature_t sensor_fts[ECU_CONFIG_IO_FTS_MAX];
 
     ecu_device_stepper_t device_stepper[ECU_CONFIG_IO_STEPPER_MAX];
     ecu_device_wbo2_t device_wbo2[ECU_CONFIG_IO_WBO2_MAX];
