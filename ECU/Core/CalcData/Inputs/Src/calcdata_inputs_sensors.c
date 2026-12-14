@@ -21,6 +21,7 @@ static void core_calcdata_inputs_process_sensors_global_ect(ecu_core_ctx_t *ctx,
 static void core_calcdata_inputs_process_sensors_global_ops(ecu_core_ctx_t *ctx, ecu_bank_t bank);
 static void core_calcdata_inputs_process_sensors_global_ots(ecu_core_ctx_t *ctx, ecu_bank_t bank);
 static void core_calcdata_inputs_process_sensors_global_vss(ecu_core_ctx_t *ctx, ecu_bank_t bank);
+static void core_calcdata_inputs_process_sensors_global_bps(ecu_core_ctx_t *ctx, ecu_bank_t bank);
 
 static void core_calcdata_inputs_process_sensors_banked_cmp(ecu_core_ctx_t *ctx, ecu_bank_t bank);
 static void core_calcdata_inputs_process_sensors_banked_egt(ecu_core_ctx_t *ctx, ecu_bank_t bank);
@@ -28,6 +29,10 @@ static void core_calcdata_inputs_process_sensors_banked_iat(ecu_core_ctx_t *ctx,
 static void core_calcdata_inputs_process_sensors_banked_maf(ecu_core_ctx_t *ctx, ecu_bank_t bank);
 static void core_calcdata_inputs_process_sensors_banked_map(ecu_core_ctx_t *ctx, ecu_bank_t bank);
 static void core_calcdata_inputs_process_sensors_banked_tps(ecu_core_ctx_t *ctx, ecu_bank_t bank);
+
+static void core_calcdata_inputs_process_sensors_banked_fps(ecu_core_ctx_t *ctx, ecu_bank_t bank);
+
+static void core_calcdata_inputs_process_sensors_banked_fts(ecu_core_ctx_t *ctx, ecu_bank_t bank);
 
 void core_calcdata_inputs_sensors_process(ecu_core_ctx_t *ctx)
 {
@@ -47,6 +52,7 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_global(ecu_core_ctx_t *c
   core_calcdata_inputs_process_sensors_global_ops(ctx, bank);
   core_calcdata_inputs_process_sensors_global_ots(ctx, bank);
   core_calcdata_inputs_process_sensors_global_vss(ctx, bank);
+  core_calcdata_inputs_process_sensors_global_bps(ctx, bank);
 }
 
 STATIC_INLINE void core_calcdata_inputs_process_sensors_banked(ecu_core_ctx_t *ctx, ecu_bank_t bank)
@@ -57,6 +63,8 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_banked(ecu_core_ctx_t *c
   core_calcdata_inputs_process_sensors_banked_maf(ctx, bank);
   core_calcdata_inputs_process_sensors_banked_map(ctx, bank);
   core_calcdata_inputs_process_sensors_banked_tps(ctx, bank);
+  core_calcdata_inputs_process_sensors_banked_fts(ctx, bank);
+  core_calcdata_inputs_process_sensors_banked_fps(ctx, bank);
 }
 
 STATIC_INLINE bool core_calcdata_inputs_sensor_is_trusted(const ecu_core_runtime_value_ctx_t *src_read,
@@ -220,6 +228,28 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_global_vss(ecu_core_ctx_
   if(src != NULL) {
     src_trusted = &src->params[ECU_COMMON_READ][ECU_SENSOR_VSS_READ_PARAM_TRUSTED];
     src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_VSS_READ_PARAM_SPEED];
+    dest_ptr->value = src_read->value;
+    dest_ptr->valid = core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted);
+  } else {
+    memset(dest_ptr, 0, sizeof(*dest_ptr));
+  }
+}
+
+STATIC_INLINE void core_calcdata_inputs_process_sensors_global_bps(ecu_core_ctx_t *ctx, ecu_bank_t bank)
+{
+  const ecu_core_runtime_global_instance_parameters_ctx_t *src;
+  const ecu_core_runtime_value_ctx_t *src_trusted;
+  const ecu_core_runtime_value_ctx_t *src_read;
+  ecu_core_runtime_value_ctx_t *dest_ptr;
+
+  ecu_config_io_instance_t instance = ECU_CONFIG_IO_BPS_PRIMARY;
+  ecu_config_calcdata_relation_input_source_index_t dest_index = CALCDATA_RELATION_INPUT_SOURCE_SENSOR_GLOBAL_BPS_PRESSURE;
+
+  src = ctx->runtime.banked.raw.global.sensors_bps[instance];
+  dest_ptr = &ctx->runtime.banked.source.banks[bank].inputs[dest_index].value;
+  if(src != NULL) {
+    src_trusted = &src->params[ECU_COMMON_READ][ECU_SENSOR_PRESSURE_READ_PARAM_TRUSTED];
+    src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_PRESSURE_READ_PARAM_PRESSURE];
     dest_ptr->value = src_read->value;
     dest_ptr->valid = core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted);
   } else {
@@ -427,5 +457,49 @@ STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_tps(ecu_core_ctx_
 
     dest_index = CALCDATA_RELATION_INPUT_SOURCE_SENSOR_BANKED_TPS_GEOMETRIC_AREA;
     memset(&dest_base[dest_index].value, 0, sizeof(ecu_core_runtime_value_ctx_t));
+  }
+}
+
+STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_fps(ecu_core_ctx_t *ctx, ecu_bank_t bank)
+{
+  const ecu_core_runtime_global_instance_parameters_ctx_t *src;
+  const ecu_core_runtime_value_ctx_t *src_trusted;
+  const ecu_core_runtime_value_ctx_t *src_read;
+  ecu_core_runtime_value_ctx_t *dest_ptr;
+
+  ecu_config_io_instance_t instance = ECU_CONFIG_IO_FPS_PRIMARY;
+  ecu_config_calcdata_relation_input_source_index_t dest_index = CALCDATA_RELATION_INPUT_SOURCE_SENSOR_BANKED_FPS_PRESSURE;
+
+  src = ctx->runtime.banked.raw.banks[bank].sensors_fps[instance];
+  dest_ptr = &ctx->runtime.banked.source.banks[bank].inputs[dest_index].value;
+  if(src != NULL) {
+    src_trusted = &src->params[ECU_COMMON_READ][ECU_SENSOR_PRESSURE_READ_PARAM_TRUSTED];
+    src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_PRESSURE_READ_PARAM_PRESSURE];
+    dest_ptr->value = src_read->value;
+    dest_ptr->valid = core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted);
+  } else {
+    memset(dest_ptr, 0, sizeof(*dest_ptr));
+  }
+}
+
+STATIC_INLINE void core_calcdata_inputs_process_sensors_banked_fts(ecu_core_ctx_t *ctx, ecu_bank_t bank)
+{
+  const ecu_core_runtime_global_instance_parameters_ctx_t *src;
+  const ecu_core_runtime_value_ctx_t *src_trusted;
+  const ecu_core_runtime_value_ctx_t *src_read;
+  ecu_core_runtime_value_ctx_t *dest_ptr;
+
+  ecu_config_io_instance_t instance = ECU_CONFIG_IO_FTS_PRIMARY;
+  ecu_config_calcdata_relation_input_source_index_t dest_index = CALCDATA_RELATION_INPUT_SOURCE_SENSOR_BANKED_FTS_TEMPERATURE;
+
+  src = ctx->runtime.banked.raw.banks[bank].sensors_fts[instance];
+  dest_ptr = &ctx->runtime.banked.source.banks[bank].inputs[dest_index].value;
+  if(src != NULL) {
+    src_trusted = &src->params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TRUSTED];
+    src_read = &src->params[ECU_COMMON_READ][ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE];
+    dest_ptr->value = src_read->value;
+    dest_ptr->valid = core_calcdata_inputs_sensor_is_trusted(src_read, src_trusted);
+  } else {
+    memset(dest_ptr, 0, sizeof(*dest_ptr));
   }
 }

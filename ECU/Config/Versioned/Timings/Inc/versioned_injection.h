@@ -88,6 +88,7 @@ typedef enum {
 typedef enum {
   INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_NONE = 0,
   INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_RELATIVE_MAP,
+  INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_FPS,
   INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_MAX
 }injection_config_perf_press_source_t;
 
@@ -141,15 +142,21 @@ typedef struct {
 
     injection_config_perf_units_t performance_static_units;
     float performance_fuel_mass_per_cc;
+    float performance_fuel_temperature_reference;
+    float performance_fuel_temperature_expansion;
 
     float performance_fuelramp_nominal_pressure;
     injection_config_perf_press_source_t performance_fuel_pressure_manifold_source;
     ecu_config_io_map_t performance_fuel_pressure_manifold_io_type;
+    injection_config_perf_press_source_t performance_fuel_pressure_barometric_source;
+    ecu_config_io_bps_t performance_fuel_pressure_barometric_io_type;
     injection_config_perf_press_source_t performance_fuel_pressure_fuelramp_source;
-    ecu_config_io_map_t performance_fuel_pressure_fuelramp_io_type;
+    ecu_config_io_fps_t performance_fuel_pressure_fuelramp_io_type;
 
     float performance_fuel_pressure_manifold_clamp_min;
     float performance_fuel_pressure_manifold_clamp_max;
+    float performance_fuel_pressure_barometric_clamp_min;
+    float performance_fuel_pressure_barometric_clamp_max;
     float performance_fuel_pressure_fuelramp_clamp_min;
     float performance_fuel_pressure_fuelramp_clamp_max;
 

@@ -40,7 +40,7 @@ typedef struct {
     ecu_gpio_output_pin_t output_pwm_pin;
     uint16_t pwm_freq;
 
-    float sensor_map_atmospheric_pressure;
+    float sensor_bps_pressure;
 
     wgcv_config_voltage_to_dutycycle_t voltage_to_pwm_dutycycle;
     float pwm_dutycycle_min;

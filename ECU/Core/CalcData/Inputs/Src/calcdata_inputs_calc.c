@@ -459,6 +459,37 @@ void calcdata_inputs_calc_mass_air_flow(ecu_core_ctx_t *ctx)
   (void)calcdata_virtual_publish(ctx, ECU_CALCDATA_TYPE_GLOBAL, 0, ECU_CALCDATA_GLOBAL_READ_PARAM_MASS_AIR_FLOW, &output_value);
 }
 
+void calcdata_inputs_calc_barometric_pressure(ecu_core_ctx_t *ctx)
+{
+  const uint32_t banks_count = ctx->runtime.global.banks_count;
+  ecu_core_runtime_value_ctx_t output_value;
+  const ecu_core_runtime_value_ctx_t *input_value;
+  const ecu_core_runtime_value_ctx_t *final_value;
+
+  output_value.value = 1.0f;
+  output_value.valid = false;
+
+  for(ecu_bank_t b = 0; b < banks_count; b++) {
+    input_value = &ctx->runtime.banked.source.banks[b].inputs[CALCDATA_RELATION_INPUT_SOURCE_SENSOR_GLOBAL_BPS_PRESSURE].value;
+
+    if(input_value->valid) {
+      output_value.value = input_value->value;
+      output_value.valid = true;
+    } else {
+      output_value.value = 1.0f;
+      output_value.valid = true;
+    }
+    break;
+
+    // TODO: use MAP sensors when in IDLE state.
+  }
+
+  final_value = calcdata_virtual_publish(ctx, ECU_CALCDATA_TYPE_GLOBAL, 0, ECU_CALCDATA_GLOBAL_READ_PARAM_BAROMETRIC_PRESSURE, &output_value);
+
+  (void)core_calcdata_proc_set_input(ctx, ECU_BANK_MAX,
+      CALCDATA_RELATION_INPUT_SOURCE_CALC_BAROMETRIC_PRESSURE, final_value);
+}
+
 void calcdata_inputs_calc_idle_target_rpm_deviation(ecu_core_ctx_t *ctx)
 {
   const uint32_t banks_count = ctx->runtime.global.banks_count;

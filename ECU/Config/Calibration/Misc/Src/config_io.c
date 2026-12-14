@@ -31,6 +31,9 @@ static const ecu_config_io_t ecu_calibration_io_config_default = {
           .sensor_ops = {
               [ECU_CONFIG_IO_OPS_PRIMARY] = ECU_SENSOR_NONE,
           },
+          .sensor_bps = {
+              [ECU_CONFIG_IO_BPS_PRIMARY] = ECU_SENSOR_NONE,
+          },
 
           .module_fuelpump = {
               [ECU_CONFIG_IO_FUELPUMP_PRIMARY] = ECU_MODULE_FUELPUMP_1,

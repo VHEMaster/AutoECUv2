@@ -376,7 +376,8 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
               map_data_fuelramp_b[b].valid = false;
             }
 
-            if(group_config->performance_fuel_pressure_manifold_source == INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_RELATIVE_MAP) {
+            if(group_config->performance_fuel_pressure_fuelramp_source != INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_FPS &&
+                group_config->performance_fuel_pressure_manifold_source == INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_RELATIVE_MAP) {
               map_type_manifold = group_config->performance_fuel_pressure_manifold_io_type;
               map_instances_manifold[ECU_BANK_1] = banked_config->global.common.sensor_map[map_type_manifold];
               if(map_instances_manifold[ECU_BANK_1] >= ECU_SENSOR_PRESSURE_MAX) {
@@ -468,8 +469,45 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                 injector_output_pressure_gr = temp_val;
               }
 
+              if(group_config->performance_fuel_pressure_fuelramp_source == INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_FPS) {
+                const ecu_core_runtime_value_ctx_t *fps = &runtime->input_banked[b].fuel_pressure;
+                const ecu_core_runtime_value_ctx_t *map = &runtime->input_banked[b].manifold_pressure;
+                const ecu_core_runtime_value_ctx_t *bar = &runtime->input_banked[b].barometric_pressure;
+                ramp_pressure_gr = group_config->performance_fuelramp_nominal_pressure;
+                injector_input_pressure_gr = ramp_pressure_gr;
+                injector_output_pressure_gr = 0.0f;
+                if(fps->valid && map->valid && bar->valid && fps->value >= 0.0f && map->value > 0.0f && bar->value > 0.0f) {
+                  float fuel_pressure = CLAMPF(fps->value,
+                      group_config->performance_fuel_pressure_fuelramp_clamp_min,
+                      group_config->performance_fuel_pressure_fuelramp_clamp_max);
+                  float manifold_pressure = CLAMPF(map->value,
+                      group_config->performance_fuel_pressure_manifold_clamp_min,
+                      group_config->performance_fuel_pressure_manifold_clamp_max);
+                  float barometric_pressure = CLAMPF(bar->value,
+                      group_config->performance_fuel_pressure_barometric_clamp_min,
+                      group_config->performance_fuel_pressure_barometric_clamp_max);
+                  float pressure_diff = fuel_pressure + barometric_pressure - manifold_pressure;
+                  if(pressure_diff > 0.0f) {
+                    ramp_pressure_gr = pressure_diff;
+                    injector_input_pressure_gr = fuel_pressure + barometric_pressure;
+                    injector_output_pressure_gr = manifold_pressure;
+                  }
+                }
+              }
+
               temp_val = ramp_pressure_gr;
-              performance_mult_gr = fast_sqrt(temp_val / group_config->performance_static_fuel_pressure);
+              performance_mult_gr = 1.0f;
+              if(temp_val > 0.0f && group_config->performance_static_fuel_pressure > 0.0f) {
+                performance_mult_gr = fast_sqrt(temp_val / group_config->performance_static_fuel_pressure);
+              }
+              if(group_config->performance_fuel_temperature_expansion > 0.0f &&
+                  runtime->input_banked[b].fuel_temperature.valid) {
+                float density_ratio_inv = 1.0f + group_config->performance_fuel_temperature_expansion *
+                    (runtime->input_banked[b].fuel_temperature.value - group_config->performance_fuel_temperature_reference);
+                if(density_ratio_inv > 0.0f) {
+                  performance_mult_gr /= fast_sqrt(density_ratio_inv);
+                }
+              }
               injector_pressure_diff_gr = temp_val;
 
               injector_input_pressure_gr_mean += injector_input_pressure_gr;

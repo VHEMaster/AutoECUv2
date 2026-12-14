@@ -95,6 +95,20 @@ static const ecu_config_calcdata_relation_input_varianted_items_t cfg_relation_s
                 },
             },
         },
+        [CALCDATA_RELATION_INPUT_SOURCE_SENSOR_GLOBAL_BPS_PRESSURE] = {
+            .variations = 0,
+            .variants = {
+                [CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1] = {
+                    .table_index = ECU_CONFIG_TABLE_NONE,
+                },
+                [CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V2] = {
+                    .table_index = ECU_CONFIG_TABLE_NONE,
+                },
+                [CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V3] = {
+                    .table_index = ECU_CONFIG_TABLE_NONE,
+                },
+            },
+        },
         [CALCDATA_RELATION_INPUT_SOURCE_SENSOR_BANKED_CMP_IN_CAMSGAFT_REL_POSITION] = {
             .variations = 0,
             .variants = {
@@ -207,6 +221,34 @@ static const ecu_config_calcdata_relation_input_varianted_items_t cfg_relation_s
                 },
             },
         },
+        [CALCDATA_RELATION_INPUT_SOURCE_SENSOR_BANKED_FPS_PRESSURE] = {
+            .variations = 0,
+            .variants = {
+                [CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1] = {
+                    .table_index = ECU_CONFIG_TABLE_NONE,
+                },
+                [CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V2] = {
+                    .table_index = ECU_CONFIG_TABLE_NONE,
+                },
+                [CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V3] = {
+                    .table_index = ECU_CONFIG_TABLE_NONE,
+                },
+            },
+        },
+        [CALCDATA_RELATION_INPUT_SOURCE_SENSOR_BANKED_FTS_TEMPERATURE] = {
+            .variations = 0,
+            .variants = {
+                [CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1] = {
+                    .table_index = ECU_CONFIG_TABLE_NONE,
+                },
+                [CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V2] = {
+                    .table_index = ECU_CONFIG_TABLE_NONE,
+                },
+                [CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V3] = {
+                    .table_index = ECU_CONFIG_TABLE_NONE,
+                },
+            },
+        },
         [CALCDATA_RELATION_INPUT_SOURCE_CALC_IAT_MANIFOLD] = {
             .variations = 1,
             .variants = {
@@ -243,6 +285,20 @@ static const ecu_config_calcdata_relation_input_varianted_items_t cfg_relation_s
                 },
                 [CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V2] = {
                     .table_index = ECU_CONFIG_TABLE_1D_32_2,
+                },
+                [CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V3] = {
+                    .table_index = ECU_CONFIG_TABLE_NONE,
+                },
+            },
+        },
+        [CALCDATA_RELATION_INPUT_SOURCE_CALC_BAROMETRIC_PRESSURE] = {
+            .variations = 0,
+            .variants = {
+                [CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1] = {
+                    .table_index = ECU_CONFIG_TABLE_NONE,
+                },
+                [CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V2] = {
+                    .table_index = ECU_CONFIG_TABLE_NONE,
                 },
                 [CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V3] = {
                     .table_index = ECU_CONFIG_TABLE_NONE,

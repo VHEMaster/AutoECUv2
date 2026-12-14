@@ -173,6 +173,18 @@ void calcdata_outputs_injection(ecu_core_ctx_t *ctx)
     param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_INJECTION_PHASE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
     output_ptr->params[ECU_COMMON_WRITE][param_index].value = output_inj_phase;
     output_ptr->params[ECU_COMMON_WRITE][param_index].valid = true;
+
+    param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_FUEL_PRESSURE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
+    output_ptr->params[ECU_COMMON_WRITE][param_index] = runtime_banked->inputs[CALCDATA_RELATION_INPUT_SOURCE_SENSOR_BANKED_FPS_PRESSURE].value;
+
+    param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_MANIFOLD_PRESSURE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
+    output_ptr->params[ECU_COMMON_WRITE][param_index] = runtime_banked->inputs[CALCDATA_RELATION_INPUT_SOURCE_SENSOR_BANKED_MAP_PRESSURE].value;
+
+    param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_BAROMETRIC_PRESSURE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
+    output_ptr->params[ECU_COMMON_WRITE][param_index] = runtime_banked->inputs[CALCDATA_RELATION_INPUT_SOURCE_CALC_BAROMETRIC_PRESSURE].value;
+
+    param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_FUEL_TEMPERATURE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
+    output_ptr->params[ECU_COMMON_WRITE][param_index] = runtime_banked->inputs[CALCDATA_RELATION_INPUT_SOURCE_SENSOR_BANKED_FTS_TEMPERATURE].value;
   }
 
   ctx->runtime.global.misc.injection_startup_revs_counter = startup_revs_counter;

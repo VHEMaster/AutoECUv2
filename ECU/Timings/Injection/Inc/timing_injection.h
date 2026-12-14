@@ -60,6 +60,10 @@ typedef struct {
     ecu_core_runtime_value_ctx_t allowed;
     ecu_core_runtime_value_ctx_t injection_phase;
     ecu_core_runtime_value_ctx_t injection_mass;
+    ecu_core_runtime_value_ctx_t fuel_pressure;
+    ecu_core_runtime_value_ctx_t manifold_pressure;
+    ecu_core_runtime_value_ctx_t barometric_pressure;
+    ecu_core_runtime_value_ctx_t fuel_temperature;
 }injection_runtime_input_ctx_t;
 
 typedef struct {

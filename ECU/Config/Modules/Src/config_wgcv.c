@@ -45,7 +45,7 @@ static RAM_SECTION const wgcv_config_t ecu_modules_wgcv_config_default = {
         },
     },
 
-    .sensor_map_atmospheric_pressure = 1.0f,
+    .sensor_bps_pressure = 1.0f,
 
     .pwm_dutycycle_min = 0.05f,
     .pwm_dutycycle_max = 0.98f,

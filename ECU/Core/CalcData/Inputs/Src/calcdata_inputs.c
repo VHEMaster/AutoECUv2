@@ -36,6 +36,7 @@ void core_calcdata_inputs_process(ecu_core_ctx_t *ctx, ecu_core_calcdata_inputs_
       } else {
         calcdata_inputs_use_virtual(ctx, ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION, CALCDATA_RELATION_INPUT_SOURCE_CALC_IDLE_TARGET_RPM_DEVIATION);
       }
+      calcdata_inputs_calc_barometric_pressure(ctx);
       if(!processing->disable_air) {
         calcdata_inputs_calc_iat_manifold(ctx);
       } else {

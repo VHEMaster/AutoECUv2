@@ -62,6 +62,11 @@ typedef enum {
 }ecu_config_io_map_t;
 
 typedef enum {
+  ECU_CONFIG_IO_BPS_PRIMARY = 0,
+  ECU_CONFIG_IO_BPS_MAX
+}ecu_config_io_bps_t;
+
+typedef enum {
   ECU_CONFIG_IO_TPS_PRIMARY = 0,
   ECU_CONFIG_IO_TPS_MAX
 }ecu_config_io_tps_t;
@@ -180,6 +185,7 @@ typedef struct {
     ecu_sensor_aps_t sensor_aps[ECU_CONFIG_IO_APS_MAX];
     ecu_sensor_temperature_t sensor_ots[ECU_CONFIG_IO_OTS_MAX];
     ecu_sensor_pressure_t sensor_ops[ECU_CONFIG_IO_OPS_MAX];
+    ecu_sensor_pressure_t sensor_bps[ECU_CONFIG_IO_BPS_MAX];
 
     ecu_module_fuelpump_t module_fuelpump[ECU_CONFIG_IO_FUELPUMP_MAX];
     ecu_module_coolingfan_t module_coolingfan[ECU_CONFIG_IO_COOLINGFAN_MAX];

@@ -21,6 +21,7 @@ typedef struct {
     const ecu_core_runtime_global_instance_parameters_ctx_t *sensors_ops[ECU_CONFIG_IO_OPS_MAX];
     const ecu_core_runtime_global_instance_parameters_ctx_t *sensors_ots[ECU_CONFIG_IO_OTS_MAX];
     const ecu_core_runtime_global_instance_parameters_ctx_t *sensors_vss[ECU_CONFIG_IO_VSS_MAX];
+    const ecu_core_runtime_global_instance_parameters_ctx_t *sensors_bps[ECU_CONFIG_IO_BPS_MAX];
 
     const ecu_core_runtime_global_instance_parameters_ctx_t *modules_coolingfan[ECU_CONFIG_IO_COOLINGFAN_MAX];
     const ecu_core_runtime_global_instance_parameters_ctx_t *modules_ignpower[ECU_CONFIG_IO_IGNPOWER_MAX];
@@ -34,6 +35,8 @@ typedef struct {
     const ecu_core_runtime_global_instance_parameters_ctx_t *sensors_maf[ECU_CONFIG_IO_MAF_MAX];
     const ecu_core_runtime_global_instance_parameters_ctx_t *sensors_map[ECU_CONFIG_IO_MAP_MAX];
     const ecu_core_runtime_global_instance_parameters_ctx_t *sensors_tps[ECU_CONFIG_IO_TPS_MAX];
+    const ecu_core_runtime_global_instance_parameters_ctx_t *sensors_fps[ECU_CONFIG_IO_FPS_MAX];
+    const ecu_core_runtime_global_instance_parameters_ctx_t *sensors_fts[ECU_CONFIG_IO_FTS_MAX];
 
     const ecu_core_runtime_global_instance_parameters_ctx_t *devices_stepper[ECU_CONFIG_IO_STEPPER_MAX];
     const ecu_core_runtime_global_instance_parameters_ctx_t *devices_wbo2[ECU_CONFIG_IO_WBO2_MAX];
