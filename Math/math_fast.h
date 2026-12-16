@@ -18,7 +18,7 @@ STATIC_INLINE bool fast_isfinite(float number)
   } conv;
 
   conv.f = number;
-  return (conv.i & 0x7F800000u) != 0x7F800000u;
+  return ((((conv.i >> 23) & 0xFFu) - 0xFFu) >> 31);
 }
 
 STATIC_INLINE float fast_sqrt_asm(float number)
