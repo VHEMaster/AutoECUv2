@@ -108,6 +108,7 @@ static injection_config_perf_calc_strategy_t injection_performance_calc_pressure
   bool map_valid;
   float fuel_pressure;
   float fuel_pressure_diff;
+  float output_pressure;
   float manifold_pressure;
   float barometric_pressure;
   float fuel_pressure_raw;
@@ -166,8 +167,6 @@ static injection_config_perf_calc_strategy_t injection_performance_calc_pressure
 
   fuel_pressure_raw = group_config->performance_fuelramp_nominal_pressure;
   fuel_pressure = fuel_pressure_raw;
-  manifold_pressure_raw = 1.0f;
-  manifold_pressure = 1.0f;
   barometric_pressure_raw = 1.0f;
   barometric_pressure = 1.0f;
 
@@ -187,6 +186,24 @@ static injection_config_perf_calc_strategy_t injection_performance_calc_pressure
     }
   }
 
+  if(group_config->performance_fuel_pressure_bps_io_type < ECU_CONFIG_IO_BPS_MAX) {
+    bps = &input->barometric_pressures[group_config->performance_fuel_pressure_bps_io_type];
+    if(bps->valid) {
+      barometric_pressure_raw = bps->value;
+      if(barometric_pressure_raw >= group_config->performance_fuel_pressure_barometric_clamp_max) {
+        // TODO: DTC here
+        // TODO: optionally, stop the injection
+        barometric_pressure = group_config->performance_fuel_pressure_barometric_clamp_max;
+      } else if(barometric_pressure_raw <= group_config->performance_fuel_pressure_barometric_clamp_min) {
+        // TODO: DTC here
+        // TODO: optionally, stop the injection
+        barometric_pressure = group_config->performance_fuel_pressure_barometric_clamp_min;
+      } else {
+        barometric_pressure = barometric_pressure_raw;
+      }
+    }
+  }
+
   if(strategy == INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_STATIC_MAP ||
       strategy == INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_FPS_MAP) {
     manifold_pressure_raw = map->value;
@@ -202,24 +219,6 @@ static injection_config_perf_calc_strategy_t injection_performance_calc_pressure
       manifold_pressure = manifold_pressure_raw;
     }
 
-    if(group_config->performance_fuel_pressure_bps_io_type < ECU_CONFIG_IO_BPS_MAX) {
-      bps = &input->barometric_pressures[group_config->performance_fuel_pressure_bps_io_type];
-      if(bps->valid) {
-        barometric_pressure_raw = bps->value;
-        if(barometric_pressure_raw >= group_config->performance_fuel_pressure_barometric_clamp_max) {
-          // TODO: DTC here
-          // TODO: optionally, stop the injection
-          barometric_pressure = group_config->performance_fuel_pressure_barometric_clamp_max;
-        } else if(barometric_pressure_raw <= group_config->performance_fuel_pressure_barometric_clamp_min) {
-          // TODO: DTC here
-          // TODO: optionally, stop the injection
-          barometric_pressure = group_config->performance_fuel_pressure_barometric_clamp_min;
-        } else {
-          barometric_pressure = barometric_pressure_raw;
-        }
-      }
-    }
-
     // Do not hide a non-positive pressure differential by clamping the inputs.
     if(fuel_pressure_raw + barometric_pressure_raw <= manifold_pressure_raw) {
       fuel_pressure = fuel_pressure_raw;
@@ -229,17 +228,18 @@ static injection_config_perf_calc_strategy_t injection_performance_calc_pressure
       // TODO: stop the injection
     }
     fuel_pressure_diff = fuel_pressure + barometric_pressure - manifold_pressure;
+    output_pressure = manifold_pressure;
   } else {
-    // SIMPLE and FPS assume atmospheric outlet pressure.
     if(fuel_pressure_raw <= 0.0f) {
       fuel_pressure = fuel_pressure_raw;
     }
     fuel_pressure_diff = fuel_pressure;
+    output_pressure = barometric_pressure;
   }
 
   *injector_pressure_diff = fuel_pressure_diff;
   *injector_input_pressure = fuel_pressure + barometric_pressure;
-  *injector_output_pressure = manifold_pressure;
+  *injector_output_pressure = output_pressure;
 
   return strategy;
 }
@@ -253,11 +253,7 @@ static float injection_performance_calc_multiplier(const injection_config_group_
   float temperature_factor;
   float pressure_reference;
 
-  if(!isfinite(pressure_diff) || pressure_diff <= 0.0f ||
-      !isfinite(group_config->performance_static_fuel_pressure) ||
-      group_config->performance_static_fuel_pressure <= 0.0f) {
-    return 0.0f;
-  }
+  RETURN_IF(pressure_diff <= 0.0f || group_config->performance_static_fuel_pressure <= 0.0f, 0.0f);
 
   density_ratio_inv = 1.0f;
   if(group_config->performance_use_fuel_temperature_sensor &&
@@ -267,16 +263,12 @@ static float injection_performance_calc_multiplier(const injection_config_group_
     if(fts->valid) {
       temperature_factor = 1.0f + group_config->performance_fuel_temperature_expansion *
           (fts->value - group_config->performance_fuel_temperature_reference);
-      if(isfinite(temperature_factor) && temperature_factor > 0.0f) {
-        density_ratio_inv = temperature_factor;
-      }
+      density_ratio_inv = temperature_factor;
     }
   }
 
   pressure_reference = group_config->performance_static_fuel_pressure * density_ratio_inv;
-  if(!isfinite(pressure_reference) || pressure_reference <= 0.0f) {
-    return 0.0f;
-  }
+  RETURN_IF(pressure_reference <= 0.0f, 0.0f);
 
   return fast_sqrt(pressure_diff / pressure_reference);
 }
