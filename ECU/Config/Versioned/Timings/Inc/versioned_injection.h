@@ -86,16 +86,18 @@ typedef enum {
 }injection_config_perf_units_t;
 
 typedef enum {
-  INJECTION_CONFIG_GROUP_OUTLET_PRESSURE_SOURCE_STATIC = 0,
-  INJECTION_CONFIG_GROUP_OUTLET_PRESSURE_SOURCE_MAP,
-  INJECTION_CONFIG_GROUP_OUTLET_PRESSURE_SOURCE_BPS,
-  INJECTION_CONFIG_GROUP_OUTLET_PRESSURE_SOURCE_MAX,
-}injection_config_outlet_pressure_source_t;
-
-typedef enum {
   INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_SIMPLE = 0,
+  INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_STATIC_MAP,
+  INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_FPS_MAP,
+  INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_FPS,
   INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_MAX
 }injection_config_perf_calc_strategy_t;
+
+typedef enum {
+  INJECTION_CONFIG_GROUP_PERF_CALC_FALLBACK_STRATEGY_SIMPLE = 0,
+  INJECTION_CONFIG_GROUP_PERF_CALC_FALLBACK_STRATEGY_STATIC_MAP,
+  INJECTION_CONFIG_GROUP_PERF_CALC_FALLBACK_STRATEGY_MAX
+}injection_config_perf_calc_fallback_strategy_t;
 
 typedef struct {
     uint32_t items;
@@ -147,18 +149,18 @@ typedef struct {
 
     injection_config_perf_units_t performance_static_units;
     float performance_fuel_mass_per_cc;
-    float performance_fuel_temperature_reference;
-    float performance_fuel_temperature_expansion;
-
     float performance_fuelramp_nominal_pressure;
 
     injection_config_perf_calc_strategy_t performance_calc_strategy;
-    injection_config_outlet_pressure_source_t performance_outlet_pressure_source;
+    injection_config_perf_calc_fallback_strategy_t performance_calc_fallback_strategy;
     ecu_config_io_map_t performance_fuel_pressure_map_io_type;
     ecu_config_io_bps_t performance_fuel_pressure_bps_io_type;
-
-    ecu_config_io_fts_t performance_fuel_temperature_io_type;
     ecu_config_io_fps_t performance_fuel_pressure_io_type;
+
+    bool performance_use_fuel_temperature_sensor;
+    ecu_config_io_fts_t performance_fuel_temperature_io_type;
+    float performance_fuel_temperature_reference;
+    float performance_fuel_temperature_expansion;
 
     float performance_fuel_pressure_manifold_clamp_min;
     float performance_fuel_pressure_manifold_clamp_max;

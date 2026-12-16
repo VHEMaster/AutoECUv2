@@ -5,13 +5,13 @@
  *      Author: VHEMaster
  */
 
+#include <math.h>
 #include <math_fast.h>
 #include "config_global.h"
 #include "timing_common.h"
 #include "config_hw.h"
 #include "common.h"
 #include "interpolation.h"
-#include "config_pressure.h"
 
 error_t injection_init(injection_ctx_t *ctx, const injection_init_ctx_t *init_ctx)
 {
@@ -95,6 +95,192 @@ error_t injection_get_runtime_data_ptr(injection_ctx_t *ctx, injection_runtime_c
   return err;
 }
 
+OPTIMIZE_FAST ITCM_FUNC
+static injection_config_perf_calc_strategy_t injection_performance_calc_pressure(
+    const injection_config_group_setup_t *group_config, const injection_runtime_input_ctx_t *input,
+    float *injector_input_pressure, float *injector_output_pressure, float *injector_pressure_diff)
+{
+  injection_config_perf_calc_strategy_t strategy;
+  const ecu_core_runtime_value_ctx_t *fps;
+  const ecu_core_runtime_value_ctx_t *map;
+  const ecu_core_runtime_value_ctx_t *bps;
+  bool fps_valid;
+  bool map_valid;
+  float fuel_pressure;
+  float fuel_pressure_diff;
+  float manifold_pressure;
+  float barometric_pressure;
+  float fuel_pressure_raw;
+  float manifold_pressure_raw;
+  float barometric_pressure_raw;
+
+  strategy = group_config->performance_calc_strategy;
+  fps = NULL;
+  map = NULL;
+  fps_valid = false;
+  map_valid = false;
+
+  if(strategy == INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_FPS_MAP ||
+      strategy == INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_FPS) {
+    if(group_config->performance_fuel_pressure_io_type < ECU_CONFIG_IO_FPS_MAX) {
+      fps = &input->fuel_pressures[group_config->performance_fuel_pressure_io_type];
+      fps_valid = fps->valid;
+    }
+  }
+  if(strategy == INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_STATIC_MAP ||
+      strategy == INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_FPS_MAP) {
+    if(group_config->performance_fuel_pressure_map_io_type < ECU_CONFIG_IO_MAP_MAX) {
+      map = &input->manifold_pressures[group_config->performance_fuel_pressure_map_io_type];
+      map_valid = map->valid;
+    }
+  }
+
+  switch(strategy) {
+    case INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_FPS_MAP:
+      if(!map_valid) {
+        strategy = INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_SIMPLE;
+      } else if(!fps_valid) {
+        if(group_config->performance_calc_fallback_strategy == INJECTION_CONFIG_GROUP_PERF_CALC_FALLBACK_STRATEGY_STATIC_MAP) {
+          strategy = INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_STATIC_MAP;
+        } else {
+          strategy = INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_SIMPLE;
+        }
+      }
+      break;
+    case INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_STATIC_MAP:
+      if(!map_valid) {
+        strategy = INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_SIMPLE;
+      }
+      break;
+    case INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_FPS:
+      if(!fps_valid) {
+        strategy = INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_SIMPLE;
+      }
+      break;
+    case INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_SIMPLE:
+      break;
+    default:
+      strategy = INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_SIMPLE;
+      break;
+  }
+
+  fuel_pressure_raw = group_config->performance_fuelramp_nominal_pressure;
+  fuel_pressure = fuel_pressure_raw;
+  manifold_pressure_raw = 1.0f;
+  manifold_pressure = 1.0f;
+  barometric_pressure_raw = 1.0f;
+  barometric_pressure = 1.0f;
+
+  if(strategy == INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_FPS_MAP ||
+      strategy == INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_FPS) {
+    fuel_pressure_raw = fps->value;
+    if(fuel_pressure_raw >= group_config->performance_fuel_pressure_fuelramp_clamp_max) {
+      // TODO: DTC here, when running
+      // TODO: optionally, stop the injection
+      fuel_pressure = group_config->performance_fuel_pressure_fuelramp_clamp_max;
+    } else if(fuel_pressure_raw <= group_config->performance_fuel_pressure_fuelramp_clamp_min) {
+      // TODO: DTC here, when running
+      // TODO: optionally, stop the injection
+      fuel_pressure = group_config->performance_fuel_pressure_fuelramp_clamp_min;
+    } else {
+      fuel_pressure = fuel_pressure_raw;
+    }
+  }
+
+  if(strategy == INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_STATIC_MAP ||
+      strategy == INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_FPS_MAP) {
+    manifold_pressure_raw = map->value;
+    if(manifold_pressure_raw >= group_config->performance_fuel_pressure_manifold_clamp_max) {
+      // TODO: DTC here, when running
+      // TODO: optionally, stop the injection
+      manifold_pressure = group_config->performance_fuel_pressure_manifold_clamp_max;
+    } else if(manifold_pressure_raw <= group_config->performance_fuel_pressure_manifold_clamp_min) {
+      // TODO: DTC here, when running
+      // TODO: optionally, stop the injection
+      manifold_pressure = group_config->performance_fuel_pressure_manifold_clamp_min;
+    } else {
+      manifold_pressure = manifold_pressure_raw;
+    }
+
+    if(group_config->performance_fuel_pressure_bps_io_type < ECU_CONFIG_IO_BPS_MAX) {
+      bps = &input->barometric_pressures[group_config->performance_fuel_pressure_bps_io_type];
+      if(bps->valid) {
+        barometric_pressure_raw = bps->value;
+        if(barometric_pressure_raw >= group_config->performance_fuel_pressure_barometric_clamp_max) {
+          // TODO: DTC here
+          // TODO: optionally, stop the injection
+          barometric_pressure = group_config->performance_fuel_pressure_barometric_clamp_max;
+        } else if(barometric_pressure_raw <= group_config->performance_fuel_pressure_barometric_clamp_min) {
+          // TODO: DTC here
+          // TODO: optionally, stop the injection
+          barometric_pressure = group_config->performance_fuel_pressure_barometric_clamp_min;
+        } else {
+          barometric_pressure = barometric_pressure_raw;
+        }
+      }
+    }
+
+    // Do not hide a non-positive pressure differential by clamping the inputs.
+    if(fuel_pressure_raw + barometric_pressure_raw <= manifold_pressure_raw) {
+      fuel_pressure = fuel_pressure_raw;
+      barometric_pressure = barometric_pressure_raw;
+      manifold_pressure = manifold_pressure_raw;
+
+      // TODO: stop the injection
+    }
+    fuel_pressure_diff = fuel_pressure + barometric_pressure - manifold_pressure;
+  } else {
+    // SIMPLE and FPS assume atmospheric outlet pressure.
+    if(fuel_pressure_raw <= 0.0f) {
+      fuel_pressure = fuel_pressure_raw;
+    }
+    fuel_pressure_diff = fuel_pressure;
+  }
+
+  *injector_pressure_diff = fuel_pressure_diff;
+  *injector_input_pressure = fuel_pressure + barometric_pressure;
+  *injector_output_pressure = manifold_pressure;
+
+  return strategy;
+}
+
+OPTIMIZE_FAST ITCM_FUNC
+static float injection_performance_calc_multiplier(const injection_config_group_setup_t *group_config,
+    const injection_runtime_input_ctx_t *input, float pressure_diff)
+{
+  const ecu_core_runtime_value_ctx_t *fts;
+  float density_ratio_inv;
+  float temperature_factor;
+  float pressure_reference;
+
+  if(!isfinite(pressure_diff) || pressure_diff <= 0.0f ||
+      !isfinite(group_config->performance_static_fuel_pressure) ||
+      group_config->performance_static_fuel_pressure <= 0.0f) {
+    return 0.0f;
+  }
+
+  density_ratio_inv = 1.0f;
+  if(group_config->performance_use_fuel_temperature_sensor &&
+      group_config->performance_fuel_temperature_expansion > 0.0f &&
+      (uint32_t)group_config->performance_fuel_temperature_io_type < ECU_CONFIG_IO_FTS_MAX) {
+    fts = &input->fuel_temperatures[group_config->performance_fuel_temperature_io_type];
+    if(fts->valid) {
+      temperature_factor = 1.0f + group_config->performance_fuel_temperature_expansion *
+          (fts->value - group_config->performance_fuel_temperature_reference);
+      if(isfinite(temperature_factor) && temperature_factor > 0.0f) {
+        density_ratio_inv = temperature_factor;
+      }
+    }
+  }
+
+  pressure_reference = group_config->performance_static_fuel_pressure * density_ratio_inv;
+  if(!isfinite(pressure_reference) || pressure_reference <= 0.0f) {
+    return 0.0f;
+  }
+
+  return fast_sqrt(pressure_diff / pressure_reference);
+}
+
 OPTIMIZE_FAST
 ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timing_base_data_t *timing_base_data)
 {
@@ -123,7 +309,6 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
   const injection_config_t *config;
   const injection_config_group_setup_t *group_config;
   const injection_config_group_cylinder_setup_t *cy_config;
-  const ecu_config_io_banked_t *banked_config;
   const timing_base_data_crankshaft_t *crankshaft;
   const ecu_config_engine_calibration_t *calibration_config;
   const timing_base_data_crankshaft_t *crankshaft_data_cy;
@@ -135,10 +320,6 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
   ecu_core_runtime_value_ctx_t *ignition_acceptance_cy;
   ecu_core_runtime_value_ctx_t *ignition_inhibition_cy;
   ecu_cylinder_t cy_opposite;
-  ecu_config_io_map_t map_type_manifold;
-  ecu_config_io_map_t map_type_fuelramp;
-  ecu_sensor_pressure_t map_instances_manifold[ECU_BANK_MAX];
-  ecu_sensor_pressure_t map_instances_fuelramp[ECU_BANK_MAX];
   ecu_bank_t bank_cy;
 
   bool input_valid;
@@ -197,12 +378,8 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
   time_us_t time_to_inject;
   int32_t delta_us;
 
-  pressure_data_t map_data_manifold_b[ECU_BANK_MAX];
-  pressure_data_t map_data_fuelramp_b[ECU_BANK_MAX];
-  float ramp_pressure_gr;
   float performance_mult_gr;
   float performance_initial_us_gr;
-  float injection_flow_us_gr;
   float injection_mass_us_gr;
   float injection_mass_gr;
   float injection_time_gr_b[ECU_BANK_MAX];
@@ -234,7 +411,6 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
     BREAK_IF(last == 0);
 
     calibration_config = ctx->init.calibration_config;
-    banked_config = &calibration_config->io.banked;
     config = &ctx->config;
     runtime = &ctx->runtime;
     crankshaft = &timing_base_data->crankshaft;
@@ -371,144 +547,16 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
             }
 
 
-            for(ecu_bank_t b = 0; b < banks_count; b++) {
-              map_data_manifold_b[b].valid = false;
-              map_data_fuelramp_b[b].valid = false;
-            }
-
-            if(group_config->performance_fuel_pressure_fuelramp_source != INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_FPS &&
-                group_config->performance_fuel_pressure_manifold_source == INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_RELATIVE_MAP) {
-              map_type_manifold = group_config->performance_fuel_pressure_manifold_io_type;
-              map_instances_manifold[ECU_BANK_1] = banked_config->global.common.sensor_map[map_type_manifold];
-              if(map_instances_manifold[ECU_BANK_1] >= ECU_SENSOR_PRESSURE_MAX) {
-                for(ecu_bank_t b = 0; b < banks_count; b++) {
-                  map_instances_manifold[b] = banked_config->banks[b].common.sensor_map[map_type_manifold];
-                  if(map_instances_manifold[b] < ECU_SENSOR_PRESSURE_MAX) {
-                    err = ecu_sensors_pressure_get_value(map_instances_manifold[b], &map_data_manifold_b[b]);
-                    if(err != E_OK) {
-                      // TODO: error flag
-                    }
-                  } else {
-                    // TODO: error flag
-                  }
-                }
-              } else {
-                if(map_instances_manifold[ECU_BANK_1] < ECU_SENSOR_PRESSURE_MAX) {
-                  err = ecu_sensors_pressure_get_value(map_instances_manifold[ECU_BANK_1], &map_data_manifold_b[ECU_BANK_1]);
-                  if(err == E_OK) {
-                    for(ecu_bank_t b = ECU_BANK_2; b < banks_count; b++) {
-                      map_instances_manifold[b] = map_instances_manifold[ECU_BANK_1];
-                      map_data_manifold_b[b] = map_data_manifold_b[ECU_BANK_1];
-                    }
-                  } else {
-                    // TODO: error flag
-                  }
-                } else {
-                  // TODO: error flag
-                }
-              }
-            }
-
-            if(group_config->performance_fuel_pressure_fuelramp_source == INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_RELATIVE_MAP) {
-              map_type_fuelramp = group_config->performance_fuel_pressure_fuelramp_io_type;
-              map_instances_fuelramp[ECU_BANK_1] = banked_config->global.common.sensor_map[map_type_fuelramp];
-              if(map_instances_fuelramp[ECU_BANK_1] >= ECU_SENSOR_PRESSURE_MAX) {
-                for(ecu_bank_t b = 0; b < banks_count; b++) {
-                  map_instances_fuelramp[b] = banked_config->banks[b].common.sensor_map[map_type_fuelramp];
-                  if(map_instances_fuelramp[b] < ECU_SENSOR_PRESSURE_MAX) {
-                    err = ecu_sensors_pressure_get_value(map_instances_fuelramp[b], &map_data_fuelramp_b[b]);
-                    if(err != E_OK) {
-                      // TODO: error flag
-                    }
-                  } else {
-                    // TODO: error flag
-                  }
-                }
-              } else {
-                if(map_instances_fuelramp[ECU_BANK_1] < ECU_SENSOR_PRESSURE_MAX) {
-                  err = ecu_sensors_pressure_get_value(map_instances_fuelramp[ECU_BANK_1], &map_data_fuelramp_b[ECU_BANK_1]);
-                  if(err == E_OK) {
-                    for(ecu_bank_t b = ECU_BANK_2; b < banks_count; b++) {
-                      map_instances_fuelramp[b] = map_instances_fuelramp[ECU_BANK_1];
-                      map_data_fuelramp_b[b] = map_data_fuelramp_b[ECU_BANK_1];
-                    }
-                  } else {
-                    // TODO: error flag
-                  }
-                } else {
-                  // TODO: error flag
-                }
-              }
-            }
-
             injection_time_gr_mean = 0.0f;
             injection_phase_gr_mean = 0.0f;
             injector_input_pressure_gr_mean = 0.0f;
             injector_output_pressure_gr_mean = 0.0f;
             injector_pressure_diff_gr_mean = 0.0f;
             for(ecu_bank_t b = 0; b < banks_count; b++) {
-              float temp_val = group_config->performance_fuelramp_nominal_pressure;
-              ramp_pressure_gr = temp_val;
-              injector_input_pressure_gr = temp_val;
-              injector_output_pressure_gr = 0.0f;
-
-              if(map_data_fuelramp_b[b].valid) {
-                temp_val = map_data_fuelramp_b[b].pressure;
-                temp_val = CLAMPF(temp_val,
-                    group_config->performance_fuel_pressure_fuelramp_clamp_min,
-                    group_config->performance_fuel_pressure_fuelramp_clamp_max);
-                ramp_pressure_gr += temp_val - 1.0f;
-                injector_input_pressure_gr += temp_val;
-              }
-              if(map_data_manifold_b[b].valid) {
-                temp_val = map_data_manifold_b[b].pressure;
-                temp_val = CLAMPF(temp_val,
-                    group_config->performance_fuel_pressure_manifold_clamp_min,
-                    group_config->performance_fuel_pressure_manifold_clamp_max);
-                ramp_pressure_gr -= temp_val - 1.0f;
-                injector_output_pressure_gr = temp_val;
-              }
-
-              if(group_config->performance_fuel_pressure_fuelramp_source == INJECTION_CONFIG_GROUP_PERF_PRESSURE_SOURCE_FPS) {
-                const ecu_core_runtime_value_ctx_t *fps = &runtime->input_banked[b].fuel_pressure;
-                const ecu_core_runtime_value_ctx_t *map = &runtime->input_banked[b].manifold_pressure;
-                const ecu_core_runtime_value_ctx_t *bps = &runtime->input_banked[b].barometric_pressure;
-                ramp_pressure_gr = group_config->performance_fuelramp_nominal_pressure;
-                injector_input_pressure_gr = ramp_pressure_gr;
-                injector_output_pressure_gr = 0.0f;
-                if(fps->valid && map->valid && bps->valid) {
-                  float fuel_pressure = CLAMPF(fps->value,
-                      group_config->performance_fuel_pressure_fuelramp_clamp_min,
-                      group_config->performance_fuel_pressure_fuelramp_clamp_max);
-                  float manifold_pressure = CLAMPF(map->value,
-                      group_config->performance_fuel_pressure_manifold_clamp_min,
-                      group_config->performance_fuel_pressure_manifold_clamp_max);
-                  float barometric_pressure = CLAMPF(bps->value,
-                      group_config->performance_fuel_pressure_barometric_clamp_min,
-                      group_config->performance_fuel_pressure_barometric_clamp_max);
-                  float pressure_diff = fuel_pressure + barometric_pressure - manifold_pressure;
-                  if(pressure_diff > 0.0f) {
-                    ramp_pressure_gr = pressure_diff;
-                    injector_input_pressure_gr = fuel_pressure + barometric_pressure;
-                    injector_output_pressure_gr = manifold_pressure;
-                  }
-                }
-              }
-
-              temp_val = ramp_pressure_gr;
-              performance_mult_gr = 1.0f;
-              if(temp_val > 0.0f && group_config->performance_static_fuel_pressure > 0.0f) {
-                performance_mult_gr = fast_sqrt(temp_val / group_config->performance_static_fuel_pressure);
-              }
-              if(group_config->performance_fuel_temperature_expansion > 0.0f &&
-                  runtime->input_banked[b].fuel_temperature.valid) {
-                float density_ratio_inv = 1.0f + group_config->performance_fuel_temperature_expansion *
-                    (runtime->input_banked[b].fuel_temperature.value - group_config->performance_fuel_temperature_reference);
-                if(density_ratio_inv > 0.0f) {
-                  performance_mult_gr /= fast_sqrt(density_ratio_inv);
-                }
-              }
-              injector_pressure_diff_gr = temp_val;
+              runtime_gr->performance_calc_strategy_banked[b] = injection_performance_calc_pressure(group_config,
+                  &runtime->input_banked[b], &injector_input_pressure_gr, &injector_output_pressure_gr, &injector_pressure_diff_gr);
+              performance_mult_gr = injection_performance_calc_multiplier(group_config,
+                  &runtime->input_banked[b], injector_pressure_diff_gr);
 
               injector_input_pressure_gr_mean += injector_input_pressure_gr;
               injector_output_pressure_gr_mean += injector_output_pressure_gr;
@@ -522,24 +570,22 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
               performance_initial_us_gr *= 1.6666667e-5f;
               performance_initial_us_gr *= performance_mult_gr;
 
+              injection_mass_us_gr = performance_initial_us_gr;
               if(group_config->performance_static_units == INJECTION_CONFIG_GROUP_PERF_UNITS_CC) {
-                injection_flow_us_gr = performance_initial_us_gr;
-                injection_mass_us_gr = injection_flow_us_gr * group_config->performance_fuel_mass_per_cc * 0.001f;
-              } else {
-                injection_mass_us_gr = performance_initial_us_gr;
-                injection_flow_us_gr = injection_mass_us_gr / group_config->performance_fuel_mass_per_cc * 0.001f;
+                injection_mass_us_gr *= group_config->performance_fuel_mass_per_cc * 0.001f;
               }
 
               injection_mass_gr = input_injection_mass_b[b];
 
-              if(injection_mass_gr >= group_config->inject_mass_low_threshold) {
+              if(injection_mass_gr >= group_config->inject_mass_low_threshold &&
+                  isfinite(injection_mass_us_gr) && injection_mass_us_gr > 0.0f) {
                 injection_mass_gr -= group_config->inject_mass_reduction;
                 injection_time_gr_b[b] = injection_mass_gr / injection_mass_us_gr;
               } else {
                 injection_time_gr_b[b] = 0.0f;
               }
 
-              if(injection_time_gr_b[b] < 0.0f) {
+              if(!isfinite(injection_time_gr_b[b]) || injection_time_gr_b[b] < 0.0f) {
                 injection_time_gr_b[b] = 0.0f;
               }
               injection_time_gr_mean += injection_time_gr_b[b];

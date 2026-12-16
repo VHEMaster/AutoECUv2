@@ -7,6 +7,7 @@
 
 #include "calcdata_outputs_injection.h"
 #include "config_global.h"
+#include "config_pressure.h"
 
 #include "calcdata_proc.h"
 #include "calcdata_virtual.h"
@@ -45,6 +46,9 @@ void calcdata_outputs_injection(ecu_core_ctx_t *ctx)
   const ecu_core_runtime_value_ctx_t *input_inj_afr;
   const ecu_core_runtime_value_ctx_t *input_cycle_charge;
   ecu_core_runtime_value_ctx_t output;
+  const ecu_core_runtime_global_instance_parameters_ctx_t *map_throttle;
+  const ecu_core_runtime_value_ctx_t *map_throttle_trusted;
+  const ecu_core_runtime_value_ctx_t *map_throttle_pressure;
 
   ecu_core_runtime_global_instance_parameters_ctx_t *output_ptr;
 
@@ -185,6 +189,20 @@ void calcdata_outputs_injection(ecu_core_ctx_t *ctx)
 
     param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_FUEL_TEMPERATURE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
     output_ptr->params[ECU_COMMON_WRITE][param_index] = runtime_banked->inputs[CALCDATA_RELATION_INPUT_SOURCE_SENSOR_BANKED_FTS_TEMPERATURE].value;
+
+    //TODO: REFACTOR
+    param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_THROTTLE_PRESSURE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
+    map_throttle = ctx->runtime.banked.raw.banks[bank].sensors_map[ECU_CONFIG_IO_MAP_THROTTLE];
+    if(map_throttle != NULL) {
+      map_throttle_trusted = &map_throttle->params[ECU_COMMON_READ][ECU_SENSOR_PRESSURE_READ_PARAM_TRUSTED];
+      map_throttle_pressure = &map_throttle->params[ECU_COMMON_READ][ECU_SENSOR_PRESSURE_READ_PARAM_PRESSURE];
+      output.value = map_throttle_pressure->value;
+      output.valid = map_throttle_pressure->valid && map_throttle_trusted->valid &&
+          map_throttle_trusted->value == ECU_RUNTIME_PARAMETER_TRUE;
+    } else {
+      memset(&output, 0, sizeof(output));
+    }
+    output_ptr->params[ECU_COMMON_WRITE][param_index] = output;
   }
 
   ctx->runtime.global.misc.injection_startup_revs_counter = startup_revs_counter;

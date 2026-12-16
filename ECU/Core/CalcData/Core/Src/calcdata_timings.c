@@ -284,16 +284,19 @@ static void calcdata_timing_write_injection(ecu_core_ctx_t *ctx, void *userdata)
     input_ctx->injection_phase.valid = params_wr_ctx[param_index].valid;
 
     param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_FUEL_PRESSURE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
-    input_ctx->fuel_pressure = params_wr_ctx[param_index];
-
-    param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_MANIFOLD_PRESSURE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
-    input_ctx->manifold_pressure = params_wr_ctx[param_index];
+    input_ctx->fuel_pressures[ECU_CONFIG_IO_FPS_PRIMARY] = params_wr_ctx[param_index];
 
     param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_BAROMETRIC_PRESSURE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
-    input_ctx->barometric_pressure = params_wr_ctx[param_index];
+    input_ctx->barometric_pressures[ECU_CONFIG_IO_BPS_PRIMARY] = params_wr_ctx[param_index];
+
+    param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_MANIFOLD_PRESSURE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
+    input_ctx->manifold_pressures[ECU_CONFIG_IO_MAP_MANIFOLD] = params_wr_ctx[param_index];
+
+    param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_THROTTLE_PRESSURE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
+    input_ctx->manifold_pressures[ECU_CONFIG_IO_MAP_THROTTLE] = params_wr_ctx[param_index];
 
     param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_FUEL_TEMPERATURE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
-    input_ctx->fuel_temperature = params_wr_ctx[param_index];
+    input_ctx->fuel_temperatures[ECU_CONFIG_IO_FTS_PRIMARY] = params_wr_ctx[param_index];
   }
 }
 

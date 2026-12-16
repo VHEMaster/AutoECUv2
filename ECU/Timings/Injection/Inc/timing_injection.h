@@ -48,6 +48,7 @@ typedef struct {
     float injector_input_pressure[ECU_BANK_MAX];
     float injector_output_pressure[ECU_BANK_MAX];
     float injector_pressure_diff[ECU_BANK_MAX];
+    injection_config_perf_calc_strategy_t performance_calc_strategy_banked[ECU_BANK_MAX];
 
     float injector_input_pressure_mean;
     float injector_output_pressure_mean;

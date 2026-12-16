@@ -153,14 +153,14 @@ static const injection_config_t ecu_timings_injection_config_default = {
 
             .performance_fuelramp_nominal_pressure = 3.0f,
 
-            .performance_calculation_strategy = 0,
-            .performance_outlet_pressure_source = INJECTION_CONFIG_GROUP_OUTLET_PRESSURE_SOURCE_MAP,
+            .performance_calc_strategy = INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_STATIC_MAP,
+            .performance_calc_fallback_strategy = INJECTION_CONFIG_GROUP_PERF_CALC_FALLBACK_STRATEGY_SIMPLE,
             .performance_fuel_pressure_map_io_type = ECU_CONFIG_IO_MAP_MANIFOLD,
             .performance_fuel_pressure_bps_io_type = ECU_CONFIG_IO_BPS_PRIMARY,
-            .performance_fuel_temperature_io_type = ECU_CONFIG_IO_FPS_PRIMARY,
-            .performance_fuel_pressure_io_type = ECU_CONFIG_IO_FTS_PRIMARY,
+            .performance_fuel_pressure_io_type = ECU_CONFIG_IO_FPS_PRIMARY,
 
-
+            .performance_use_fuel_temperature_sensor = false,
+            .performance_fuel_temperature_io_type = ECU_CONFIG_IO_FTS_PRIMARY,
             .performance_fuel_temperature_reference = 20.0f,
             .performance_fuel_temperature_expansion = 0.0012f,
 
