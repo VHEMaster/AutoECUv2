@@ -9,6 +9,7 @@
 #include "config_global.h"
 #include "config_pressure.h"
 #include "config_temperature.h"
+#include "math_fast.h"
 
 #define CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx) ((ctx)->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL])
 
@@ -126,27 +127,27 @@ static void calcdata_sensor_read_aps(ecu_core_ctx_t *ctx, ecu_sensor_instance_t 
   if(err == E_OK && data.data_valid) {
     param_index = ECU_SENSOR_APS_READ_PARAM_PEDAL_POSITION;
     params_rd_ctx[param_index].value = data.position;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.position);
 
     param_index = ECU_SENSOR_APS_READ_PARAM_PEDAL_POSITION_UNFILTERED;
     params_rd_ctx[param_index].value = data.position_unfiltered;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.position_unfiltered);
 
     param_index = ECU_SENSOR_APS_READ_PARAM_PEDAL_POSITION_RAW_A;
     params_rd_ctx[param_index].value = data.positions_raw[0];
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.positions_raw[0]);
 
     param_index = ECU_SENSOR_APS_READ_PARAM_PEDAL_POSITION_RAW_B;
     params_rd_ctx[param_index].value = data.positions_raw[1];
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.positions_raw[1]);
 
     param_index = ECU_SENSOR_APS_READ_PARAM_PEDAL_VOLTAGE_A;
     params_rd_ctx[param_index].value = data.voltages[0];
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.voltages[0]);
 
     param_index = ECU_SENSOR_APS_READ_PARAM_PEDAL_VOLTAGE_B;
     params_rd_ctx[param_index].value = data.voltages[1];
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.voltages[1]);
 
     param_index = ECU_SENSOR_APS_READ_PARAM_TRUSTED;
     params_rd_ctx[param_index].value = data.position_valid ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
@@ -170,7 +171,7 @@ static void calcdata_sensor_read_ckp(ecu_core_ctx_t *ctx, ecu_sensor_instance_t 
   if(err == E_OK) {
     param_index = ECU_SENSOR_CKP_READ_PARAM_RPM;
     params_rd_ctx[param_index].value = data.rpm;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.rpm);
 
     param_index = ECU_SENSOR_CKP_READ_PARAM_INSYNC;
     params_rd_ctx[param_index].value = data.validity >= CKP_DATA_VALID ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
@@ -193,11 +194,11 @@ static void calcdata_sensor_read_cmp(ecu_core_ctx_t *ctx, ecu_sensor_instance_t 
   if(err == E_OK) {
     param_index = ECU_SENSOR_CMP_READ_PARAM_CAMSHAFT_ABS_POSITION;
     params_rd_ctx[param_index].value = data.position_absolute;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.position_absolute);
 
     param_index = ECU_SENSOR_CMP_READ_PARAM_CAMSHAFT_REL_POSITION;
     params_rd_ctx[param_index].value = data.position_relative;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.position_relative);
 
     param_index = ECU_SENSOR_CMP_READ_PARAM_INSYNC;
     params_rd_ctx[param_index].value = data.validity >= CMP_DATA_VALID ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
@@ -220,11 +221,11 @@ static void calcdata_sensor_read_temperature(ecu_core_ctx_t *ctx, ecu_sensor_ins
   if(err == E_OK) {
     param_index = ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE;
     params_rd_ctx[param_index].value = data.temperature;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.temperature);
 
     param_index = ECU_SENSOR_TEMPERATURE_READ_PARAM_INPUT_VALUE;
     params_rd_ctx[param_index].value = data.input_value;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.input_value);
 
     param_index = ECU_SENSOR_TEMPERATURE_READ_PARAM_TRUSTED;
     params_rd_ctx[param_index].value = data.valid ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
@@ -247,11 +248,11 @@ static void calcdata_sensor_read_egt(ecu_core_ctx_t *ctx, ecu_sensor_instance_t 
   if(err == E_OK) {
     param_index = ECU_SENSOR_EGT_READ_PARAM_TEMPERATURE;
     params_rd_ctx[param_index].value = data.sensor_temperature;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.sensor_temperature);
 
     param_index = ECU_SENSOR_EGT_READ_PARAM_COLD_JUNCTION;
     params_rd_ctx[param_index].value = data.reference_temperature;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.reference_temperature);
 
     param_index = ECU_SENSOR_EGT_READ_PARAM_TRUSTED;
     params_rd_ctx[param_index].value = data.valid ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
@@ -274,11 +275,11 @@ static void calcdata_sensor_read_maf(ecu_core_ctx_t *ctx, ecu_sensor_instance_t 
   if(err == E_OK) {
     param_index = ECU_SENSOR_MAF_READ_PARAM_MASSAIRFLOW;
     params_rd_ctx[param_index].value = data.mass_air_flow;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.mass_air_flow);
 
     param_index = ECU_SENSOR_MAF_READ_PARAM_INPUT_VALUE;
     params_rd_ctx[param_index].value = data.input_value;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.input_value);
 
     param_index = ECU_SENSOR_MAF_READ_PARAM_TRUSTED;
     params_rd_ctx[param_index].value = data.valid ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
@@ -301,11 +302,11 @@ static void calcdata_sensor_read_pressure(ecu_core_ctx_t *ctx, ecu_sensor_instan
   if(err == E_OK) {
     param_index = ECU_SENSOR_PRESSURE_READ_PARAM_PRESSURE;
     params_rd_ctx[param_index].value = data.pressure;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.pressure);
 
     param_index = ECU_SENSOR_PRESSURE_READ_PARAM_INPUT_VALUE;
     params_rd_ctx[param_index].value = data.input_value;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.input_value);
 
     param_index = ECU_SENSOR_PRESSURE_READ_PARAM_TRUSTED;
     params_rd_ctx[param_index].value = data.valid ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
@@ -328,35 +329,35 @@ static void calcdata_sensor_read_tps(ecu_core_ctx_t *ctx, ecu_sensor_instance_t 
   if(err == E_OK && data.data_valid) {
     param_index = ECU_SENSOR_TPS_READ_PARAM_THROTTLE_POSITION;
     params_rd_ctx[param_index].value = data.position;
-    params_rd_ctx[param_index].valid = data.position_valid;
+    params_rd_ctx[param_index].valid = data.position_valid && fast_isfinite(data.position);
 
     param_index = ECU_SENSOR_TPS_READ_PARAM_THROTTLE_POSITION_UNFILTERED;
     params_rd_ctx[param_index].value = data.position_unfiltered;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.position_unfiltered);
 
     param_index = ECU_SENSOR_TPS_READ_PARAM_THROTTLE_POSITION_RAW_A;
     params_rd_ctx[param_index].value = data.positions_raw[0];
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.positions_raw[0]);
 
     param_index = ECU_SENSOR_TPS_READ_PARAM_THROTTLE_POSITION_RAW_B;
     params_rd_ctx[param_index].value = data.positions_raw[1];
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.positions_raw[1]);
 
     param_index = ECU_SENSOR_TPS_READ_PARAM_THROTTLE_VOLTAGE_A;
     params_rd_ctx[param_index].value = data.voltages[0];
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.voltages[0]);
 
     param_index = ECU_SENSOR_TPS_READ_PARAM_THROTTLE_VOLTAGE_B;
     params_rd_ctx[param_index].value = data.voltages[1];
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.voltages[1]);
 
     param_index = ECU_SENSOR_TPS_READ_PARAM_THROTTLE_GEOMETRIC_AREA_REL;
     params_rd_ctx[param_index].value = data.geometric_area_rel;
-    params_rd_ctx[param_index].valid = data.geometric_area_valid;
+    params_rd_ctx[param_index].valid = data.geometric_area_valid && fast_isfinite(data.geometric_area_rel);
 
     param_index = ECU_SENSOR_TPS_READ_PARAM_THROTTLE_GEOMETRIC_AREA_ABS;
     params_rd_ctx[param_index].value = data.geometric_area_abs;
-    params_rd_ctx[param_index].valid = data.geometric_area_valid;
+    params_rd_ctx[param_index].valid = data.geometric_area_valid && fast_isfinite(data.geometric_area_abs);
 
     param_index = ECU_SENSOR_TPS_READ_PARAM_TRUSTED;
     params_rd_ctx[param_index].value = data.position_valid ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
@@ -380,11 +381,11 @@ static void calcdata_sensor_read_vss(ecu_core_ctx_t *ctx, ecu_sensor_instance_t 
   if(err == E_OK) {
     param_index = ECU_SENSOR_VSS_READ_PARAM_SPEED;
     params_rd_ctx[param_index].value = data.speed;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.speed);
 
     param_index = ECU_SENSOR_VSS_READ_PARAM_PULSES_PER_SECOND;
     params_rd_ctx[param_index].value = data.pulses_per_second;
-    params_rd_ctx[param_index].valid = true;
+    params_rd_ctx[param_index].valid = fast_isfinite(data.pulses_per_second);
 
     param_index = ECU_SENSOR_VSS_READ_PARAM_TRUSTED;
     params_rd_ctx[param_index].value = data.valid ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;

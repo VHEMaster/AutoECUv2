@@ -10,6 +10,16 @@
 
 #include "compiler.h"
 
+STATIC_INLINE bool fast_isfinite(float number)
+{
+  union {
+    float f;
+    uint32_t i;
+  } conv;
+
+  conv.f = number;
+  return (conv.i & 0x7F800000u) != 0x7F800000u;
+}
 
 STATIC_INLINE float fast_sqrt_asm(float number)
 {
