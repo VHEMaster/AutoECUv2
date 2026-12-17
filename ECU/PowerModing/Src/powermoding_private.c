@@ -26,8 +26,7 @@ static void powermoding_ecu_shutdown_acquire(ecu_powermoding_ctx_t *ctx)
     BREAK_IF(ctx->shutdown.ecu_acquired == true);
     BREAK_IF(ctx->shutdown.power_acquired == false);
 
-
-    //TODO: IMPLEMENT
+    //TODO: do we need to implement here, or getter is enough?
 
     ctx->shutdown.ecu_acquired = true;
 
@@ -44,7 +43,7 @@ static void powermoding_ecu_shutdown_release(ecu_powermoding_ctx_t *ctx)
     BREAK_IF(ctx == NULL);
     BREAK_IF(ctx->shutdown.ecu_acquired == false);
 
-      //TODO: IMPLEMENT
+    //TODO: do we need to implement here, or getter is enough?
 
     ctx->shutdown.power_acquired = false;
     ctx->shutdown.ecu_acquired = false;
@@ -63,7 +62,7 @@ static void powermoding_power_shutdown_acquire(ecu_powermoding_ctx_t *ctx)
     BREAK_IF(ctx == NULL);
     BREAK_IF(ctx->shutdown.power_acquired == true);
 
-    //TODO: IMPLEMENT
+    //TODO: do we need to implement here, or getter is enough?
 
     ctx->shutdown.power_acquired = true;
 
@@ -80,7 +79,7 @@ static void powermoding_power_shutdown_release(ecu_powermoding_ctx_t *ctx)
     BREAK_IF(ctx == NULL);
     BREAK_IF(ctx->shutdown.power_acquired == false);
 
-    //TODO: IMPLEMENT
+    //TODO: do we need to implement here, or getter is enough?
 
     ctx->shutdown.power_acquired = false;
 
