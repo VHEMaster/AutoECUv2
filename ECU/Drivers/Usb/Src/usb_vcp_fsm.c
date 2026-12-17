@@ -51,7 +51,7 @@ void usb_vcp_fsm_dtr(usb_ctx_t *ctx, bool dtr)
       break;
     case USB_VCP_FSM_CONNECTED_DTR:
       if(!dtr) {
-        ATOMIC_STORE(ctx->vcp.fsm, USB_VCP_FSM_WAIT_DTR);
+        ATOMIC_STORE(ctx->vcp.fsm, USB_VCP_FSM_WAIT_RX);
         ATOMIC_POST_INCREMENT(ctx->vcp.dtr_generation, 1u);
       }
       break;
