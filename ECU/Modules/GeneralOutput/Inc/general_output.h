@@ -57,6 +57,7 @@ typedef struct {
     time_us_t pending_time;
     time_us_t transition_time;
     time_delta_us_t transition_duration;
+    ecu_powermoding_mode_mask_t hold_modes;
 }general_output_channel_ctx_t;
 
 typedef struct {

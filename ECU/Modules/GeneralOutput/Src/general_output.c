@@ -175,7 +175,7 @@ static void general_output_powermoding(general_output_channel_ctx_t *channel,
   const general_output_transition_t *rule;
 
   if(mode != previous) {
-    data->transition_active = false;
+    data->transition_active = data->transition_active && powermoding_mode_mask_check(channel->hold_modes, mode);
     for(uint32_t i = 0; i < GENERAL_OUTPUT_TRANSITIONS_MAX; i++) {
       rule = &config->transitions[i];
 
@@ -188,6 +188,8 @@ static void general_output_powermoding(general_output_channel_ctx_t *channel,
           value->value = rule->action == GENERAL_OUTPUT_TRANSITION_FORCE_ON;
           value->valid = true;
         }
+        channel->hold_modes = rule->action == GENERAL_OUTPUT_TRANSITION_HOLD ?
+            rule->to_modes : POWERMODING_MODE_MASK_NONE;
         channel->transition_time = now;
         channel->transition_duration = rule->duration;
         data->transition_active = true;
