@@ -65,6 +65,14 @@ static const general_output_config_t ecu_modules_general_output_config_default =
             .powermoding = {
                 .valid_modes = POWERMODING_MODE_MASK_ALL,
                 .active_modes = POWERMODING_MODE_MASK_IGNITION | POWERMODING_MODE_MASK_CRANKING,
+                .transitions = {
+                    {
+                        .from_modes = POWERMODING_MODE_MASK_IGNITION | POWERMODING_MODE_MASK_CRANKING,
+                        .to_modes = POWERMODING_MODE_MASK_RUNNING,
+                        .action = GENERAL_OUTPUT_TRANSITION_HOLD,
+                        .duration = 1000 * TIME_US_IN_MS,
+                    },
+                },
             },
             .calcdata = { .threshold_on = 0.5f, .threshold_off = 0.5f },
         },
