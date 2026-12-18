@@ -60,6 +60,26 @@ typedef struct {
     bool inverted;
 }general_output_calcdata_config_t;
 
+typedef enum {
+  GENERAL_OUTPUT_FEEDBACK_DISABLED = 0,
+  GENERAL_OUTPUT_FEEDBACK_GPIO,
+  GENERAL_OUTPUT_FEEDBACK_CALCDATA,
+  GENERAL_OUTPUT_FEEDBACK_MAX
+}general_output_feedback_source_t;
+
+typedef struct {
+    general_output_feedback_source_t source;
+    ecu_gpio_input_pin_t input_pin;
+    ecu_gpio_input_type_t input_type;
+    bool inverted;
+    float voltage_threshold_on;
+    float voltage_threshold_off;
+    time_delta_us_t delay_on;
+    time_delta_us_t delay_off;
+    time_delta_us_t debounce_time_on;
+    time_delta_us_t debounce_time_off;
+}general_output_feedback_config_t;
+
 typedef struct {
     bool enabled;
     ecu_gpio_output_pin_t output_pin;
@@ -71,6 +91,7 @@ typedef struct {
     general_output_source_t source;
     general_output_powermoding_config_t powermoding;
     general_output_calcdata_config_t calcdata;
+    general_output_feedback_config_t feedback;
 }general_output_channel_config_t;
 
 typedef struct {

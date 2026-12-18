@@ -40,6 +40,11 @@ error_t general_output_reset(general_output_ctx_t *ctx)
     channel = &ctx->channels[i];
     config = &ctx->config.channels[i];
 
+    if(channel->feedback_locked) {
+      (void)ecu_config_gpio_input_unlock(config->feedback.input_pin);
+      channel->feedback_locked = false;
+    }
+
     if(channel->locked) {
       if(channel->drive_ready && output_set_value(channel->output_id, config->inverted) != E_OK) {
         channel->diag.output_drive_error = true;
@@ -51,6 +56,35 @@ error_t general_output_reset(general_output_ctx_t *ctx)
 
     memset(channel, 0, sizeof(*channel));
   }
+
+  return err;
+}
+
+static error_t general_output_feedback_configure(general_output_channel_ctx_t *channel,
+    const general_output_feedback_config_t *config)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF(config->source == GENERAL_OUTPUT_FEEDBACK_DISABLED);
+    BREAK_IF_ACTION(config->source >= GENERAL_OUTPUT_FEEDBACK_MAX ||
+        (config->input_type != ECU_GPIO_INPUT_TYPE_ANALOG && config->input_type != ECU_GPIO_INPUT_TYPE_DIGITAL) ||
+        config->delay_on > TIME_TIMEBASE_MASK || config->delay_off > TIME_TIMEBASE_MASK ||
+        config->debounce_time_on > TIME_TIMEBASE_MASK || config->debounce_time_off > TIME_TIMEBASE_MASK, err = E_PARAM);
+    if(config->input_type == ECU_GPIO_INPUT_TYPE_ANALOG) {
+      BREAK_IF_ACTION(!fast_isfinite(config->voltage_threshold_on) || !fast_isfinite(config->voltage_threshold_off) ||
+          config->voltage_threshold_on < config->voltage_threshold_off, err = E_PARAM);
+    }
+    if(config->source == GENERAL_OUTPUT_FEEDBACK_GPIO) {
+      BREAK_IF_ACTION(config->input_pin == ECU_IN_NONE, err = E_PARAM);
+      err = ecu_config_gpio_input_lock(config->input_pin);
+      BREAK_IF(err != E_OK);
+      channel->feedback_locked = true;
+      err = ecu_config_gpio_input_set_mode(config->input_pin, config->input_type);
+      BREAK_IF(err != E_OK);
+      err = ecu_config_gpio_input_get_id(config->input_pin, &channel->feedback_id);
+    }
+  } while(0);
 
   return err;
 }
@@ -75,6 +109,8 @@ static error_t general_output_channel_configure(general_output_channel_ctx_t *ch
           !rule->duration || !rule->to_modes || (!rule->initial && !rule->from_modes) ||
           ((rule->from_modes | rule->to_modes) & ~POWERMODING_MODE_MASK_ALL), E_PARAM);
     }
+    err = general_output_feedback_configure(channel, &config->feedback);
+    BREAK_IF(err != E_OK);
     channel->data.calcdata.value = config->calcdata.inverted;
     if(config->output_pin != ECU_OUT_NONE) {
       err = ecu_config_gpio_output_lock(config->output_pin);
@@ -202,6 +238,64 @@ static general_output_value_t general_output_select(general_output_source_t sour
   return result;
 }
 
+static void general_output_feedback(general_output_channel_ctx_t *channel,
+    const general_output_feedback_config_t *config, time_us_t now)
+{
+  ecu_core_runtime_value_ctx_t *feedback = &channel->data.feedback;
+  bool active = channel->data.active.value;
+  bool expected = active ^ config->inverted;
+  bool mismatch;
+  time_delta_us_t delay;
+  input_value_t raw;
+  error_t err;
+
+  do {
+    BREAK_IF(config->source == GENERAL_OUTPUT_FEEDBACK_DISABLED);
+
+    if(channel->feedback_locked) {
+      err = input_get_value(channel->feedback_id, &raw, NULL);
+      feedback->valid = err == E_OK;
+      if(feedback->valid) {
+        feedback->value = config->input_type == ECU_GPIO_INPUT_TYPE_ANALOG ? raw * INPUTS_ANALOG_MULTIPLIER_R : (float)raw;
+      } else if(err != E_AGAIN) {
+        channel->diag.feedback_input_error = true;
+      }
+    } else {
+      *feedback = channel->inputs.feedback;
+      feedback->valid = feedback->valid && fast_isfinite(feedback->value);
+    }
+
+    if(channel->feedback_wait) {
+      delay = active ? config->delay_on : config->delay_off;
+      BREAK_IF(time_diff(now, channel->feedback_time) < delay);
+      channel->feedback_wait = false;
+    }
+    if(!feedback->valid) {
+      channel->mismatch = false;
+      channel->diag.feedback_input_error = true;
+      break;
+    }
+
+    if(config->input_type == ECU_GPIO_INPUT_TYPE_ANALOG) {
+      mismatch = expected ? feedback->value < config->voltage_threshold_on : feedback->value > config->voltage_threshold_off;
+    } else {
+      mismatch = (feedback->value != ECU_RUNTIME_PARAMETER_FALSE) != expected;
+    }
+    if(mismatch && !channel->mismatch) {
+      channel->mismatch_time = now;
+    }
+    channel->mismatch = mismatch;
+    delay = active ? config->debounce_time_on : config->debounce_time_off;
+    if(mismatch && time_diff(now, channel->mismatch_time) >= delay) {
+      if(active) {
+        channel->diag.feedback_on_error = true;
+      } else {
+        channel->diag.feedback_off_error = true;
+      }
+    }
+  } while(0);
+}
+
 static void general_output_process(general_output_channel_ctx_t *channel,
     const general_output_channel_config_t *config, time_us_t now)
 {
@@ -246,13 +340,18 @@ static void general_output_process(general_output_channel_ctx_t *channel,
     if(!data->active.valid || target != data->active.value) {
       if(channel->locked && output_set_value(channel->output_id, target ^ config->inverted) != E_OK) {
         data->active.valid = false;
+        data->feedback.valid = false;
         channel->diag.output_drive_error = true;
         break;
       }
       data->active.value = target;
       data->active.valid = true;
+      channel->feedback_time = now;
+      channel->feedback_wait = true;
+      channel->mismatch = false;
     }
 
+    general_output_feedback(channel, &config->feedback, now);
   } while(0);
 }
 

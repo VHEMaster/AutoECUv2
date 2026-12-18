@@ -17,6 +17,7 @@ typedef struct {
 
 typedef struct {
     general_output_value_t active;
+    ecu_core_runtime_value_ctx_t feedback;
     general_output_value_t calcdata;
     general_output_value_t powermoding;
     bool transition_active;
@@ -27,17 +28,27 @@ typedef struct {
 
 typedef struct {
     bool output_drive_error;
+    bool feedback_input_error;
+    bool feedback_on_error;
+    bool feedback_off_error;
 }general_output_diag_t;
 
 typedef struct {
     ecu_core_runtime_value_ctx_t value;
     ecu_core_runtime_value_ctx_t force;
+    ecu_core_runtime_value_ctx_t feedback;
 }general_output_inputs_t;
 
 typedef struct {
     general_output_inputs_t inputs;
     general_output_data_t data;
     general_output_diag_t diag;
+    input_id_t feedback_id;
+    bool feedback_locked;
+    bool feedback_wait;
+    bool mismatch;
+    time_us_t feedback_time;
+    time_us_t mismatch_time;
     output_id_t output_id;
     bool locked;
     bool drive_ready;
