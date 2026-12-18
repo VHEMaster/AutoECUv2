@@ -97,10 +97,10 @@ void calcdata_outputs_ignition(ecu_core_ctx_t *ctx)
       if(pos_idle_flag && runup_ign_duration->valid) {
         runup_ign_duration_val = runup_ign_duration->value;
         if(running_time_current < runup_ign_duration_val && runup_ign_duration_val > 0.0f &&
-          runup_ign_advance->valid && input_target_rpm->valid) {
+          runup_ign_advance->valid && input_idle_target_ignition_advance->valid) {
           time_blending = running_time_current / runup_ign_duration_val;
-          if(time_blending == time_blending && time_blending > 0.0f) {
-            output_value.value = BLEND(runup_ign_advance->value, input_target_rpm->value, time_blending);
+          if(time_blending == time_blending && time_blending >= 0.0f) {
+            output_value.value = BLEND(runup_ign_advance->value, input_idle_target_advance, time_blending);
             output_value.valid = true;
           }
         }
