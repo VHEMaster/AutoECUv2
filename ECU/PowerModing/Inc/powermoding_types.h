@@ -8,6 +8,7 @@
 #ifndef POWERMODING_INC_POWERMODING_TYPES_H_
 #define POWERMODING_INC_POWERMODING_TYPES_H_
 
+#include "compiler.h"
 #include "common.h"
 #include "config_comm_types.h"
 #include "time.h"
@@ -15,6 +16,19 @@
 #ifdef CORE_CM4
 #include "ipc_rpc_fsm_types.h"
 #endif /* CORE_CM4 */
+
+typedef enum {
+  POWERMODING_MODE_MASK_NONE = 0,
+  POWERMODING_MODE_MASK_SHUTDOWN = (1u << POWERMODING_MODE_SHUTDOWN),
+  POWERMODING_MODE_MASK_AWAKE = (1u << POWERMODING_MODE_AWAKE),
+  POWERMODING_MODE_MASK_IGN_INHIBITED = (1u << POWERMODING_MODE_IGN_INHIBITED),
+  POWERMODING_MODE_MASK_IGN_RUNDOWN = (1u << POWERMODING_MODE_IGN_RUNDOWN),
+  POWERMODING_MODE_MASK_IGN_TURBOTIMER = (1u << POWERMODING_MODE_IGN_TURBOTIMER),
+  POWERMODING_MODE_MASK_IGNITION = (1u << POWERMODING_MODE_IGNITION),
+  POWERMODING_MODE_MASK_CRANKING = (1u << POWERMODING_MODE_CRANKING),
+  POWERMODING_MODE_MASK_RUNNING = (1u << POWERMODING_MODE_RUNNING),
+  POWERMODING_MODE_MASK_ALL = ((1u << POWERMODING_MODE_MAX) - 1u) & ~(1u << POWERMODING_MODE_UNKNOWN),
+}ecu_powermoding_mode_mask_t;
 
 typedef enum {
   POWERMODING_STATE_FLAG_NONE     = (1 << 0),
@@ -77,5 +91,10 @@ typedef struct {
     bool configured;
 #endif /* CORE_CM7 */
 }ecu_powermoding_ctx_t;
+
+STATIC_INLINE bool powermoding_mode_mask_check(ecu_powermoding_mode_mask_t mask, ecu_powermoding_mode_t mode)
+{
+  return mode > POWERMODING_MODE_UNKNOWN && mode < POWERMODING_MODE_MAX && (mask & (1u << mode)) != 0u;
+}
 
 #endif /* POWERMODING_INC_POWERMODING_TYPES_H_ */
