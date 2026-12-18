@@ -15,6 +15,8 @@
 static void calcdata_module_read_etc(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_read_vvt(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_read_ignpower(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
+static void calcdata_module_read_general_output(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
+static void calcdata_module_read_general_input(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 
 static void calcdata_module_write_etc(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_write_vvt(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
@@ -22,6 +24,8 @@ static void calcdata_module_write_coolingfan(ecu_core_ctx_t *ctx, ecu_module_ins
 static void calcdata_module_write_ignpower(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_write_indication(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_write_wgcv(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
+static void calcdata_module_write_general_output(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
+static void calcdata_module_write_general_input(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 
 static void calcdata_module_invalidate_etc(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_invalidate_vvt(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
@@ -29,6 +33,8 @@ static void calcdata_module_invalidate_coolingfan(ecu_core_ctx_t *ctx, ecu_modul
 static void calcdata_module_invalidate_ignpower(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_invalidate_indication(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_invalidate_wgcv(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
+static void calcdata_module_invalidate_general_output(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
+static void calcdata_module_invalidate_general_input(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 
 static const ecu_core_calcdata_modules_ctx_t ecu_core_calcdata_modules_ctx = {
     .modules = {
@@ -44,6 +50,20 @@ static const ecu_core_calcdata_modules_ctx_t ecu_core_calcdata_modules_ctx = {
             .func_read = calcdata_module_read_vvt,
             .func_write = calcdata_module_write_vvt,
             .func_invalidate = calcdata_module_invalidate_vvt,
+            .userdata = NULL,
+        },
+        [ECU_MODULE_TYPE_GENERAL_INPUT] = {
+            .max = ECU_MODULE_GENERAL_INPUT_MAX,
+            .func_read = calcdata_module_read_general_input,
+            .func_write = calcdata_module_write_general_input,
+            .func_invalidate = calcdata_module_invalidate_general_input,
+            .userdata = NULL,
+        },
+        [ECU_MODULE_TYPE_GENERAL_OUTPUT] = {
+            .max = ECU_MODULE_GENERAL_OUTPUT_MAX,
+            .func_read = calcdata_module_read_general_output,
+            .func_write = calcdata_module_write_general_output,
+            .func_invalidate = calcdata_module_invalidate_general_output,
             .userdata = NULL,
         },
         [ECU_MODULE_TYPE_FUELPUMP] = {
@@ -202,6 +222,41 @@ static void calcdata_module_read_ignpower(ecu_core_ctx_t *ctx, ecu_module_instan
   }
 }
 
+static void calcdata_module_read_general_input(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
+{
+  error_t err;
+  ecu_core_runtime_value_ctx_t *params = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_GENERAL_INPUT][instance].params[ECU_COMMON_READ];
+  general_input_ctx_t *module;
+
+  do {
+    err = ecu_modules_get_general_input_ctx(instance, &module);
+    BREAK_IF_ACTION(err != E_OK || module->configured == false, calcdata_module_invalidate_general_input(ctx, instance, userdata));
+
+    for(uint32_t i = 0; i < GENERAL_INPUT_CHANNELS_MAX; i++) {
+      params[ECU_MODULE_GENERAL_INPUT_READ_PARAM_VALUE + i] = module->channels[i].data.value;
+    }
+  } while(0);
+}
+
+static void calcdata_module_read_general_output(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
+{
+  error_t err;
+  ecu_core_runtime_value_ctx_t *params = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_GENERAL_OUTPUT][instance].params[ECU_COMMON_READ];
+  general_output_ctx_t *module;
+
+  do {
+    err = ecu_modules_get_general_output_ctx(instance, &module);
+    BREAK_IF_ACTION(err != E_OK || module->configured == false, calcdata_module_invalidate_general_output(ctx, instance, userdata));
+
+    for(uint32_t i = 0; i < GENERAL_OUTPUT_CHANNELS_MAX; i++) {
+      const general_output_data_t *data = &module->channels[i].data;
+      params[ECU_MODULE_GENERAL_OUTPUT_READ_PARAM_ACTIVE + i].value = data->active.value ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE;
+      params[ECU_MODULE_GENERAL_OUTPUT_READ_PARAM_ACTIVE + i].valid = data->active.valid;
+      params[ECU_MODULE_GENERAL_OUTPUT_READ_PARAM_FEEDBACK + i] = data->feedback;
+    }
+  } while(0);
+}
+
 static void calcdata_module_write_etc(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
   ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, ETC, instance);
@@ -300,6 +355,42 @@ static void calcdata_module_write_wgcv(ecu_core_ctx_t *ctx, ecu_module_instance_
   }
 }
 
+static void calcdata_module_write_general_input(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
+{
+  error_t err;
+  const ecu_core_runtime_value_ctx_t *params = CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, GENERAL_INPUT, instance);
+  general_input_ctx_t *module;
+
+  do {
+    err = ecu_modules_get_general_input_ctx(instance, &module);
+    BREAK_IF(err != E_OK || module->configured == false);
+
+    for(uint32_t mask = module->active_mask; mask != 0u; mask &= mask - 1u) {
+      uint32_t i = POSITION_VAL(mask);
+      module->channels[i].source = params[ECU_MODULE_GENERAL_INPUT_WRITE_PARAM_VALUE + i];
+    }
+  } while(0);
+}
+
+static void calcdata_module_write_general_output(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
+{
+  error_t err;
+  const ecu_core_runtime_value_ctx_t *params = CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, GENERAL_OUTPUT, instance);
+  general_output_ctx_t *module;
+
+  do {
+    err = ecu_modules_get_general_output_ctx(instance, &module);
+    BREAK_IF(err != E_OK || module->configured == false);
+
+    for(uint32_t mask = module->active_mask; mask != 0u; mask &= mask - 1u) {
+      uint32_t i = POSITION_VAL(mask);
+      module->channels[i].inputs.value = params[ECU_MODULE_GENERAL_OUTPUT_WRITE_PARAM_VALUE + i];
+      module->channels[i].inputs.force = params[ECU_MODULE_GENERAL_OUTPUT_WRITE_PARAM_FORCE + i];
+      module->channels[i].inputs.feedback = params[ECU_MODULE_GENERAL_OUTPUT_WRITE_PARAM_FEEDBACK + i];
+    }
+  } while(0);
+}
+
 static void calcdata_module_invalidate_etc(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
   ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_ETC][instance].params[ECU_COMMON_READ];
@@ -356,4 +447,18 @@ static void calcdata_module_invalidate_wgcv(ecu_core_ctx_t *ctx, ecu_module_inst
     params_rd_ctx[i].valid = false;
   }
 
+}
+
+static void calcdata_module_invalidate_general_input(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
+{
+  ecu_core_runtime_value_ctx_t *params = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_GENERAL_INPUT][instance].params[ECU_COMMON_READ];
+
+  memset(params, 0, sizeof(*params) * ECU_MODULE_GENERAL_INPUT_READ_PARAM_MAX);
+}
+
+static void calcdata_module_invalidate_general_output(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
+{
+  ecu_core_runtime_value_ctx_t *params = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_GENERAL_OUTPUT][instance].params[ECU_COMMON_READ];
+
+  memset(params, 0, sizeof(*params) * ECU_MODULE_GENERAL_OUTPUT_READ_PARAM_MAX);
 }

@@ -11,11 +11,13 @@
 #include "config_modules.h"
 
 typedef enum {
-  ECU_MODULE_GENERAL_INPUT_READ_PARAM_MAX
+  ECU_MODULE_GENERAL_INPUT_READ_PARAM_VALUE = 0,
+  ECU_MODULE_GENERAL_INPUT_READ_PARAM_MAX = ECU_MODULE_GENERAL_INPUT_READ_PARAM_VALUE + GENERAL_INPUT_CHANNELS_MAX
 }ecu_module_general_input_read_params_t;
 
 typedef enum {
-  ECU_MODULE_GENERAL_INPUT_WRITE_PARAM_MAX
+  ECU_MODULE_GENERAL_INPUT_WRITE_PARAM_VALUE = 0,
+  ECU_MODULE_GENERAL_INPUT_WRITE_PARAM_MAX = ECU_MODULE_GENERAL_INPUT_WRITE_PARAM_VALUE + GENERAL_INPUT_CHANNELS_MAX
 }ecu_module_general_input_write_params_t;
 
 error_t ecu_modules_general_input_init(ecu_module_general_input_t instance, general_input_ctx_t *ctx);
