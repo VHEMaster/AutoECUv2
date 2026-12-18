@@ -63,6 +63,7 @@ typedef struct {
     general_output_config_t config;
     general_output_channel_ctx_t channels[GENERAL_OUTPUT_CHANNELS_MAX];
     ecu_powermoding_mode_t previous_mode;
+    bool mode_seen;
     uint32_t active_mask;
     bool ready;
     bool configured;
