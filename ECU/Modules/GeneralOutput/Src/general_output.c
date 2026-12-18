@@ -107,7 +107,8 @@ static error_t general_output_channel_configure(general_output_channel_ctx_t *ch
 
       CONTINUE_IF(rule->action == GENERAL_OUTPUT_TRANSITION_NONE);
       RETURN_IF(rule->action >= GENERAL_OUTPUT_TRANSITION_MAX || rule->duration > TIME_TIMEBASE_MASK ||
-          !rule->duration || !rule->to_modes || (!rule->initial && !rule->from_modes) ||
+          (rule->action != GENERAL_OUTPUT_TRANSITION_HOLD && !rule->duration) ||
+          !rule->to_modes || (!rule->initial && !rule->from_modes) ||
           ((rule->from_modes | rule->to_modes) & ~POWERMODING_MODE_MASK_ALL), E_PARAM);
     }
     err = general_output_feedback_configure(channel, &config->feedback);
@@ -198,7 +199,8 @@ static void general_output_powermoding(general_output_channel_ctx_t *channel,
     }
   }
 
-  if(data->transition_active && time_diff(now, channel->transition_time) >= channel->transition_duration) {
+  if(data->transition_active && channel->transition_duration != 0u &&
+      time_diff(now, channel->transition_time) >= channel->transition_duration) {
     data->transition_active = false;
   }
 
