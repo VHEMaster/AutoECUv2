@@ -928,19 +928,9 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
             .variations = 2,
             .variants = {
                 [CALCDATA_OUTPUT_VARIANTED_ITEM_V1] = {
-                    .type = CALCDATA_OUTPUT_TYPE_1D,
-                    .data_1d = {
-                        .interpolation_limit = true,
-                        .table_index = ECU_CONFIG_TABLE_1D_16_51,
-                        .source_x = {
-                            .source = CALCDATA_RELATION_INPUT_SOURCE_SENSOR_GLOBAL_APS_PEDAL_POSITION,
-                            .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
-                        },
-                    },
-                },
-                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
                     .type = CALCDATA_OUTPUT_TYPE_2D,
                     .data_2d = {
+                        .interpolation_limit = true,
                         .table_index = ECU_CONFIG_TABLE_2D_16X16_3,
                         .source_x = {
                             .source = CALCDATA_RELATION_INPUT_SOURCE_SENSOR_GLOBAL_APS_PEDAL_POSITION,
@@ -948,6 +938,17 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                         },
                         .source_y = {
                             .source = CALCDATA_RELATION_INPUT_SOURCE_SENSOR_GLOBAL_CKP_RPM,
+                            .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
+                        },
+                    },
+                },
+                [CALCDATA_OUTPUT_VARIANTED_ITEM_V2] = {
+                    .type = CALCDATA_OUTPUT_TYPE_1D,
+                    .data_1d = {
+                        .interpolation_limit = true,
+                        .table_index = ECU_CONFIG_TABLE_1D_16_51,
+                        .source_x = {
+                            .source = CALCDATA_RELATION_INPUT_SOURCE_SENSOR_GLOBAL_APS_PEDAL_POSITION,
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
                         },
                     },

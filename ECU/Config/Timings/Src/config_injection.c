@@ -26,7 +26,7 @@ static const injection_config_t ecu_timings_injection_config_default = {
         [INJECTION_CONFIG_GROUP_PRIMARY] = {
             .enabled = true,
             .process_update_trigger = INJECTION_CONFIG_GROUP_PROCESS_UPDATE_TRIGGER_ALWAYS,
-            .mode = INJECTION_CONFIG_GROUP_MODE_SEQUENTIAL_AND_SEMISEQUENTIAL,
+            .mode = INJECTION_CONFIG_GROUP_MODE_SEMISEQUENTIAL_ONLY,
             .cylinders = {
                 [ECU_CYLINDER_1] = {
                     .disabled = false,
@@ -56,7 +56,7 @@ static const injection_config_t ecu_timings_injection_config_default = {
                     .disabled = false,
                     .output_pin = ECU_OUT_PORT1_PIN11,
 
-                    .performance_static_mul = 1.0f,
+                    .performance_static_mul = 0.985f,
                     .performance_static_add = 0.0f,
 
                     .performance_dynamic_mul = 1.0f,
@@ -115,7 +115,7 @@ static const injection_config_t ecu_timings_injection_config_default = {
                     0.0f, 6.0f, 8.0f, 10.0f, 12.0f, 14.0f, 16.0f, 25.0f
                 },
                 .output = {
-                    5000, 3000, 2180, 1670, 1180, 910, 630, 30
+                    5000, 3000, 2180, 1660, 1160, 900, 620, 20
                 },
             },
             .performance_dynamic_mode = INJECTION_CONFIG_GROUP_PERF_DYNAMIC_MODE_1D,
@@ -139,7 +139,7 @@ static const injection_config_t ecu_timings_injection_config_default = {
                     { 5000, 3000, 2180, 1670, 1180, 910, 630, 30 },
                 },
             },
-            .performance_static = 523.0f,
+            .performance_static = 575.0f,
             .performance_static_units = INJECTION_CONFIG_GROUP_PERF_UNITS_CC,
             .performance_static_fuel_pressure = 3.0f,
 
@@ -153,7 +153,7 @@ static const injection_config_t ecu_timings_injection_config_default = {
 
             .performance_fuelramp_nominal_pressure = 3.0f,
 
-            .performance_calc_strategy = INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_STATIC_MAP,
+            .performance_calc_strategy = INJECTION_CONFIG_GROUP_PERF_CALC_STRATEGY_SIMPLE,
             .performance_calc_fallback_strategy = INJECTION_CONFIG_GROUP_PERF_CALC_FALLBACK_STRATEGY_SIMPLE,
             .performance_fuel_pressure_map_io_type = ECU_CONFIG_IO_MAP_MANIFOLD,
             .performance_fuel_pressure_bps_io_type = ECU_CONFIG_IO_BPS_PRIMARY,
