@@ -83,7 +83,7 @@ void calcdata_outputs_injection(ecu_core_ctx_t *ctx)
   } else {
     revs_delta = ckp_revs_count - ctx->runtime.global.misc.injection_revs_counter;
     ctx->runtime.global.misc.injection_revs_counter = ckp_revs_count;
-    if(!runup_flag) {
+    if(runup_flag) {
       startup_revs_counter = 0;
     } else {
       startup_revs_counter += revs_delta;
