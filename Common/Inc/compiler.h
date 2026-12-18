@@ -44,12 +44,14 @@
 #define ALIGNMENT_CACHE           (CACHE_LINE_SIZE)
 #define ALIGNED_CACHE             ALIGNED(ALIGNMENT_CACHE)
 #ifdef CORE_CM7
-#define BUFFER_DMA                __attribute__((section(".dmabss")))
-#define RAM_SECTION               __attribute__((section(".ramdata")))
+#define RAM_SECTION               __attribute__((section(".data.data_d1")))
+#define BSS_SECTION               __attribute__((section(".bss.ram_d1")))
+#define BUFFER_DMA                __attribute__((section(".bss.dma_d1")))
 #define ITCM_FUNC                 __attribute__((section(".itcm_func")))
 #else /* CORE_CM7 */
-#define BUFFER_DMA
 #define RAM_SECTION
+#define BSS_SECTION
+#define BUFFER_DMA
 #define ITCM_FUNC
 #endif
 #define RAM_D3_SECTION            __attribute__((section(".commbss")))

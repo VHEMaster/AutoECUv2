@@ -146,6 +146,25 @@ SECTIONS
   /* Used by the startup to initialize data */
   _sidata = LOADADDR(.data);
 
+  /* Used by the startup to initialize data */
+  _siramdata = LOADADDR(.ramdata);
+
+  /* Initialized data sections into "RAM" Ram type memory */
+  .ramdata :
+  {
+    . = ALIGN(4);
+    _sramdata = .;        /* create a global symbol at data start */
+    *(.data.data_d1)           /* .data sections */
+    *(.data.data_d1*)          /* .data* sections */
+    *(.ramdata)           /* .data sections */
+    *(.ramdata*)          /* .data* sections */
+    *(.RamDataFunc)        /* .RamFunc sections */
+    *(.RamDataFunc*)       /* .RamFunc* sections */
+
+    . = ALIGN(4);
+    _eramdata = .;        /* define a global symbol at data end */
+  } >RAM_D1 AT> FLASH
+
   /* Initialized data sections into "RAM" Ram type memory */
   .data :
   {
@@ -159,6 +178,42 @@ SECTIONS
     . = ALIGN(4);
     _edata = .;        /* define a global symbol at data end */
   } >DTCMRAM AT> FLASH
+  
+  /* Uninitialized data section into "RAM" Ram type memory */
+  . = ALIGN(4);
+  .dmabss (NOLOAD) :
+  {
+    /* This is used by the startup in order to initialize the .dmabss section */
+    _sdmabss = .;         /* define a global symbol at dmabss start */
+    __dmabss_start__ = _sdmabss;
+    
+    *(.bss.dma_d1)
+    *(.bss.dma_d1.*)
+    *(.dmabss)
+    *(.dmabss*)
+
+    . = ALIGN(4);
+    _edmabss = .;         /* define a global symbol at dmabss end */
+    __dmabss_end__ = _edmabss;
+  } >RAM_D1
+
+  /* Uninitialized data section into "RAM" Ram type memory */
+  . = ALIGN(4);
+  .rambss (NOLOAD) :
+  {
+    /* This is used by the startup in order to initialize the .rambss section */
+    _srambss = .;         /* define a global symbol at rambss start */
+    __rambss_start__ = _srambss;
+    
+    *(.bss.ram_d1)
+    *(.bss.ram_d1.*)
+    *(.rambss)
+    *(.rambss*)
+
+    . = ALIGN(4);
+    _erambss = .;         /* define a global symbol at rambss end */
+    __rambss_end__ = _erambss;
+  } >RAM_D1
 
   /* Uninitialized data section into "RAM" Ram type memory */
   . = ALIGN(4);
@@ -185,36 +240,6 @@ SECTIONS
     . = . + _Min_Stack_Size;
     . = ALIGN(8);
   } >DTCMRAM
-  
-  /* Uninitialized data section into "RAM" Ram type memory */
-  . = ALIGN(4);
-  .dmabss (NOLOAD) :
-  {
-    /* This is used by the startup in order to initialize the .dmabss section */
-    _sdmabss = .;         /* define a global symbol at dmabss start */
-    __dmabss_start__ = _sdmabss;
-    *(.dmabss)
-    *(.dmabss*)
-
-    . = ALIGN(4);
-    _edmabss = .;         /* define a global symbol at dmabss end */
-    __dmabss_end__ = _edmabss;
-  } >RAM_D1
-
-  /* Uninitialized data section into "RAM" Ram type memory */
-  . = ALIGN(4);
-  .rambss (NOLOAD) :
-  {
-    /* This is used by the startup in order to initialize the .rambss section */
-    _srambss = .;         /* define a global symbol at rambss start */
-    __rambss_start__ = _srambss;
-    *(.rambss)
-    *(.rambss*)
-
-    . = ALIGN(4);
-    _erambss = .;         /* define a global symbol at rambss end */
-    __rambss_end__ = _erambss;
-  } >RAM_D1
 
   /* Uninitialized data section into "RAM" Ram type memory */
   . = ALIGN(4);
@@ -269,23 +294,6 @@ SECTIONS
     _esharedbss = .;         /* define a global symbol at rambss end */
     __sharedbss_end__ = _esharedbss;
   } >RAM_D2_SHARED
-
-  /* Used by the startup to initialize data */
-  _siramdata = LOADADDR(.ramdata);
-
-  /* Initialized data sections into "RAM" Ram type memory */
-  .ramdata :
-  {
-    . = ALIGN(4);
-    _sramdata = .;        /* create a global symbol at data start */
-    *(.ramdata)           /* .data sections */
-    *(.ramdata*)          /* .data* sections */
-    *(.RamDataFunc)        /* .RamFunc sections */
-    *(.RamDataFunc*)       /* .RamFunc* sections */
-
-    . = ALIGN(4);
-    _eramdata = .;        /* define a global symbol at data end */
-  } >RAM_D1 AT> FLASH
 
   /* Remove information from the compiler libraries */
   /DISCARD/ :

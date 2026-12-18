@@ -260,7 +260,7 @@ static const ecu_config_common_config_t ecu_config_common_config = {
 #endif /* CORE_CM7 */
 };
 
-static RAM_SECTION ecu_config_common_ctx_t ecu_config_common_ctx;
+static BSS_SECTION ecu_config_common_ctx_t ecu_config_common_ctx;
 
 #ifdef CORE_CM7
 error_t ecu_config_common_init(ecu_core_ctx_t *ctx)

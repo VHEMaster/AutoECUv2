@@ -54,14 +54,13 @@ typedef struct {
     ecu_config_module_instance_ctx_t modules[ECU_MODULES_MAX];
 }ecu_config_modules_t;
 
-static etc_ctx_t ecu_config_etc_ctx[ECU_MODULE_ETC_MAX];
-static vvt_ctx_t ecu_config_vvt_ctx[ECU_MODULE_VVT_MAX];
-
-static coolingfan_ctx_t ecu_config_coolingfan_ctx[ECU_MODULE_COOLINGFAN_MAX];
-static ignpower_ctx_t ecu_config_ignpower_ctx[ECU_MODULE_IGNPOWER_MAX];
-static wgcv_ctx_t ecu_config_wgcv_ctx[ECU_MODULE_WGCV_MAX];
-static general_input_ctx_t ecu_config_general_input_ctx[ECU_MODULE_GENERAL_INPUT_MAX];
-static general_output_ctx_t ecu_config_general_output_ctx[ECU_MODULE_GENERAL_OUTPUT_MAX];
+static BSS_SECTION etc_ctx_t ecu_config_etc_ctx[ECU_MODULE_ETC_MAX];
+static BSS_SECTION vvt_ctx_t ecu_config_vvt_ctx[ECU_MODULE_VVT_MAX];
+static BSS_SECTION coolingfan_ctx_t ecu_config_coolingfan_ctx[ECU_MODULE_COOLINGFAN_MAX];
+static BSS_SECTION ignpower_ctx_t ecu_config_ignpower_ctx[ECU_MODULE_IGNPOWER_MAX];
+static BSS_SECTION wgcv_ctx_t ecu_config_wgcv_ctx[ECU_MODULE_WGCV_MAX];
+static BSS_SECTION general_input_ctx_t ecu_config_general_input_ctx[ECU_MODULE_GENERAL_INPUT_MAX];
+static BSS_SECTION general_output_ctx_t ecu_config_general_output_ctx[ECU_MODULE_GENERAL_OUTPUT_MAX];
 
 static const ecu_config_modules_config_t ecu_config_modules = {
     .interfaces = {
