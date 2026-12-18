@@ -22,16 +22,30 @@ static const general_output_config_t ecu_modules_general_output_config_default =
                     {
                         .initial = true,
                         .from_modes = POWERMODING_MODE_MASK_AWAKE | POWERMODING_MODE_MASK_IGN_INHIBITED |
-                            POWERMODING_MODE_MASK_IGN_RUNDOWN | POWERMODING_MODE_MASK_SHUTDOWN,
+                            POWERMODING_MODE_MASK_SHUTDOWN,
                         .to_modes = POWERMODING_MODE_MASK_IGNITION,
                         .action = GENERAL_OUTPUT_TRANSITION_FORCE_ON,
-                        .duration = 3000 * TIME_US_IN_MS,
+                        .duration = 2000 * TIME_US_IN_MS,
                     },
                     {
-                        .from_modes = POWERMODING_MODE_MASK_CRANKING | POWERMODING_MODE_MASK_RUNNING,
+                        .from_modes = POWERMODING_MODE_MASK_CRANKING | POWERMODING_MODE_MASK_RUNNING |
+                            POWERMODING_MODE_MASK_IGN_RUNDOWN,
                         .to_modes = POWERMODING_MODE_MASK_IGNITION,
                         .action = GENERAL_OUTPUT_TRANSITION_HOLD,
-                        .duration = 1000 * TIME_US_IN_MS,
+                        .duration = 500 * TIME_US_IN_MS,
+                    },
+                    {
+                        .from_modes = POWERMODING_MODE_MASK_CRANKING | POWERMODING_MODE_MASK_RUNNING |
+                            POWERMODING_MODE_MASK_IGN_TURBOTIMER,
+                        .to_modes = POWERMODING_MODE_MASK_IGN_RUNDOWN,
+                        .action = GENERAL_OUTPUT_TRANSITION_HOLD,
+                        .duration = 0,
+                    },
+                    {
+                        .from_modes = POWERMODING_MODE_MASK_IGN_RUNDOWN,
+                        .to_modes = POWERMODING_MODE_MASK_IGN_INHIBITED | POWERMODING_MODE_MASK_AWAKE,
+                        .action = GENERAL_OUTPUT_TRANSITION_HOLD,
+                        .duration = 100 * TIME_US_IN_MS,
                     },
                 },
             },
