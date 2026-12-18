@@ -59,9 +59,9 @@ static const general_output_config_t ecu_modules_general_output_config_default =
             .calcdata = { .threshold_on = 0.5f, .threshold_off = 0.5f },
         },
         [2] = { // Starter permission
-            .enabled = false,
-            .output_pin = ECU_OUT_NONE,
-            .source = GENERAL_OUTPUT_SOURCE_AND,
+            .enabled = true,
+            .output_pin = ECU_OUT_PORT1_PIN15,
+            .source = GENERAL_OUTPUT_SOURCE_POWERMODING,
             .powermoding = {
                 .valid_modes = POWERMODING_MODE_MASK_ALL,
                 .active_modes = POWERMODING_MODE_MASK_IGNITION | POWERMODING_MODE_MASK_CRANKING,
