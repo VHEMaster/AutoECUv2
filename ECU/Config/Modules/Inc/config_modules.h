@@ -11,6 +11,8 @@
 #include "errors.h"
 #include "etc.h"
 #include "vvt.h"
+#include "general_input.h"
+#include "general_output.h"
 #include "fuelpump.h"
 #include "coolingfan.h"
 #include "ignpower.h"
@@ -39,6 +41,8 @@ error_t ecu_modules_get_type_parameters_count_write(ecu_module_type_t type, ecu_
 
 error_t ecu_modules_get_etc_ctx(ecu_module_etc_t instance, etc_ctx_t **ctx);
 error_t ecu_modules_get_vvt_ctx(ecu_module_vvt_t instance, vvt_ctx_t **ctx);
+error_t ecu_modules_get_general_input_ctx(ecu_module_general_input_t instance, general_input_ctx_t **ctx);
+error_t ecu_modules_get_general_output_ctx(ecu_module_general_output_t instance, general_output_ctx_t **ctx);
 error_t ecu_modules_get_fuelpump_ctx(ecu_module_fuelpump_t instance, fuelpump_ctx_t **ctx);
 error_t ecu_modules_get_coolingfan_ctx(ecu_module_coolingfan_t instance, coolingfan_ctx_t **ctx);
 error_t ecu_modules_get_ignpower_ctx(ecu_module_ignpower_t instance, ignpower_ctx_t **ctx);

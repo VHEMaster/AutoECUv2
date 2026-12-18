@@ -363,6 +363,46 @@ static const ecu_config_device_config_t ecu_config_global_module_config[ECU_CONF
             },
         },
     },
+    [ECU_CONFIG_MODULE_TYPE_GENERAL_INPUT] = {
+        .device_type = ECU_MODULE_TYPE_GENERAL_INPUT,
+        .instances_count = ECU_MODULE_GENERAL_INPUT_MAX,
+        .configure_func = (ecu_config_configure_func_t)ecu_modules_general_input_configure,
+        .reset_func = (ecu_config_reset_func_t)ecu_modules_general_input_reset,
+        .generic = {
+            .flash_section_type = FLASH_SECTION_TYPE_MODULE_GENERAL_INPUT,
+            .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_modules_general_input_get_default_config,
+            .data_ptr = &ecu_config_global_engine.modules.general_input[0],
+            .data_size = sizeof(ecu_config_global_engine.modules.general_input[0]),
+            .versions_count = GENERAL_INPUT_CONFIG_VERSION_MAX,
+            .versions = {
+                [GENERAL_INPUT_CONFIG_VERSION_V1] = {
+                    .version = GENERAL_INPUT_CONFIG_VERSION_V1,
+                    .size = sizeof(general_input_config_v1_t),
+                    .translate_func = NULL,
+                }
+            },
+        },
+    },
+    [ECU_CONFIG_MODULE_TYPE_GENERAL_OUTPUT] = {
+        .device_type = ECU_MODULE_TYPE_GENERAL_OUTPUT,
+        .instances_count = ECU_MODULE_GENERAL_OUTPUT_MAX,
+        .configure_func = (ecu_config_configure_func_t)ecu_modules_general_output_configure,
+        .reset_func = (ecu_config_reset_func_t)ecu_modules_general_output_reset,
+        .generic = {
+            .flash_section_type = FLASH_SECTION_TYPE_MODULE_GENERAL_OUTPUT,
+            .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)ecu_modules_general_output_get_default_config,
+            .data_ptr = &ecu_config_global_engine.modules.general_output[0],
+            .data_size = sizeof(ecu_config_global_engine.modules.general_output[0]),
+            .versions_count = GENERAL_OUTPUT_CONFIG_VERSION_MAX,
+            .versions = {
+                [GENERAL_OUTPUT_CONFIG_VERSION_V1] = {
+                    .version = GENERAL_OUTPUT_CONFIG_VERSION_V1,
+                    .size = sizeof(general_output_config_v1_t),
+                    .translate_func = NULL,
+                }
+            },
+        },
+    },
     [ECU_CONFIG_MODULE_TYPE_FUELPUMP] = {
         .device_type = ECU_MODULE_TYPE_FUELPUMP,
         .instances_count = ECU_MODULE_FUELPUMP_MAX,

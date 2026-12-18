@@ -56,6 +56,8 @@ typedef struct {
 
 static etc_ctx_t ecu_config_etc_ctx[ECU_MODULE_ETC_MAX];
 static vvt_ctx_t ecu_config_vvt_ctx[ECU_MODULE_VVT_MAX];
+static general_input_ctx_t ecu_config_general_input_ctx[ECU_MODULE_GENERAL_INPUT_MAX];
+static general_output_ctx_t ecu_config_general_output_ctx[ECU_MODULE_GENERAL_OUTPUT_MAX];
 static fuelpump_ctx_t ecu_config_fuelpump_ctx[ECU_MODULE_FUELPUMP_MAX];
 static coolingfan_ctx_t ecu_config_coolingfan_ctx[ECU_MODULE_COOLINGFAN_MAX];
 static ignpower_ctx_t ecu_config_ignpower_ctx[ECU_MODULE_IGNPOWER_MAX];
@@ -79,6 +81,22 @@ static const ecu_config_modules_config_t ecu_config_modules = {
             .instance_max = ECU_MODULE_VVT_MAX,
             .params_read_count = ECU_MODULE_VVT_READ_PARAM_MAX,
             .params_write_count = ECU_MODULE_VVT_WRITE_PARAM_MAX,
+        },
+        [ECU_MODULE_TYPE_GENERAL_INPUT] = {
+            .loop_main = (ecu_module_loop_func_t)NULL,
+            .loop_slow = (ecu_module_loop_func_t)general_input_loop_slow,
+            .loop_fast = (ecu_module_loop_func_t)NULL,
+            .instance_max = ECU_MODULE_GENERAL_INPUT_MAX,
+            .params_read_count = ECU_MODULE_GENERAL_INPUT_READ_PARAM_MAX,
+            .params_write_count = ECU_MODULE_GENERAL_INPUT_WRITE_PARAM_MAX,
+        },
+        [ECU_MODULE_TYPE_GENERAL_OUTPUT] = {
+            .loop_main = (ecu_module_loop_func_t)NULL,
+            .loop_slow = (ecu_module_loop_func_t)general_output_loop_slow,
+            .loop_fast = (ecu_module_loop_func_t)NULL,
+            .instance_max = ECU_MODULE_GENERAL_OUTPUT_MAX,
+            .params_read_count = ECU_MODULE_GENERAL_OUTPUT_READ_PARAM_MAX,
+            .params_write_count = ECU_MODULE_GENERAL_OUTPUT_WRITE_PARAM_MAX,
         },
         [ECU_MODULE_TYPE_FUELPUMP] = {
             .loop_main = (ecu_module_loop_func_t)NULL,
@@ -151,6 +169,16 @@ static const ecu_config_modules_config_t ecu_config_modules = {
             .type = ECU_MODULE_TYPE_VVT,
             .instance = ECU_MODULE_VVT_4,
             .ctx = &ecu_config_vvt_ctx[ECU_MODULE_VVT_4],
+        },
+        {
+            .type = ECU_MODULE_TYPE_GENERAL_INPUT,
+            .instance = ECU_MODULE_GENERAL_INPUT_1,
+            .ctx = &ecu_config_general_input_ctx[ECU_MODULE_GENERAL_INPUT_1],
+        },
+        {
+            .type = ECU_MODULE_TYPE_GENERAL_OUTPUT,
+            .instance = ECU_MODULE_GENERAL_OUTPUT_1,
+            .ctx = &ecu_config_general_output_ctx[ECU_MODULE_GENERAL_OUTPUT_1],
         },
         {
             .type = ECU_MODULE_TYPE_FUELPUMP,
@@ -545,6 +573,16 @@ error_t ecu_modules_get_etc_ctx(ecu_module_etc_t instance, etc_ctx_t **ctx)
 error_t ecu_modules_get_vvt_ctx(ecu_module_vvt_t instance, vvt_ctx_t **ctx)
 {
   return ecu_modules_get_module_ctx(ECU_MODULE_TYPE_VVT, instance, (void**)ctx);
+}
+
+error_t ecu_modules_get_general_input_ctx(ecu_module_general_input_t instance, general_input_ctx_t **ctx)
+{
+  return ecu_modules_get_module_ctx(ECU_MODULE_TYPE_GENERAL_INPUT, instance, (void**)ctx);
+}
+
+error_t ecu_modules_get_general_output_ctx(ecu_module_general_output_t instance, general_output_ctx_t **ctx)
+{
+  return ecu_modules_get_module_ctx(ECU_MODULE_TYPE_GENERAL_OUTPUT, instance, (void**)ctx);
 }
 
 error_t ecu_modules_get_fuelpump_ctx(ecu_module_fuelpump_t instance, fuelpump_ctx_t **ctx)

@@ -10,6 +10,8 @@
 
 #include "config_etc.h"
 #include "config_vvt.h"
+#include "config_general_input.h"
+#include "config_general_output.h"
 #include "config_fuelpump.h"
 #include "config_coolingfan.h"
 #include "config_ignpower.h"
@@ -64,6 +66,30 @@ void middlelayer_modules_init(void)
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
       err = ecu_modules_set_module_initialized(ECU_MODULE_TYPE_VVT, i, true);
+      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+    }
+    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+
+    for(int i = 0; i < ECU_MODULE_GENERAL_INPUT_MAX; i++) {
+      err = ecu_modules_get_module_ctx(ECU_MODULE_TYPE_GENERAL_INPUT, i, &module_ctx);
+      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+
+      err = ecu_modules_general_input_init(i, (general_input_ctx_t *)module_ctx);
+      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+
+      err = ecu_modules_set_module_initialized(ECU_MODULE_TYPE_GENERAL_INPUT, i, true);
+      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+    }
+    BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+
+    for(int i = 0; i < ECU_MODULE_GENERAL_OUTPUT_MAX; i++) {
+      err = ecu_modules_get_module_ctx(ECU_MODULE_TYPE_GENERAL_OUTPUT, i, &module_ctx);
+      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+
+      err = ecu_modules_general_output_init(i, (general_output_ctx_t *)module_ctx);
+      BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+
+      err = ecu_modules_set_module_initialized(ECU_MODULE_TYPE_GENERAL_OUTPUT, i, true);
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
     }
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
