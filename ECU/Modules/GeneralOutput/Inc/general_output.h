@@ -1,0 +1,62 @@
+/*
+ * general_output.h
+ *
+ *  Created on: Dec 18, 2026
+ *      Author: VHEMaster
+ */
+
+#ifndef MODULES_GENERALOUTPUT_INC_GENERAL_OUTPUT_H_
+#define MODULES_GENERALOUTPUT_INC_GENERAL_OUTPUT_H_
+
+#include "versioned_general_output.h"
+
+typedef struct {
+    bool value;
+    bool valid;
+}general_output_value_t;
+
+typedef struct {
+    general_output_value_t active;
+    general_output_value_t calcdata;
+    bool requested;
+    bool failsafe_active;
+    bool force_active;
+}general_output_data_t;
+
+typedef struct {
+    bool output_drive_error;
+}general_output_diag_t;
+
+typedef struct {
+    ecu_core_runtime_value_ctx_t value;
+    ecu_core_runtime_value_ctx_t force;
+}general_output_inputs_t;
+
+typedef struct {
+    general_output_inputs_t inputs;
+    general_output_data_t data;
+    general_output_diag_t diag;
+    output_id_t output_id;
+    bool locked;
+    bool drive_ready;
+    bool normal;
+    bool pending;
+    time_us_t pending_time;
+}general_output_channel_ctx_t;
+
+typedef struct {
+    general_output_config_t config;
+    general_output_channel_ctx_t channels[GENERAL_OUTPUT_CHANNELS_MAX];
+    uint32_t active_mask;
+    bool ready;
+    bool configured;
+}general_output_ctx_t;
+
+error_t general_output_init(general_output_ctx_t *ctx);
+error_t general_output_configure(general_output_ctx_t *ctx, const general_output_config_t *config);
+error_t general_output_reset(general_output_ctx_t *ctx);
+void general_output_loop_slow(general_output_ctx_t *ctx);
+error_t general_output_get_data(const general_output_ctx_t *ctx, uint32_t channel, general_output_data_t *data);
+error_t general_output_get_diag(const general_output_ctx_t *ctx, uint32_t channel, general_output_diag_t *diag);
+
+#endif /* MODULES_GENERALOUTPUT_INC_GENERAL_OUTPUT_H_ */
