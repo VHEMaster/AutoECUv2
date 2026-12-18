@@ -163,7 +163,7 @@ static void general_input_process(general_input_channel_ctx_t *channel,
     }
 
     active = channel->comparator ^ digital->inverted;
-    BREAK_IF_ACTION(result->valid && active == channel->active, channel->pending = false);
+    BREAK_IF_ACTION(channel->active_valid && active == channel->active, channel->pending = false);
 
     if(!channel->pending || channel->candidate != active) {
       channel->pending = true;
@@ -174,6 +174,7 @@ static void general_input_process(general_input_channel_ctx_t *channel,
     if(time_diff(now, channel->candidate_time) >= delay) {
       channel->pending = false;
       channel->active = active;
+      channel->active_valid = true;
       result->value = config->processing == GENERAL_INPUT_PROCESSING_ANALOG ?
           (active ? digital->value_on : digital->value_off) :
           (active ? ECU_RUNTIME_PARAMETER_TRUE : ECU_RUNTIME_PARAMETER_FALSE);
@@ -190,6 +191,7 @@ static void general_input_process(general_input_channel_ctx_t *channel,
     }
     channel->pending = false;
     channel->comparator = false;
+    channel->active_valid = false;
     result->value = config->failsafe_value;
     result->valid = config->failsafe_valid;
   }

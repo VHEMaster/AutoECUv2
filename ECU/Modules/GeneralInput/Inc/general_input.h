@@ -31,6 +31,7 @@ typedef struct {
     bool pending;
     bool comparator;
     bool active;
+    bool active_valid;
 }general_input_channel_ctx_t;
 
 typedef struct {
