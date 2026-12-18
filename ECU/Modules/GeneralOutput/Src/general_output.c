@@ -18,6 +18,7 @@ error_t general_output_init(general_output_ctx_t *ctx)
 
     memset(ctx, 0, sizeof(*ctx));
     ctx->ready = true;
+
   } while(0);
 
   return err;
@@ -26,15 +27,19 @@ error_t general_output_init(general_output_ctx_t *ctx)
 error_t general_output_reset(general_output_ctx_t *ctx)
 {
   error_t err = E_OK;
+  general_output_channel_ctx_t *channel;
+  const general_output_channel_config_t *config;
 
   RETURN_IF(ctx == NULL || ctx->ready == false, E_NOTRDY);
 
   ctx->configured = false;
   ctx->active_mask = 0u;
   ctx->previous_mode = POWERMODING_MODE_UNKNOWN;
+
   for(uint32_t i = 0; i < GENERAL_OUTPUT_CHANNELS_MAX; i++) {
-    general_output_channel_ctx_t *channel = &ctx->channels[i];
-    const general_output_channel_config_t *config = &ctx->config.channels[i];
+    channel = &ctx->channels[i];
+    config = &ctx->config.channels[i];
+
     if(channel->locked) {
       if(channel->drive_ready && output_set_value(channel->output_id, config->inverted) != E_OK) {
         channel->diag.output_drive_error = true;
@@ -43,6 +48,7 @@ error_t general_output_reset(general_output_ctx_t *ctx)
       }
       (void)ecu_config_gpio_output_unlock(config->output_pin);
     }
+
     memset(channel, 0, sizeof(*channel));
   }
 
@@ -73,15 +79,21 @@ static error_t general_output_channel_configure(general_output_channel_ctx_t *ch
     if(config->output_pin != ECU_OUT_NONE) {
       err = ecu_config_gpio_output_lock(config->output_pin);
       BREAK_IF(err != E_OK);
+
       channel->locked = true;
+
       err = ecu_config_gpio_output_set_mode(config->output_pin, ECU_GPIO_TYPE_DIRECT);
       BREAK_IF(err != E_OK);
+
       err = ecu_config_gpio_output_get_id(config->output_pin, &channel->output_id);
       BREAK_IF(err != E_OK);
+
       channel->drive_ready = true;
       err = output_set_value(channel->output_id, config->inverted);
       BREAK_IF(err != E_OK);
+
     }
+
   } while(0);
 
   return err;
@@ -111,6 +123,7 @@ error_t general_output_configure(general_output_ctx_t *ctx, const general_output
     BREAK_IF_ACTION(err != E_OK, (void)general_output_reset(ctx));
 
     ctx->configured = true;
+
   } while(0);
 
   return err;
@@ -122,11 +135,12 @@ static void general_output_powermoding(general_output_channel_ctx_t *channel,
 {
   general_output_data_t *data = &channel->data;
   general_output_value_t *value = &data->powermoding;
+  const general_output_transition_t *rule;
 
   if(mode != previous) {
     data->transition_active = false;
     for(uint32_t i = 0; i < GENERAL_OUTPUT_TRANSITIONS_MAX; i++) {
-      const general_output_transition_t *rule = &config->transitions[i];
+      rule = &config->transitions[i];
 
       CONTINUE_IF(rule->action == GENERAL_OUTPUT_TRANSITION_NONE);
       CONTINUE_IF(!powermoding_mode_mask_check(rule->to_modes, mode));
@@ -148,6 +162,7 @@ static void general_output_powermoding(general_output_channel_ctx_t *channel,
   if(data->transition_active && time_diff(now, channel->transition_time) >= channel->transition_duration) {
     data->transition_active = false;
   }
+
   if(!data->transition_active) {
     value->valid = powermoding_mode_mask_check(config->valid_modes, mode);
     value->value = powermoding_mode_mask_check(config->active_modes, mode);
@@ -157,7 +172,7 @@ static void general_output_powermoding(general_output_channel_ctx_t *channel,
 static general_output_value_t general_output_select(general_output_source_t source,
     general_output_value_t power, general_output_value_t calc)
 {
-  general_output_value_t result = { 0 };
+  general_output_value_t result = {0};
 
   switch(source) {
     case GENERAL_OUTPUT_SOURCE_POWERMODING:
@@ -183,6 +198,7 @@ static general_output_value_t general_output_select(general_output_source_t sour
     default:
       break;
   }
+
   return result;
 }
 
@@ -236,20 +252,22 @@ static void general_output_process(general_output_channel_ctx_t *channel,
       data->active.value = target;
       data->active.valid = true;
     }
+
   } while(0);
 }
 
 void general_output_loop_slow(general_output_ctx_t *ctx)
 {
+  time_us_t now = time_now_us();
+  ecu_powermoding_mode_t mode;
+
   if(ctx->configured) {
-    time_us_t now = time_now_us();
-    ecu_powermoding_mode_t mode;
 
     if(powermoding_mode_get(&mode) != E_OK || mode >= POWERMODING_MODE_MAX) {
       mode = POWERMODING_MODE_UNKNOWN;
     }
-    for(uint32_t mask = ctx->active_mask; mask != 0u; mask &= mask - 1u) {
-      uint32_t i = __builtin_ctz(mask);
+    for(uint32_t i, mask = ctx->active_mask; mask != 0u; mask &= mask - 1u) {
+      i = POSITION_VAL(mask);
       general_output_powermoding(&ctx->channels[i], &ctx->config.channels[i].powermoding, ctx->previous_mode, mode, now);
       general_output_process(&ctx->channels[i], &ctx->config.channels[i], now);
     }
@@ -265,6 +283,7 @@ error_t general_output_get_data(const general_output_ctx_t *ctx, uint32_t channe
     BREAK_IF_ACTION(ctx == NULL || data == NULL || channel >= GENERAL_OUTPUT_CHANNELS_MAX, err = E_PARAM);
 
     *data = ctx->channels[channel].data;
+
   } while(0);
 
   return err;
@@ -278,6 +297,7 @@ error_t general_output_get_diag(const general_output_ctx_t *ctx, uint32_t channe
     BREAK_IF_ACTION(ctx == NULL || diag == NULL || channel >= GENERAL_OUTPUT_CHANNELS_MAX, err = E_PARAM);
 
     *diag = ctx->channels[channel].diag;
+
   } while(0);
 
   return err;
