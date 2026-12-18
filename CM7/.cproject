@@ -56,7 +56,6 @@
 									<listOptionValue builtIn="false" value="../../Multicore/Ipc/IpcSharedMemory/Inc"/>
 									<listOptionValue builtIn="false" value="../../Common/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/IgnPower/Inc"/>
-									<listOptionValue builtIn="false" value="../../ECU/Modules/Indication/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/WGCV/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Config/Devices/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Config/Communication/Inc"/>
@@ -86,7 +85,6 @@
 									<listOptionValue builtIn="false" value="../../ECU/Modules/VVT/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/GeneralInput/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/GeneralOutput/Inc"/>
-									<listOptionValue builtIn="false" value="../../ECU/Modules/FuelPump/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/CoolingFan/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Config/Flash/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Config/Common/Inc"/>
@@ -233,7 +231,6 @@
 									<listOptionValue builtIn="false" value="../../Multicore/Ipc/IpcSharedMemory/Inc"/>
 									<listOptionValue builtIn="false" value="../../Common/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/IgnPower/Inc"/>
-									<listOptionValue builtIn="false" value="../../ECU/Modules/Indication/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/WGCV/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Config/Devices/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Config/Communication/Inc"/>
@@ -263,7 +260,6 @@
 									<listOptionValue builtIn="false" value="../../ECU/Modules/VVT/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/GeneralInput/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/GeneralOutput/Inc"/>
-									<listOptionValue builtIn="false" value="../../ECU/Modules/FuelPump/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Modules/CoolingFan/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Config/Flash/Inc"/>
 									<listOptionValue builtIn="false" value="../../ECU/Config/Common/Inc"/>

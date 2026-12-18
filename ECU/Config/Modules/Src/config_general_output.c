@@ -9,6 +9,66 @@
 
 static const general_output_config_t ecu_modules_general_output_config_default = {
     .enabled = true,
+    .channels = {
+        [0] = { // Fuel pump
+            .enabled = true,
+            .output_pin = ECU_OUT_PORT1_PIN8,
+            .source = GENERAL_OUTPUT_SOURCE_POWERMODING,
+            .powermoding = {
+                .valid_modes = POWERMODING_MODE_MASK_ALL,
+                .active_modes = POWERMODING_MODE_MASK_CRANKING | POWERMODING_MODE_MASK_RUNNING |
+                    POWERMODING_MODE_MASK_IGN_TURBOTIMER,
+                .transitions = {
+                    {
+                        .initial = true,
+                        .from_modes = POWERMODING_MODE_MASK_AWAKE | POWERMODING_MODE_MASK_IGN_INHIBITED |
+                            POWERMODING_MODE_MASK_IGN_RUNDOWN | POWERMODING_MODE_MASK_SHUTDOWN,
+                        .to_modes = POWERMODING_MODE_MASK_IGNITION,
+                        .action = GENERAL_OUTPUT_TRANSITION_FORCE_ON,
+                        .duration = 3000 * TIME_US_IN_MS,
+                    },
+                    {
+                        .from_modes = POWERMODING_MODE_MASK_CRANKING | POWERMODING_MODE_MASK_RUNNING,
+                        .to_modes = POWERMODING_MODE_MASK_IGNITION,
+                        .action = GENERAL_OUTPUT_TRANSITION_HOLD,
+                        .duration = 1000 * TIME_US_IN_MS,
+                    },
+                },
+            },
+            .calcdata = { .threshold_on = 0.5f, .threshold_off = 0.5f },
+            .feedback = {
+                .source = GENERAL_OUTPUT_FEEDBACK_DISABLED,
+                .input_pin = ECU_IN_NONE,
+                .input_type = ECU_GPIO_INPUT_TYPE_ANALOG,
+                .voltage_threshold_on = 6.0f,
+                .voltage_threshold_off = 1.0f,
+                .delay_on = 100 * TIME_US_IN_MS,
+                .delay_off = 100 * TIME_US_IN_MS,
+                .debounce_time_on = 50 * TIME_US_IN_MS,
+                .debounce_time_off = 50 * TIME_US_IN_MS,
+            },
+        },
+        [1] = { // Malfunction indicator lamp
+            .enabled = true,
+            .output_pin = ECU_OUT_PORT1_PIN7,
+            .source = GENERAL_OUTPUT_SOURCE_OR,
+            .powermoding = {
+                .valid_modes = POWERMODING_MODE_MASK_ALL,
+                .active_modes = POWERMODING_MODE_MASK_IGNITION | POWERMODING_MODE_MASK_CRANKING,
+            },
+            .calcdata = { .threshold_on = 0.5f, .threshold_off = 0.5f },
+        },
+        [2] = { // Starter permission
+            .enabled = false,
+            .output_pin = ECU_OUT_NONE,
+            .source = GENERAL_OUTPUT_SOURCE_AND,
+            .powermoding = {
+                .valid_modes = POWERMODING_MODE_MASK_ALL,
+                .active_modes = POWERMODING_MODE_MASK_IGNITION | POWERMODING_MODE_MASK_CRANKING,
+            },
+            .calcdata = { .threshold_on = 0.5f, .threshold_off = 0.5f },
+        },
+    },
 };
 
 error_t ecu_modules_general_output_init(ecu_module_general_output_t instance, general_output_ctx_t *ctx)

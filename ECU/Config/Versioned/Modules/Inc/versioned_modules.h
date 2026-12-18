@@ -11,12 +11,10 @@
 #include "config_modules_types.h"
 #include "versioned_etc.h"
 #include "versioned_vvt.h"
-#include "versioned_general_input.h"
-#include "versioned_general_output.h"
-#include "versioned_fuelpump.h"
 #include "versioned_coolingfan.h"
 #include "versioned_ignpower.h"
-#include "versioned_indication.h"
 #include "versioned_wgcv.h"
+#include "versioned_general_input.h"
+#include "versioned_general_output.h"
 
 #endif /* CONFIG_VERSIONED_MODULES_INC_VERSIONED_MODULES_H_ */

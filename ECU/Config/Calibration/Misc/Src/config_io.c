@@ -35,23 +35,12 @@ static const ecu_config_io_t ecu_calibration_io_config_default = {
               [ECU_CONFIG_IO_BPS_PRIMARY] = ECU_SENSOR_NONE,
           },
 
-          .module_fuelpump = {
-              [ECU_CONFIG_IO_FUELPUMP_PRIMARY] = ECU_MODULE_FUELPUMP_1,
-          },
           .module_coolingfan = {
               [ECU_CONFIG_IO_COOLINGFAN_PRIMARY] = ECU_MODULE_COOLINGFAN_1,
               [ECU_CONFIG_IO_COOLINGFAN_SECONDARY] = ECU_MODULE_COOLINGFAN_2,
           },
           .module_ignpower = {
               [ECU_CONFIG_IO_IGNPOWER_PRIMARY] = ECU_MODULE_IGNPOWER_1,
-          },
-          .module_indication = {
-              [ECU_CONFIG_IO_INDICATION_CHECKENGINE] = ECU_MODULE_INDICATION_1,
-              [ECU_CONFIG_IO_INDICATION_SHIFT_GREEN] = ECU_MODULE_NONE,
-              [ECU_CONFIG_IO_INDICATION_SHIFT_RED] = ECU_MODULE_NONE,
-              [ECU_CONFIG_IO_INDICATION_CUTOFF] = ECU_MODULE_NONE,
-              [ECU_CONFIG_IO_INDICATION_RSVD1] = ECU_MODULE_NONE,
-              [ECU_CONFIG_IO_INDICATION_RSVD2] = ECU_MODULE_NONE,
           },
           .common = {
               .sensor_cmp = {

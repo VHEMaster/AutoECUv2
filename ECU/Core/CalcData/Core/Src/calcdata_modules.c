@@ -22,7 +22,6 @@ static void calcdata_module_write_etc(ecu_core_ctx_t *ctx, ecu_module_instance_t
 static void calcdata_module_write_vvt(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_write_coolingfan(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_write_ignpower(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
-static void calcdata_module_write_indication(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_write_wgcv(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_write_general_output(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_write_general_input(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
@@ -31,7 +30,6 @@ static void calcdata_module_invalidate_etc(ecu_core_ctx_t *ctx, ecu_module_insta
 static void calcdata_module_invalidate_vvt(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_invalidate_coolingfan(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_invalidate_ignpower(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
-static void calcdata_module_invalidate_indication(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_invalidate_wgcv(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_invalidate_general_output(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
 static void calcdata_module_invalidate_general_input(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata);
@@ -52,27 +50,6 @@ static const ecu_core_calcdata_modules_ctx_t ecu_core_calcdata_modules_ctx = {
             .func_invalidate = calcdata_module_invalidate_vvt,
             .userdata = NULL,
         },
-        [ECU_MODULE_TYPE_GENERAL_INPUT] = {
-            .max = ECU_MODULE_GENERAL_INPUT_MAX,
-            .func_read = calcdata_module_read_general_input,
-            .func_write = calcdata_module_write_general_input,
-            .func_invalidate = calcdata_module_invalidate_general_input,
-            .userdata = NULL,
-        },
-        [ECU_MODULE_TYPE_GENERAL_OUTPUT] = {
-            .max = ECU_MODULE_GENERAL_OUTPUT_MAX,
-            .func_read = calcdata_module_read_general_output,
-            .func_write = calcdata_module_write_general_output,
-            .func_invalidate = calcdata_module_invalidate_general_output,
-            .userdata = NULL,
-        },
-        [ECU_MODULE_TYPE_FUELPUMP] = {
-            .max = ECU_MODULE_FUELPUMP_MAX,
-            .func_read = NULL,
-            .func_write = NULL,
-            .func_invalidate = NULL,
-            .userdata = NULL,
-        },
         [ECU_MODULE_TYPE_COOLINGFAN] = {
             .max = ECU_MODULE_COOLINGFAN_MAX,
             .func_read = NULL,
@@ -87,18 +64,25 @@ static const ecu_core_calcdata_modules_ctx_t ecu_core_calcdata_modules_ctx = {
             .func_invalidate = calcdata_module_invalidate_ignpower,
             .userdata = NULL,
         },
-        [ECU_MODULE_TYPE_INDICATION] = {
-            .max = ECU_MODULE_INDICATION_MAX,
-            .func_read = NULL,
-            .func_write = calcdata_module_write_indication,
-            .func_invalidate = calcdata_module_invalidate_indication,
-            .userdata = NULL,
-        },
         [ECU_MODULE_TYPE_WGCV] = {
             .max = ECU_MODULE_WGCV_MAX,
             .func_read = NULL,
             .func_write = calcdata_module_write_wgcv,
             .func_invalidate = calcdata_module_invalidate_wgcv,
+            .userdata = NULL,
+        },
+        [ECU_MODULE_TYPE_GENERAL_INPUT] = {
+            .max = ECU_MODULE_GENERAL_INPUT_MAX,
+            .func_read = calcdata_module_read_general_input,
+            .func_write = calcdata_module_write_general_input,
+            .func_invalidate = calcdata_module_invalidate_general_input,
+            .userdata = NULL,
+        },
+        [ECU_MODULE_TYPE_GENERAL_OUTPUT] = {
+            .max = ECU_MODULE_GENERAL_OUTPUT_MAX,
+            .func_read = calcdata_module_read_general_output,
+            .func_write = calcdata_module_write_general_output,
+            .func_invalidate = calcdata_module_invalidate_general_output,
             .userdata = NULL,
         },
     },
@@ -325,17 +309,6 @@ static void calcdata_module_write_ignpower(ecu_core_ctx_t *ctx, ecu_module_insta
 
 }
 
-static void calcdata_module_write_indication(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
-{
-  ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, INDICATION, instance);
-  ecu_core_runtime_value_ctx_t *param_wr_ctx;
-
-  param_wr_ctx = &params_wr_ctx[ECU_MODULE_INDICATION_WRITE_PARAM_SET_MANUAL_ENGAGED];
-  if(param_wr_ctx->valid) {
-    (void)ecu_modules_indication_manual_set(instance, param_wr_ctx->value > ECU_RUNTIME_PARAMETER_FALSE ? true : false);
-  }
-}
-
 static void calcdata_module_write_wgcv(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
 {
   ecu_core_runtime_value_ctx_t *params_wr_ctx = CALCDATA_GLOBAL_MODULE_PARAMETERS_WRITE(ctx, WGCV, instance);
@@ -427,16 +400,6 @@ static void calcdata_module_invalidate_ignpower(ecu_core_ctx_t *ctx, ecu_module_
   for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_IGNPOWER_READ_PARAM_MAX; i++) {
     params_rd_ctx[i].valid = false;
   }
-}
-
-static void calcdata_module_invalidate_indication(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)
-{
-  ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).modules[ECU_MODULE_TYPE_INDICATION][instance].params[ECU_COMMON_READ];
-
-  for(ecu_runtime_param_index_t i = 0; i < ECU_MODULE_INDICATION_READ_PARAM_MAX; i++) {
-    params_rd_ctx[i].valid = false;
-  }
-
 }
 
 static void calcdata_module_invalidate_wgcv(ecu_core_ctx_t *ctx, ecu_module_instance_t instance, void *userdata)

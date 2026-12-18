@@ -75,25 +75,19 @@ static const ecu_config_calcdata_source_policies_t cfg_setup = {
             [ECU_MODULE_TYPE_VVT] = {
 
             },
-            [ECU_MODULE_TYPE_GENERAL_INPUT] = {
-
-            },
-            [ECU_MODULE_TYPE_GENERAL_OUTPUT] = {
-
-            },
-            [ECU_MODULE_TYPE_FUELPUMP] = {
-
-            },
             [ECU_MODULE_TYPE_COOLINGFAN] = {
 
             },
             [ECU_MODULE_TYPE_IGNPOWER] = {
 
             },
-            [ECU_MODULE_TYPE_INDICATION] = {
+            [ECU_MODULE_TYPE_WGCV] = {
 
             },
-            [ECU_MODULE_TYPE_WGCV] = {
+            [ECU_MODULE_TYPE_GENERAL_INPUT] = {
+
+            },
+            [ECU_MODULE_TYPE_GENERAL_OUTPUT] = {
 
             },
         },

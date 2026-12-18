@@ -265,14 +265,15 @@ void calcdata_virtual_prepare_write(ecu_core_ctx_t *ctx)
 {
   CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, DEVICE, device, WBO2, wbo2);
   CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, DEVICE, device, STEPPER, stepper);
+
   CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, MODULE, module, ETC, etc);
   CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, MODULE, module, VVT, vvt);
   CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, MODULE, module, COOLINGFAN, coolingfan);
   CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, MODULE, module, IGNPOWER, ignpower);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, MODULE, module, INDICATION, indication);
   CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, MODULE, module, WGCV, wgcv);
   CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, MODULE, module, GENERAL_INPUT, general_input);
   CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, MODULE, module, GENERAL_OUTPUT, general_output);
+
   CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, TIMING, timing, IGNITION, ignition);
   CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, TIMING, timing, INJECTION, injection);
   CALCDATA_VIRTUAL_INVALIDATE_WRITE(ctx, TIMING, timing, KNOCKWINDOW, knockwindow);
@@ -328,7 +329,6 @@ static void calcdata_virtual_read_modules(ecu_core_ctx_t *ctx)
   CALCDATA_VIRTUAL_READ(ctx, MODULE, module, VVT, vvt);
   CALCDATA_VIRTUAL_READ(ctx, MODULE, module, COOLINGFAN, coolingfan);
   CALCDATA_VIRTUAL_READ(ctx, MODULE, module, IGNPOWER, ignpower);
-  CALCDATA_VIRTUAL_READ(ctx, MODULE, module, INDICATION, indication);
   CALCDATA_VIRTUAL_READ(ctx, MODULE, module, WGCV, wgcv);
   CALCDATA_VIRTUAL_READ(ctx, MODULE, module, GENERAL_INPUT, general_input);
   CALCDATA_VIRTUAL_READ(ctx, MODULE, module, GENERAL_OUTPUT, general_output);
@@ -354,7 +354,6 @@ static void calcdata_virtual_write_modules(ecu_core_ctx_t *ctx)
   CALCDATA_VIRTUAL_WRITE(ctx, MODULE, module, VVT, vvt);
   CALCDATA_VIRTUAL_WRITE(ctx, MODULE, module, COOLINGFAN, coolingfan);
   CALCDATA_VIRTUAL_WRITE(ctx, MODULE, module, IGNPOWER, ignpower);
-  CALCDATA_VIRTUAL_WRITE(ctx, MODULE, module, INDICATION, indication);
   CALCDATA_VIRTUAL_WRITE(ctx, MODULE, module, WGCV, wgcv);
   CALCDATA_VIRTUAL_WRITE(ctx, MODULE, module, GENERAL_INPUT, general_input);
   CALCDATA_VIRTUAL_WRITE(ctx, MODULE, module, GENERAL_OUTPUT, general_output);

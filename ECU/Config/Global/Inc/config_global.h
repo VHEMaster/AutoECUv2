@@ -40,13 +40,11 @@
 
 #include "config_etc.h"
 #include "config_vvt.h"
-#include "config_general_input.h"
-#include "config_general_output.h"
-#include "config_fuelpump.h"
 #include "config_coolingfan.h"
 #include "config_ignpower.h"
-#include "config_indication.h"
 #include "config_wgcv.h"
+#include "config_general_input.h"
+#include "config_general_output.h"
 
 #include "config_timing_base.h"
 #include "config_ignition.h"
@@ -113,13 +111,11 @@ typedef enum {
 typedef enum {
   ECU_CONFIG_MODULE_TYPE_ETC = 0,
   ECU_CONFIG_MODULE_TYPE_VVT,
-  ECU_CONFIG_MODULE_TYPE_GENERAL_INPUT,
-  ECU_CONFIG_MODULE_TYPE_GENERAL_OUTPUT,
-  ECU_CONFIG_MODULE_TYPE_FUELPUMP,
   ECU_CONFIG_MODULE_TYPE_COOLINGFAN,
   ECU_CONFIG_MODULE_TYPE_IGNPOWER,
-  ECU_CONFIG_MODULE_TYPE_INDICATION,
   ECU_CONFIG_MODULE_TYPE_WGCV,
+  ECU_CONFIG_MODULE_TYPE_GENERAL_INPUT,
+  ECU_CONFIG_MODULE_TYPE_GENERAL_OUTPUT,
   ECU_CONFIG_MODULE_TYPE_ALL,
   ECU_CONFIG_MODULE_TYPE_MAX
 }ecu_config_module_type_t;

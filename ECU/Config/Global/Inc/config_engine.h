@@ -46,13 +46,11 @@ typedef struct {
 typedef struct {
     etc_config_t etc[ECU_MODULE_ETC_MAX];
     vvt_config_t vvt[ECU_MODULE_VVT_MAX];
-    general_input_config_t general_input[ECU_MODULE_GENERAL_INPUT_MAX];
-    general_output_config_t general_output[ECU_MODULE_GENERAL_OUTPUT_MAX];
-    fuelpump_config_t fuelpump[ECU_MODULE_FUELPUMP_MAX];
     coolingfan_config_t coolingfan[ECU_MODULE_COOLINGFAN_MAX];
     ignpower_config_t ignpower[ECU_MODULE_IGNPOWER_MAX];
-    indication_config_t indication[ECU_MODULE_INDICATION_MAX];
     wgcv_config_t wgcv[ECU_MODULE_WGCV_MAX];
+    general_input_config_t general_input[ECU_MODULE_GENERAL_INPUT_MAX];
+    general_output_config_t general_output[ECU_MODULE_GENERAL_OUTPUT_MAX];
 }ecu_config_engine_modules_t;
 
 typedef struct {
