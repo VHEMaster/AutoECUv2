@@ -18,6 +18,8 @@ typedef struct {
 typedef struct {
     general_output_value_t active;
     general_output_value_t calcdata;
+    general_output_value_t powermoding;
+    bool transition_active;
     bool requested;
     bool failsafe_active;
     bool force_active;
@@ -42,11 +44,14 @@ typedef struct {
     bool normal;
     bool pending;
     time_us_t pending_time;
+    time_us_t transition_time;
+    time_delta_us_t transition_duration;
 }general_output_channel_ctx_t;
 
 typedef struct {
     general_output_config_t config;
     general_output_channel_ctx_t channels[GENERAL_OUTPUT_CHANNELS_MAX];
+    ecu_powermoding_mode_t previous_mode;
     uint32_t active_mask;
     bool ready;
     bool configured;

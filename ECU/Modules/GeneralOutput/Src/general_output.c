@@ -7,6 +7,7 @@
 
 #include "general_output.h"
 #include "math_fast.h"
+#include "powermoding.h"
 
 error_t general_output_init(general_output_ctx_t *ctx)
 {
@@ -30,6 +31,7 @@ error_t general_output_reset(general_output_ctx_t *ctx)
 
   ctx->configured = false;
   ctx->active_mask = 0u;
+  ctx->previous_mode = POWERMODING_MODE_UNKNOWN;
   for(uint32_t i = 0; i < GENERAL_OUTPUT_CHANNELS_MAX; i++) {
     general_output_channel_ctx_t *channel = &ctx->channels[i];
     const general_output_channel_config_t *config = &ctx->config.channels[i];
@@ -57,6 +59,16 @@ static error_t general_output_channel_configure(general_output_channel_ctx_t *ch
         config->calcdata.threshold_on < config->calcdata.threshold_off ||
         config->delay_on > TIME_TIMEBASE_MASK || config->delay_off > TIME_TIMEBASE_MASK, err = E_PARAM);
 
+    BREAK_IF_ACTION(config->source >= GENERAL_OUTPUT_SOURCE_MAX ||
+        ((config->powermoding.active_modes | config->powermoding.valid_modes) & ~POWERMODING_MODE_MASK_ALL), err = E_PARAM);
+    for(uint32_t i = 0; i < GENERAL_OUTPUT_TRANSITIONS_MAX; i++) {
+      const general_output_transition_t *rule = &config->powermoding.transitions[i];
+
+      CONTINUE_IF(rule->action == GENERAL_OUTPUT_TRANSITION_NONE);
+      RETURN_IF(rule->action >= GENERAL_OUTPUT_TRANSITION_MAX || rule->duration > TIME_TIMEBASE_MASK ||
+          !rule->duration || !rule->to_modes || (!rule->initial && !rule->from_modes) ||
+          ((rule->from_modes | rule->to_modes) & ~POWERMODING_MODE_MASK_ALL), E_PARAM);
+    }
     channel->data.calcdata.value = config->calcdata.inverted;
     if(config->output_pin != ECU_OUT_NONE) {
       err = ecu_config_gpio_output_lock(config->output_pin);
@@ -104,6 +116,76 @@ error_t general_output_configure(general_output_ctx_t *ctx, const general_output
   return err;
 }
 
+static void general_output_powermoding(general_output_channel_ctx_t *channel,
+    const general_output_powermoding_config_t *config, ecu_powermoding_mode_t previous,
+    ecu_powermoding_mode_t mode, time_us_t now)
+{
+  general_output_data_t *data = &channel->data;
+  general_output_value_t *value = &data->powermoding;
+
+  if(mode != previous) {
+    data->transition_active = false;
+    for(uint32_t i = 0; i < GENERAL_OUTPUT_TRANSITIONS_MAX; i++) {
+      const general_output_transition_t *rule = &config->transitions[i];
+
+      CONTINUE_IF(rule->action == GENERAL_OUTPUT_TRANSITION_NONE);
+      CONTINUE_IF(!powermoding_mode_mask_check(rule->to_modes, mode));
+
+      if((previous == POWERMODING_MODE_UNKNOWN && rule->initial) ||
+          powermoding_mode_mask_check(rule->from_modes, previous)) {
+        if(rule->action != GENERAL_OUTPUT_TRANSITION_HOLD) {
+          value->value = rule->action == GENERAL_OUTPUT_TRANSITION_FORCE_ON;
+          value->valid = true;
+        }
+        channel->transition_time = now;
+        channel->transition_duration = rule->duration;
+        data->transition_active = true;
+        break;
+      }
+    }
+  }
+
+  if(data->transition_active && time_diff(now, channel->transition_time) >= channel->transition_duration) {
+    data->transition_active = false;
+  }
+  if(!data->transition_active) {
+    value->valid = powermoding_mode_mask_check(config->valid_modes, mode);
+    value->value = powermoding_mode_mask_check(config->active_modes, mode);
+  }
+}
+
+static general_output_value_t general_output_select(general_output_source_t source,
+    general_output_value_t power, general_output_value_t calc)
+{
+  general_output_value_t result = { 0 };
+
+  switch(source) {
+    case GENERAL_OUTPUT_SOURCE_POWERMODING:
+      result = power;
+      break;
+    case GENERAL_OUTPUT_SOURCE_CALCDATA:
+      result = calc;
+      break;
+    case GENERAL_OUTPUT_SOURCE_CALCDATA_PREFERRED:
+      result = calc.valid ? calc : power;
+      break;
+    case GENERAL_OUTPUT_SOURCE_POWERMODING_PREFERRED:
+      result = power.valid ? power : calc;
+      break;
+    case GENERAL_OUTPUT_SOURCE_AND:
+      result.valid = (power.valid && calc.valid) || (power.valid && !power.value) || (calc.valid && !calc.value);
+      result.value = power.value && calc.value;
+      break;
+    case GENERAL_OUTPUT_SOURCE_OR:
+      result.value = (power.valid && power.value) || (calc.valid && calc.value);
+      result.valid = (power.valid && calc.valid) || result.value;
+      break;
+    default:
+      break;
+  }
+  return result;
+}
+
 static void general_output_process(general_output_channel_ctx_t *channel,
     const general_output_channel_config_t *config, time_us_t now)
 {
@@ -123,7 +205,7 @@ static void general_output_process(general_output_channel_ctx_t *channel,
     data->calcdata.value = config->calcdata.inverted;
   }
 
-  command = data->calcdata;
+  command = general_output_select(config->source, data->powermoding, data->calcdata);
   data->failsafe_active = !command.valid;
   data->requested = command.valid ? command.value : config->failsafe_value;
   if(!command.valid || data->requested == channel->normal) {
@@ -141,7 +223,6 @@ static void general_output_process(general_output_channel_ctx_t *channel,
     }
   }
 
-  // Keep the normal timers running while the diagnostic command owns the output.
   data->force_active = inputs->force.valid && fast_isfinite(inputs->force.value);
   target = data->force_active ? inputs->force.value > ECU_RUNTIME_PARAMETER_FALSE : channel->normal;
 
@@ -162,10 +243,17 @@ void general_output_loop_slow(general_output_ctx_t *ctx)
 {
   if(ctx->configured) {
     time_us_t now = time_now_us();
+    ecu_powermoding_mode_t mode;
+
+    if(powermoding_mode_get(&mode) != E_OK || mode >= POWERMODING_MODE_MAX) {
+      mode = POWERMODING_MODE_UNKNOWN;
+    }
     for(uint32_t mask = ctx->active_mask; mask != 0u; mask &= mask - 1u) {
       uint32_t i = __builtin_ctz(mask);
+      general_output_powermoding(&ctx->channels[i], &ctx->config.channels[i].powermoding, ctx->previous_mode, mode, now);
       general_output_process(&ctx->channels[i], &ctx->config.channels[i], now);
     }
+    ctx->previous_mode = mode;
   }
 }
 

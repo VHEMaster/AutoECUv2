@@ -11,6 +11,7 @@
 #include "common.h"
 #include "config_gpio.h"
 #include "time.h"
+#include "powermoding_types.h"
 
 #define GENERAL_OUTPUT_CHANNELS_MAX (32u)
 
@@ -18,6 +19,40 @@ typedef enum {
   GENERAL_OUTPUT_CONFIG_VERSION_V1 = 0,
   GENERAL_OUTPUT_CONFIG_VERSION_MAX
 }general_output_config_versions_t;
+
+#define GENERAL_OUTPUT_TRANSITIONS_MAX (4u)
+
+typedef enum {
+  GENERAL_OUTPUT_SOURCE_POWERMODING = 0,
+  GENERAL_OUTPUT_SOURCE_CALCDATA,
+  GENERAL_OUTPUT_SOURCE_CALCDATA_PREFERRED,
+  GENERAL_OUTPUT_SOURCE_POWERMODING_PREFERRED,
+  GENERAL_OUTPUT_SOURCE_AND,
+  GENERAL_OUTPUT_SOURCE_OR,
+  GENERAL_OUTPUT_SOURCE_MAX
+}general_output_source_t;
+
+typedef enum {
+  GENERAL_OUTPUT_TRANSITION_NONE = 0,
+  GENERAL_OUTPUT_TRANSITION_FORCE_ON,
+  GENERAL_OUTPUT_TRANSITION_FORCE_OFF,
+  GENERAL_OUTPUT_TRANSITION_HOLD,
+  GENERAL_OUTPUT_TRANSITION_MAX
+}general_output_transition_action_t;
+
+typedef struct {
+    ecu_powermoding_mode_mask_t from_modes;
+    ecu_powermoding_mode_mask_t to_modes;
+    bool initial;
+    general_output_transition_action_t action;
+    time_delta_us_t duration;
+}general_output_transition_t;
+
+typedef struct {
+    ecu_powermoding_mode_mask_t valid_modes;
+    ecu_powermoding_mode_mask_t active_modes;
+    general_output_transition_t transitions[GENERAL_OUTPUT_TRANSITIONS_MAX];
+}general_output_powermoding_config_t;
 
 typedef struct {
     float threshold_on;
@@ -33,6 +68,8 @@ typedef struct {
     time_delta_us_t delay_on;
     time_delta_us_t delay_off;
 
+    general_output_source_t source;
+    general_output_powermoding_config_t powermoding;
     general_output_calcdata_config_t calcdata;
 }general_output_channel_config_t;
 
