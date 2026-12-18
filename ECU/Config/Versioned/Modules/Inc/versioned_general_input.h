@@ -1,0 +1,68 @@
+/*
+ * versioned_general_input.h
+ *
+ *  Created on: Dec 18, 2026
+ *      Author: VHEMaster
+ */
+
+#ifndef CONFIG_VERSIONED_MODULES_INC_VERSIONED_GENERAL_INPUT_H_
+#define CONFIG_VERSIONED_MODULES_INC_VERSIONED_GENERAL_INPUT_H_
+
+#include "common.h"
+#include "config_gpio.h"
+#include "time.h"
+
+#define GENERAL_INPUT_CHANNELS_MAX (32u)
+
+typedef enum {
+  GENERAL_INPUT_CONFIG_VERSION_V1 = 0,
+  GENERAL_INPUT_CONFIG_VERSION_MAX
+}general_input_config_versions_t;
+
+typedef enum {
+  GENERAL_INPUT_PROCESSING_DIGITAL = 0,
+  GENERAL_INPUT_PROCESSING_ANALOG,
+  GENERAL_INPUT_PROCESSING_MAX
+}general_input_processing_t;
+
+typedef struct {
+    float gain;
+    float offset;
+    float clamp_min;
+    float clamp_max;
+    float valid_min;
+    float valid_max;
+}general_input_analog_config_t;
+
+typedef struct {
+    float threshold_on;
+    float threshold_off;
+    time_delta_us_t debounce_time_on;
+    time_delta_us_t debounce_time_off;
+    bool inverted;
+    float value_on;
+    float value_off;
+}general_input_digital_config_t;
+
+typedef struct {
+    bool enabled;
+    ecu_gpio_input_pin_t input_pin;
+    ecu_gpio_input_type_t input_type;
+    general_input_processing_t processing;
+    general_input_analog_config_t analog;
+    general_input_digital_config_t digital;
+    float failsafe_value;
+    bool failsafe_valid;
+    time_delta_us_t sample_timeout;
+}general_input_channel_config_t;
+
+typedef struct {
+    bool enabled;
+    general_input_channel_config_t channels[GENERAL_INPUT_CHANNELS_MAX];
+
+    uint32_t align ALIGNED_CACHE;
+}general_input_config_v1_t ALIGNED_CACHE;
+
+typedef general_input_config_v1_t general_input_config_t;
+
+#endif /* CONFIG_VERSIONED_MODULES_INC_VERSIONED_GENERAL_INPUT_H_ */
