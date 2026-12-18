@@ -310,7 +310,11 @@ static void general_output_process(general_output_channel_ctx_t *channel,
   data->calcdata.valid = inputs->value.valid && fast_isfinite(inputs->value.value);
   if(data->calcdata.valid) {
     active = data->calcdata.value ^ config->calcdata.inverted;
-    active = inputs->value.value >= (active ? config->calcdata.threshold_off : config->calcdata.threshold_on);
+    if(inputs->value.value >= config->calcdata.threshold_on) {
+      active = true;
+    } else if(inputs->value.value <= config->calcdata.threshold_off) {
+      active = false;
+    }
     data->calcdata.value = active ^ config->calcdata.inverted;
   } else {
     data->calcdata.value = config->calcdata.inverted;

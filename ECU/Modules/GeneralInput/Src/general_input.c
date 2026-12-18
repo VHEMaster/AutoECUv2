@@ -157,7 +157,11 @@ static void general_input_process(general_input_channel_ctx_t *channel,
         result->valid = true;
         break;
       }
-      channel->comparator = value >= (channel->comparator ? digital->threshold_off : digital->threshold_on);
+      if(value >= digital->threshold_on) {
+        channel->comparator = true;
+      } else if(value <= digital->threshold_off) {
+        channel->comparator = false;
+      }
     } else {
       channel->comparator = value != ECU_RUNTIME_PARAMETER_FALSE;
     }
