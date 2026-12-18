@@ -11,9 +11,6 @@
 #include "common.h"
 #include "config_engine.h"
 
-#define ECU_RUNTIME_PARAMETER_TRUE    (1.0f)
-#define ECU_RUNTIME_PARAMETER_FALSE   (0.0f)
-
 typedef struct {
     ecu_runtime_param_index_t count[ECU_COMMON_READ_WRITE_MAX];
     uint32_t source_index[ECU_COMMON_READ_WRITE_MAX];

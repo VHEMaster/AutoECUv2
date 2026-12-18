@@ -23,6 +23,9 @@
 typedef uint32_t ecu_calibration_instance_t;
 typedef uint32_t ecu_runtime_param_index_t;
 
+#define ECU_RUNTIME_PARAMETER_TRUE    (1.0f)
+#define ECU_RUNTIME_PARAMETER_FALSE   (0.0f)
+
 typedef struct {
     float value;
     bool valid;
