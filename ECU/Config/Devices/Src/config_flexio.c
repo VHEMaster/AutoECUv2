@@ -108,7 +108,7 @@ static const l9966_config_t ecu_devices_flexio_config_default[ECU_DEVICE_FLEXIO_
                 .comparator_threshold = L9966_CFG_CSC_CT_1,
                 .current_source_value = L9966_CFG_CSC_CSV_4,
                 .csv_dewetting_phase = L9966_CFG_CSC_CSV_DW_CSV,
-                .pu_pd_sel = L9966_CFG_CSC_PU_PD_SEL_5,
+                .pu_pd_sel = L9966_CFG_CSC_PU_PD_SEL_0,
                 .control_channel_invert = L9966_CFG_CSC_CCP_INVERT_FALSE,
             }, // FLEXIO1 IO11
             {
@@ -116,7 +116,7 @@ static const l9966_config_t ecu_devices_flexio_config_default[ECU_DEVICE_FLEXIO_
                 .comparator_threshold = L9966_CFG_CSC_CT_1,
                 .current_source_value = L9966_CFG_CSC_CSV_4,
                 .csv_dewetting_phase = L9966_CFG_CSC_CSV_DW_CSV,
-                .pu_pd_sel = L9966_CFG_CSC_PU_PD_SEL_5,
+                .pu_pd_sel = L9966_CFG_CSC_PU_PD_SEL_0,
                 .control_channel_invert = L9966_CFG_CSC_CCP_INVERT_FALSE,
             }, // FLEXIO1 IO12
             {
