@@ -10,13 +10,6 @@
 
 #include "calcdata.h"
 
-typedef enum {
-  CORE_CALCDATA_INPUTS_STAGE_1 = 0,
-  CORE_CALCDATA_INPUTS_STAGE_2,
-  CORE_CALCDATA_INPUTS_STAGE_3,
-  CORE_CALCDATA_INPUTS_STAGE_MAX,
-}ecu_core_calcdata_inputs_stage_t;
-
-void core_calcdata_inputs_process(ecu_core_ctx_t *ctx, ecu_core_calcdata_inputs_stage_t stage);
+void core_calcdata_inputs_process(ecu_core_ctx_t *ctx, ecu_config_calcdata_relation_input_source_index_t source);
 
 #endif /* CORE_CALCDATA_INC_CORE_CALCDATA_INPUTS_H_ */

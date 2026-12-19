@@ -15,7 +15,10 @@
 #include "calcdata_banked.h"
 #include "calcdata_virtual.h"
 
+#include "calcdata_graph.h"
 #include "calcdata_inputs.h"
+#include "calcdata_inputs_sensors.h"
+#include "calcdata_inputs_calc.h"
 #include "calcdata_outputs.h"
 
 #include "calcdata_proc.h"
@@ -109,16 +112,25 @@ STATIC_INLINE void calcdata_invalidate(ecu_core_ctx_t *ctx)
 
 STATIC_INLINE void calcdata_process(ecu_core_ctx_t *ctx)
 {
-  core_calcdata_inputs_process(ctx, CORE_CALCDATA_INPUTS_STAGE_1);
-  core_calcdata_outputs_process(ctx, CORE_CALCDATA_OUTPUTS_STAGE_1);
+  const ecu_core_calcdata_plan_t *plan = &ctx->calcdata->plan;
+  uint32_t node;
 
-  core_calcdata_inputs_process(ctx, CORE_CALCDATA_INPUTS_STAGE_2);
-  core_calcdata_outputs_process(ctx, CORE_CALCDATA_OUTPUTS_STAGE_2);
+  core_calcdata_inputs_sensors_process(ctx);
 
-  core_calcdata_inputs_process(ctx, CORE_CALCDATA_INPUTS_STAGE_3);
-  core_calcdata_outputs_process(ctx, CORE_CALCDATA_OUTPUTS_STAGE_3);
+  for(uint32_t i = 0; i < plan->count; i++) {
+    node = plan->nodes[i];
+    if(node < CALCDATA_NODE_TABLE_FIRST) {
+      core_calcdata_inputs_process(ctx, node);
+    } else if(node < CALCDATA_NODE_RUNUP) {
+      (void)core_calcdata_proc_calc_output(ctx, node - CALCDATA_NODE_TABLE_FIRST, CALCDATA_OUTPUT_VARIANTED_ITEM_MAX, NULL);
+    } else if(node == CALCDATA_NODE_RUNUP) {
+      calcdata_inputs_calc_runup_flag(ctx);
+    } else {
+      core_calcdata_outputs_process(ctx, node);
+    }
+  }
 
-  core_calcdata_outputs_process(ctx, CORE_CALCDATA_OUTPUTS_STAGE_4);
+  core_calcdata_history_commit(ctx);
 }
 
 STATIC_INLINE void calcdata_inputs_read(ecu_core_ctx_t *ctx)

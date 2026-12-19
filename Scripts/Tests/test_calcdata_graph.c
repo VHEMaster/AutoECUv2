@@ -115,6 +115,25 @@ int main(void)
   assert(core_calcdata_graph_build(&config, &plan) == E_OK);
   assert(plan.history_count == 1);
 
+  assert(ecu_calibration_calcdata_get_default_config(0, &config) == E_OK);
+  axis = &outputs[CALCDATA_OUTPUT_VOLUMETRIC_EFFICIENCY].variants[1].data_2d.source_y;
+  axis->source = CALCDATA_RELATION_INPUT_SOURCE_CALC_CYCLE_CHARGE;
+  assert(core_calcdata_graph_build(&config, &plan) == E_INVALACT);
+  assert(plan.cycle_length == 2);
+  axis->time = CALCDATA_DEPENDENCY_PREVIOUS;
+  assert(core_calcdata_graph_build(&config, &plan) == E_OK);
+  assert(plan.history_count == 2);
+  axis->variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_MAX;
+  assert(core_calcdata_graph_build(&config, &plan) == E_PARAM);
+
+  assert(ecu_calibration_calcdata_get_default_config(0, &config) == E_OK);
+  config.setup.idle.regulator_mode = CALCDATA_IDLE_REGULATOR_STEPPER;
+  config.setup.idle.use_reg_pid_rpm = true;
+  assert(core_calcdata_graph_build(&config, &plan) == E_OK);
+  assert(position(CALCDATA_NODE_TABLE(CALCDATA_OUTPUT_IDLE_REG_STEPPER_PID_RPM_P)) < position(CALCDATA_NODE_STEPPER));
+  assert(position(CALCDATA_NODE_TABLE(CALCDATA_OUTPUT_IDLE_REG_ETC_PID_MAF_P)) == CALCDATA_NODE_MAX);
+
+  assert(ecu_calibration_calcdata_get_default_config(0, &config) == E_OK);
   for(uint32_t i = 0; i < 512; i++) {
     flags->disable_air = (i & 1u) != 0;
     flags->disable_idle = (i & 2u) != 0;
@@ -127,6 +146,12 @@ int main(void)
     flags->disable_engine = (i & 256u) != 0;
     assert(core_calcdata_graph_build(&config, &plan) == E_OK);
     assert((plan.count == 0) == flags->disable_engine);
+    assert((position(CALCDATA_NODE_INJECTION) < plan.count) == (!flags->disable_engine && !flags->disable_injection));
+    assert((position(CALCDATA_NODE_IGNITION) < plan.count) == (!flags->disable_engine && !flags->disable_ignition));
+    assert((position(CALCDATA_NODE_ETC) < plan.count) == (!flags->disable_engine && !flags->disable_etc));
+    assert((position(CALCDATA_NODE_STEPPER) < plan.count) == (!flags->disable_engine && !flags->disable_stepper));
+    assert((position(CALCDATA_NODE_TPS) < plan.count) == (!flags->disable_engine && !flags->disable_idle));
+    assert((position(CALCDATA_NODE_KNOCKWINDOW) < plan.count) == (!flags->disable_engine && !flags->disable_knockwindow));
     for(uint32_t j = 0; j < plan.count; j++) {
       assert(position(plan.nodes[j]) == j);
     }
