@@ -47,6 +47,7 @@ typedef struct {
     general_input_data_t data;
     general_input_diag_t diag;
     general_input_capture_t capture;
+    uint16_t valid_pulses;
     ecu_core_runtime_value_ctx_t source;
     input_id_t input_id;
     time_us_t last_sample;
