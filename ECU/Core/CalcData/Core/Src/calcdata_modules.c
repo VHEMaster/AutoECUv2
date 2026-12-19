@@ -340,7 +340,11 @@ static void calcdata_module_write_general_input(ecu_core_ctx_t *ctx, ecu_module_
 
     for(uint32_t mask = module->active_mask; mask != 0u; mask &= mask - 1u) {
       uint32_t i = POSITION_VAL(mask);
+      CONTINUE_IF(module->channels[i].locked);
+
+      uint32_t prim = EnterCritical();
       module->channels[i].source = params[ECU_MODULE_GENERAL_INPUT_WRITE_PARAM_VALUE + i];
+      ExitCritical(prim);
     }
   } while(0);
 }

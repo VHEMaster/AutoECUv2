@@ -31,6 +31,7 @@ error_t general_input_reset(general_input_ctx_t *ctx)
 
   ctx->configured = false;
   ctx->active_mask = 0u;
+  ctx->capture_mask = 0u;
 
   for(uint32_t i = 0; i < GENERAL_INPUT_CHANNELS_MAX; i++) {
     if(ctx->channels[i].locked) {
@@ -49,6 +50,7 @@ static error_t general_input_channel_configure(general_input_channel_ctx_t *chan
   error_t err = E_OK;
   const general_input_analog_config_t *analog = &config->analog;
   const general_input_digital_config_t *digital = &config->digital;
+  const general_input_pulse_config_t *pulse = &config->pulse;
 
   do {
     BREAK_IF_ACTION(config->input_type != ECU_GPIO_INPUT_TYPE_DIGITAL &&
@@ -70,6 +72,19 @@ static error_t general_input_channel_configure(general_input_channel_ctx_t *chan
 
     channel->data.value.value = config->failsafe_value;
     channel->data.value.valid = config->failsafe_valid;
+
+    if(config->processing == GENERAL_INPUT_PROCESSING_PULSE) {
+      BREAK_IF_ACTION(config->input_type != ECU_GPIO_INPUT_TYPE_DIGITAL ||
+          pulse->source >= GENERAL_INPUT_PULSE_MAX || config->sample_timeout < TIME_FAST_LOOP_PERIOD_US ||
+          !fast_isfinite(pulse->frequency_min) || !fast_isfinite(pulse->frequency_max) ||
+          pulse->frequency_min < 0.0f || pulse->frequency_max <= 0.0f || pulse->frequency_max > 1000.0f ||
+          pulse->frequency_min > pulse->frequency_max || !fast_isfinite(pulse->dutycycle_min) ||
+          !fast_isfinite(pulse->dutycycle_max) || pulse->dutycycle_min < 0.0f || pulse->dutycycle_max > 1.0f ||
+          pulse->dutycycle_min > pulse->dutycycle_max || !fast_isfinite(pulse->gain) ||
+          !fast_isfinite(pulse->offset), err = E_PARAM);
+
+      channel->capture.timeout = config->sample_timeout / TIME_FAST_LOOP_PERIOD_US;
+    }
 
     if(config->input_pin != ECU_IN_NONE) {
       err = ecu_config_gpio_input_lock(config->input_pin);
@@ -108,6 +123,9 @@ error_t general_input_configure(general_input_ctx_t *ctx, const general_input_co
       BREAK_IF(err != E_OK);
 
       ctx->active_mask |= 1u << i;
+      if(config->channels[i].processing == GENERAL_INPUT_PROCESSING_PULSE) {
+        ctx->capture_mask |= 1u << i;
+      }
     }
     BREAK_IF_ACTION(err != E_OK, (void)general_input_reset(ctx));
 
@@ -201,6 +219,136 @@ static void general_input_process(general_input_channel_ctx_t *channel,
   }
 }
 
+STATIC_INLINE void general_input_capture_error(general_input_capture_t *capture)
+{
+  capture->buffer.count = 0u;
+  capture->buffer.error = true;
+  capture->started = false;
+  capture->elapsed = 0u;
+}
+
+STATIC_INLINE void general_input_capture(general_input_capture_t *capture, bool level)
+{
+  general_input_pulse_buffer_t *buffer = &capture->buffer;
+
+  do {
+    if(!capture->initialized) {
+      capture->initialized = true;
+      capture->level = level;
+      break;
+    }
+
+    if(++capture->elapsed > capture->timeout) {
+      general_input_capture_error(capture);
+    }
+    BREAK_IF(level == capture->level);
+
+    capture->level = level;
+    if(level) {
+      if(capture->started) {
+        if(buffer->count < GENERAL_INPUT_PULSES_MAX) {
+          general_input_pulse_sample_t *sample = &buffer->samples[buffer->count++];
+          sample->period = capture->elapsed;
+          sample->high = capture->high;
+        } else {
+          general_input_capture_error(capture);
+        }
+      }
+      capture->started = true;
+      capture->elapsed = 0u;
+    } else {
+      capture->high = capture->elapsed;
+    }
+  } while(0);
+}
+
+ITCM_FUNC void general_input_loop_fast(general_input_ctx_t *ctx)
+{
+  input_value_t raw;
+  bool level;
+
+  if(ctx->configured) {
+    for(uint32_t i, mask = ctx->capture_mask; mask != 0u; mask &= mask - 1u) {
+      i = POSITION_VAL(mask);
+      general_input_channel_ctx_t *channel = &ctx->channels[i];
+
+      if(channel->locked) {
+        if(input_get_value(channel->input_id, &raw, NULL) != E_OK) {
+          general_input_capture_error(&channel->capture);
+          channel->capture.initialized = false;
+          continue;
+        }
+        level = raw != 0;
+      } else {
+        if(!channel->source.valid || !fast_isfinite(channel->source.value)) {
+          general_input_capture_error(&channel->capture);
+          channel->capture.initialized = false;
+          continue;
+        }
+        level = channel->source.value != ECU_RUNTIME_PARAMETER_FALSE;
+      }
+      general_input_capture(&channel->capture, level ^ ctx->config.channels[i].digital.inverted);
+    }
+  }
+}
+
+static void general_input_pulse_invalid(general_input_channel_ctx_t *channel,
+    const general_input_channel_config_t *config)
+{
+  channel->data.value.value = config->failsafe_value;
+  channel->data.value.valid = config->failsafe_valid;
+}
+
+static void general_input_pulse_process(general_input_channel_ctx_t *channel,
+    const general_input_channel_config_t *config)
+{
+  const general_input_pulse_config_t *pulse = &config->pulse;
+  general_input_pulse_buffer_t *buffer = &channel->capture.buffer;
+  general_input_pulse_buffer_t pending;
+  float frequency, dutycycle, value;
+  uint32_t prim;
+
+  prim = EnterCritical();
+  pending = *buffer;
+  buffer->count = 0u;
+  buffer->error = false;
+  ExitCritical(prim);
+
+  if(pending.error) {
+    channel->diag.input_error = true;
+    general_input_pulse_invalid(channel, config);
+  }
+  for(uint32_t i = 0; i < pending.count; i++) {
+    const general_input_pulse_sample_t *sample = &pending.samples[i];
+    frequency = (float)TIME_FAST_LOOP_FREQUENCY / sample->period;
+    dutycycle = (float)sample->high / sample->period;
+
+    if(frequency < pulse->frequency_min || frequency > pulse->frequency_max ||
+        dutycycle < pulse->dutycycle_min || dutycycle > pulse->dutycycle_max) {
+      channel->diag.range_error = true;
+      general_input_pulse_invalid(channel, config);
+      continue;
+    }
+
+    if(pulse->source == GENERAL_INPUT_PULSE_FREQUENCY) {
+      value = frequency;
+    } else if(pulse->source == GENERAL_INPUT_PULSE_DUTYCYCLE) {
+      value = dutycycle;
+    } else {
+      value = (float)(sample->period * TIME_FAST_LOOP_PERIOD_US);
+    }
+
+    value = value * pulse->gain + pulse->offset;
+    if(!fast_isfinite(value)) {
+      channel->diag.range_error = true;
+      general_input_pulse_invalid(channel, config);
+      continue;
+    }
+    channel->data.value.value = value;
+    channel->data.value.valid = true;
+  }
+}
+
 void general_input_loop_slow(general_input_ctx_t *ctx)
 {
   time_us_t now = time_now_us();
@@ -208,6 +356,10 @@ void general_input_loop_slow(general_input_ctx_t *ctx)
   if(ctx->configured) {
     for(uint32_t i, mask = ctx->active_mask; mask != 0u; mask &= mask - 1u) {
       i = POSITION_VAL(mask);
+      if(ctx->config.channels[i].processing == GENERAL_INPUT_PROCESSING_PULSE) {
+        general_input_pulse_process(&ctx->channels[i], &ctx->config.channels[i]);
+        continue;
+      }
       general_input_process(&ctx->channels[i], &ctx->config.channels[i], now);
     }
   }
