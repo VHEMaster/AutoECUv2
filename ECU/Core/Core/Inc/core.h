@@ -12,6 +12,7 @@
 #include "config_engine.h"
 
 #include "core_runtime.h"
+#include "calcdata_graph_types.h"
 #include "core_comm_types.h"
 #include "powermoding_types.h"
 
@@ -41,6 +42,7 @@ typedef struct {
     ecu_core_init_fsm_t fsm_core_init;
 
     ecu_core_runtime_ctx_t runtime;
+    ecu_core_calcdata_execution_ctx_t *calcdata;
     ecu_powermoding_ctx_t *powermoding;
 }ecu_core_ctx_t;
 

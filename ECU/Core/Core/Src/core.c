@@ -13,6 +13,7 @@
 #include "config_common.h"
 #include "common.h"
 
+static BSS_SECTION ecu_core_calcdata_execution_ctx_t ecu_core_calcdata;
 static ecu_core_ctx_t ecu_core_ctx = {0};
 
 static void core_init_request(ecu_core_ctx_t *ctx)
@@ -27,6 +28,8 @@ void core_init(void)
   ecu_core_ctx_t *ctx = &ecu_core_ctx;
 
   do {
+    ctx->calcdata = &ecu_core_calcdata;
+
     err = ecu_config_global_get_global_engine_config(&ctx->engine_config);
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 

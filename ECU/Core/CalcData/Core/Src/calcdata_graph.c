@@ -346,3 +346,24 @@ error_t core_calcdata_graph_build(const ecu_config_calcdata_t *config, ecu_core_
 
   return err;
 }
+
+error_t core_calcdata_plan_configure(ecu_core_ctx_t *ctx)
+{
+  RETURN_IF(ctx == NULL || ctx->calcdata == NULL || ctx->calibration == NULL, E_PARAM);
+
+  memset(ctx->calcdata->previous, 0, sizeof(ctx->calcdata->previous));
+  return core_calcdata_graph_build(&ctx->calibration->calcdata, &ctx->calcdata->plan);
+}
+
+void core_calcdata_history_commit(ecu_core_ctx_t *ctx)
+{
+  const ecu_core_calcdata_plan_t *plan = &ctx->calcdata->plan;
+  ecu_config_calcdata_relation_input_source_index_t source;
+
+  for(uint32_t i = 0; i < plan->history_count; i++) {
+    source = plan->history_sources[i];
+    for(ecu_bank_t b = 0; b < ctx->runtime.global.banks_count; b++) {
+      ctx->calcdata->previous[b][source] = ctx->runtime.banked.source.banks[b].inputs[source].value;
+    }
+  }
+}

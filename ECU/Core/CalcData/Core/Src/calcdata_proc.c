@@ -694,6 +694,24 @@ INLINE error_t core_calcdata_proc_get_output_ptr(ecu_core_ctx_t *ctx, ecu_bank_t
   return err;
 }
 
+// A previous sample must never populate the current sample's interpolation cache.
+STATIC_INLINE const ecu_core_runtime_value_ctx_t *calcdata_proc_axis(ecu_core_ctx_t *ctx, ecu_bank_t bank,
+    const ecu_config_calcdata_relation_input_select_t *axis, ecu_core_runtime_interpolation_ctx_t **interp,
+    ecu_core_runtime_interpolation_ctx_t *previous)
+{
+  ecu_core_runtime_banked_source_bank_input_ctx_t *input;
+
+  if(axis->time == CALCDATA_DEPENDENCY_PREVIOUS) {
+    previous->valid = false;
+    *interp = previous;
+    return &ctx->calcdata->previous[bank][axis->source];
+  }
+
+  input = &ctx->runtime.banked.source.banks[bank].inputs[axis->source];
+  *interp = &input->interpolation[axis->variant];
+  return &input->value;
+}
+
 error_t core_calcdata_proc_calc_output(ecu_core_ctx_t *ctx,
     ecu_config_calcdata_output_data_index_t output_data_index,
     ecu_config_calcdata_output_varianted_index_t variant,
@@ -711,10 +729,12 @@ error_t core_calcdata_proc_calc_output(ecu_core_ctx_t *ctx,
   const ecu_config_calcdata_relation_input_select_t *source_x, *source_y;
   const float *source_data_x, *source_data_y, *dest_data;
 
-  ecu_core_runtime_banked_source_bank_input_ctx_t *source_values_x[ECU_BANK_MAX];
-  ecu_core_runtime_banked_source_bank_input_ctx_t *source_values_y[ECU_BANK_MAX];
+  const ecu_core_runtime_value_ctx_t *source_values_x[ECU_BANK_MAX];
+  const ecu_core_runtime_value_ctx_t *source_values_y[ECU_BANK_MAX];
   ecu_core_runtime_interpolation_ctx_t *source_interp_x[ECU_BANK_MAX];
   ecu_core_runtime_interpolation_ctx_t *source_interp_y[ECU_BANK_MAX];
+  ecu_core_runtime_interpolation_ctx_t previous_x[ECU_BANK_MAX];
+  ecu_core_runtime_interpolation_ctx_t previous_y[ECU_BANK_MAX];
   uint32_t source_data_size_x, source_data_size_y;
   uint32_t dest_data_size;
   bool banks_equal = true;
@@ -765,17 +785,16 @@ error_t core_calcdata_proc_calc_output(ecu_core_ctx_t *ctx,
 
         if(source_data_size_x == dest_data_size) {
           for(ecu_bank_t b = 0; b < banks_count; b++) {
-            source_values_x[b] = &ctx->runtime.banked.source.banks[b].inputs[source_x->source];
-            source_interp_x[b] = &source_values_x[b]->interpolation[source_x->variant];
-            if(banks_equal && b && ecu_value_equals(&source_values_x[0]->value, &source_values_x[b]->value) == false) {
+            source_values_x[b] = calcdata_proc_axis(ctx, b, source_x, &source_interp_x[b], &previous_x[b]);
+            if(banks_equal && b && ecu_value_equals(source_values_x[0], source_values_x[b]) == false) {
               banks_equal = false;
             }
           }
 
           for(ecu_bank_t b = 0; b < banks_count; b++) {
-            if(source_values_x[b]->value.valid) {
+            if(source_values_x[b]->valid) {
               if(!source_interp_x[b]->valid) {
-                source_interp_x[b]->ctx = math_interpolate_input(source_values_x[b]->value.value, source_data_x, source_data_size_x);
+                source_interp_x[b]->ctx = math_interpolate_input(source_values_x[b]->value, source_data_x, source_data_size_x);
                 source_interp_x[b]->valid = true;
               }
               output_value[b].value = math_interpolate_1d_ex(&source_interp_x[b]->ctx, dest_data, limit);
@@ -810,27 +829,25 @@ error_t core_calcdata_proc_calc_output(ecu_core_ctx_t *ctx,
 
         if(source_data_size_x == dest_data_size && source_data_size_y == dest_data_size) {
           for(ecu_bank_t b = 0; b < banks_count; b++) {
-            source_values_x[b] = &ctx->runtime.banked.source.banks[b].inputs[source_x->source];
-            source_values_y[b] = &ctx->runtime.banked.source.banks[b].inputs[source_y->source];
-            source_interp_x[b] = &source_values_x[b]->interpolation[source_x->variant];
-            source_interp_y[b] = &source_values_y[b]->interpolation[source_y->variant];
+            source_values_x[b] = calcdata_proc_axis(ctx, b, source_x, &source_interp_x[b], &previous_x[b]);
+            source_values_y[b] = calcdata_proc_axis(ctx, b, source_y, &source_interp_y[b], &previous_y[b]);
 
             if(banks_equal && b && (
-                ecu_value_equals(&source_values_x[0]->value, &source_values_x[b]->value) == false ||
-                ecu_value_equals(&source_values_y[0]->value, &source_values_y[b]->value) == false)) {
+                ecu_value_equals(source_values_x[0], source_values_x[b]) == false ||
+                ecu_value_equals(source_values_y[0], source_values_y[b]) == false)) {
               banks_equal = false;
             }
           }
 
           for(ecu_bank_t b = 0; b < banks_count; b++) {
-            if(source_values_x[b]->value.valid && source_values_y[b]->value.valid) {
+            if(source_values_x[b]->valid && source_values_y[b]->valid) {
               if(!source_interp_x[b]->valid) {
-                source_interp_x[b]->ctx = math_interpolate_input(source_values_x[b]->value.value, source_data_x, source_data_size_x);
+                source_interp_x[b]->ctx = math_interpolate_input(source_values_x[b]->value, source_data_x, source_data_size_x);
                 source_interp_x[b]->valid = true;
               }
 
               if(!source_interp_y[b]->valid) {
-                source_interp_y[b]->ctx = math_interpolate_input(source_values_y[b]->value.value, source_data_y, source_data_size_y);
+                source_interp_y[b]->ctx = math_interpolate_input(source_values_y[b]->value, source_data_y, source_data_size_y);
                 source_interp_y[b]->valid = true;
               }
               output_value[b].value = math_interpolate_2d_ex(

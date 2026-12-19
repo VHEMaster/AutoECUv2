@@ -7,6 +7,7 @@
 
 #include "calcdata_graph.h"
 #include "config_calcdata.h"
+#include "calcdata_proc.h"
 #include <assert.h>
 #include <stdio.h>
 
@@ -22,6 +23,61 @@ static uint32_t position(uint32_t node)
   }
 
   return CALCDATA_NODE_MAX;
+}
+
+static void test_history(void)
+{
+  static ecu_core_ctx_t ctx;
+  static ecu_core_calcdata_execution_ctx_t execution;
+  static ecu_config_engine_calibration_t calibration;
+  static ecu_core_runtime_value_ctx_t values[ECU_BANK_MAX][ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_MAX + 1][ECU_CALCDATA_BANK_READ_PARAM_MAX];
+  const ecu_config_calcdata_output_data_index_t output = CALCDATA_OUTPUT_IAT_ALPHA_BLENDING;
+  const ecu_config_calcdata_relation_input_source_index_t source = CALCDATA_RELATION_INPUT_SOURCE_SENSOR_GLOBAL_CKP_RPM;
+  ecu_config_calcdata_output_data_item_t *variants = calibration.calcdata.output_data.items[output].variants;
+  ecu_core_runtime_global_ctx_t *global = &ctx.runtime.global;
+  ecu_core_runtime_value_ctx_t *result;
+  ecu_core_runtime_value_ctx_t sample = { .valid = true };
+
+  ctx.calibration = &calibration;
+  ctx.calcdata = &execution;
+  global->banks_count = ECU_BANK_MAX;
+  assert(ecu_calibration_calcdata_get_default_config(0, &calibration.calcdata) == E_OK);
+  variants[1].data_1d.source_x.source = source;
+  variants[0] = variants[1];
+  variants[1].data_1d.source_x.time = CALCDATA_DEPENDENCY_CURRENT;
+  for(uint32_t i = 0; i < 16; i++) {
+    calibration.tables.tables_1d_16[1].table[i] = i;
+    calibration.tables.tables_1d_16[12].table[i] = i * 2;
+  }
+
+  assert(core_calcdata_plan_configure(&ctx) == E_OK);
+  assert(execution.plan.history_count == 1);
+  for(ecu_bank_t b = 0; b < ECU_BANK_MAX; b++) {
+    global->parameters.calcdata[ECU_CALCDATA_TYPE_BANK][b].params[ECU_COMMON_READ] = values[b][ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_MAX];
+    for(uint32_t i = 0; i < ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_MAX; i++) {
+      global->parameters_virtual[i].calcdata[ECU_CALCDATA_TYPE_BANK][b].params[ECU_COMMON_READ] = values[b][i];
+    }
+    sample.value = 2 + b;
+    assert(core_calcdata_proc_set_input(&ctx, b, source, &sample) == E_OK);
+  }
+
+  assert(core_calcdata_proc_calc_output(&ctx, output, CALCDATA_OUTPUT_VARIANTED_ITEM_MAX, NULL) == E_OK);
+  assert(!ctx.runtime.banked.source.banks[0].outputs[output].variants[0].valid);
+  core_calcdata_history_commit(&ctx);
+  sample.value = 9;
+  assert(core_calcdata_proc_set_input(&ctx, ECU_BANK_MAX, source, &sample) == E_OK);
+  assert(core_calcdata_proc_calc_output(&ctx, output, CALCDATA_OUTPUT_VARIANTED_ITEM_MAX, NULL) == E_OK);
+  for(ecu_bank_t b = 0; b < ECU_BANK_MAX; b++) {
+    result = ctx.runtime.banked.source.banks[b].outputs[output].variants;
+    assert(result[0].valid && result[0].value == (2 + b) * 2);
+    assert(result[1].valid && result[1].value == 18);
+  }
+
+  assert(core_calcdata_proc_set_input(&ctx, ECU_BANK_MAX, source, NULL) == E_OK);
+  core_calcdata_history_commit(&ctx);
+  assert(!execution.previous[0][source].valid);
+  assert(core_calcdata_plan_configure(&ctx) == E_OK);
+  assert(!execution.previous[1][source].valid);
 }
 
 int main(void)
@@ -76,6 +132,7 @@ int main(void)
     }
   }
 
+  test_history();
   puts("CalcData graph tests passed");
   return 0;
 }

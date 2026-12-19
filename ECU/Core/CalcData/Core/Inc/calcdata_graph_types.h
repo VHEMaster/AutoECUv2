@@ -32,4 +32,18 @@ typedef struct {
 
 _Static_assert(CALCDATA_NODE_MAX <= UINT8_MAX, "CalcData node index overflow");
 
+typedef struct {
+    uint8_t nodes[CALCDATA_NODE_MAX];
+    uint8_t count;
+    uint8_t cycle_length;
+    uint8_t failed_node;
+    uint8_t history_sources[CALCDATA_RELATION_INPUT_SOURCE_MAX];
+    uint8_t history_count;
+}ecu_core_calcdata_plan_t;
+
+typedef struct {
+    ecu_core_calcdata_plan_t plan;
+    ecu_core_runtime_value_ctx_t previous[ECU_BANK_MAX][CALCDATA_RELATION_INPUT_SOURCE_MAX];
+}ecu_core_calcdata_execution_ctx_t;
+
 #endif /* CORE_CALCDATA_CORE_INC_CALCDATA_GRAPH_TYPES_H_ */
