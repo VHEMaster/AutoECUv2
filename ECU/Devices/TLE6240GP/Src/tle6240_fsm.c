@@ -52,9 +52,11 @@ ITCM_FUNC error_t tle6240_fsm(tle6240_ctx_t *ctx)
           ctx->output_temp = ctx->output_state;
           ctx->output_updated = false;
           ExitCritical(prim);
-          ctx->process_fsm = TLE6240_PROCESS_WRITE_1_TO_8;
-          ctx->ctrl = TLE6240_CTRL_CH1_CH8_OR_WRITE_OR;
-          ctx->data = ctx->output_temp & 0xFF;
+          if(ctx->half_initial_first) {
+            ctx->process_fsm = TLE6240_PROCESS_WRITE_1_TO_8;
+          } else {
+            ctx->process_fsm = TLE6240_PROCESS_WRITE_9_TO_16;
+          }
           err = E_AGAIN;
           continue;
         } else {
@@ -62,7 +64,7 @@ ITCM_FUNC error_t tle6240_fsm(tle6240_ctx_t *ctx)
         }
         break;
       case TLE6240_PROCESS_WRITE_1_TO_8:
-        err = tle6240_serial_operation(ctx, ctx->ctrl, ctx->data, &ctx->diag_hword);
+        err = tle6240_serial_operation(ctx, TLE6240_CTRL_CH1_CH8_OR_WRITE_OR, ctx->output_temp & 0xFF, &ctx->diag_hword);
         if(err == E_OK) {
           if(ctx->half_initial_first) {
             ctx->process_fsm = TLE6240_PROCESS_WRITE_9_TO_16;
@@ -70,8 +72,6 @@ ITCM_FUNC error_t tle6240_fsm(tle6240_ctx_t *ctx)
             ctx->diag.diag.hword[1] = ctx->diag_hword ^ 0xFFFF;
             ctx->process_fsm = TLE6240_PROCESS_ECHO_REQUEST;
           }
-          ctx->ctrl = TLE6240_CTRL_CH9_CH16_OR_WRITE_OR;
-          ctx->data = (ctx->output_temp >> 8) & 0xFF;
           err = E_AGAIN;
           continue;
         } else if(err != E_AGAIN) {
@@ -80,16 +80,14 @@ ITCM_FUNC error_t tle6240_fsm(tle6240_ctx_t *ctx)
         }
         break;
       case TLE6240_PROCESS_WRITE_9_TO_16:
-        err = tle6240_serial_operation(ctx, ctx->ctrl, ctx->data, &ctx->diag_hword);
+        err = tle6240_serial_operation(ctx, TLE6240_CTRL_CH9_CH16_OR_WRITE_OR, ctx->output_temp >> 8, &ctx->diag_hword);
         if(err == E_OK) {
           if(!ctx->half_initial_first) {
-            ctx->process_fsm = TLE6240_PROCESS_WRITE_9_TO_16;
+            ctx->process_fsm = TLE6240_PROCESS_WRITE_1_TO_8;
           } else {
             ctx->diag.diag.hword[0] = ctx->diag_hword ^ 0xFFFF;
             ctx->process_fsm = TLE6240_PROCESS_ECHO_REQUEST;
           }
-          ctx->process_fsm = TLE6240_PROCESS_ECHO_REQUEST;
-          ctx->ctrl = TLE6240_CTRL_CH1_CH8_ECHO;
           err = E_AGAIN;
           continue;
         } else if(err != E_AGAIN) {
@@ -98,7 +96,7 @@ ITCM_FUNC error_t tle6240_fsm(tle6240_ctx_t *ctx)
         }
         break;
       case TLE6240_PROCESS_ECHO_REQUEST:
-        err = tle6240_serial_operation(ctx, ctx->ctrl, ctx->data, &ctx->diag_hword);
+        err = tle6240_serial_operation(ctx, TLE6240_CTRL_CH1_CH8_ECHO, 0, &ctx->diag_hword);
         if(err == E_OK) {
           if(ctx->half_initial_first) {
             ctx->diag.diag.hword[1] = ctx->diag_hword ^ 0xFFFF;
