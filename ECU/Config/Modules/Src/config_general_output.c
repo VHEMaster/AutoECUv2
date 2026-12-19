@@ -90,6 +90,28 @@ static const general_output_config_t ecu_modules_general_output_config_default =
             },
             .calcdata = { .threshold_on = 0.5f, .threshold_off = 0.5f },
         },
+        [3] = { // Tachometer, 2 pulses per revolution
+            .enabled = true,
+            .output_pin = ECU_OUT_PORT1_PIN2,
+            .mode = GENERAL_OUTPUT_MODE_FREQUENCY,
+            .source = GENERAL_OUTPUT_SOURCE_CALCDATA,
+            .frequency = {
+                .dutycycle = 0.5f,
+                .gain = 2.0f / 60.0f,
+                .offset = 0.0f,
+            },
+        },
+        [4] = { // Speedometer, 6000 pulses per km
+            .enabled = true,
+            .output_pin = ECU_OUT_PORT1_PIN1,
+            .mode = GENERAL_OUTPUT_MODE_FREQUENCY,
+            .source = GENERAL_OUTPUT_SOURCE_CALCDATA,
+            .frequency = {
+                .dutycycle = 0.5f,
+                .gain = 6000.0f / 3600.0f,
+                .offset = 0.0f,
+            },
+        },
     },
 };
 
