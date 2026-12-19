@@ -202,9 +202,16 @@ typedef enum {
   CALCDATA_IDLE_REGULATOR_MAX
 }ecu_config_calcdata_setup_idle_regulator_mode_t;
 
+typedef enum {
+  CALCDATA_DEPENDENCY_CURRENT = 0,
+  CALCDATA_DEPENDENCY_PREVIOUS,
+  CALCDATA_DEPENDENCY_MAX
+}ecu_config_calcdata_dependency_time_t;
+
 typedef struct {
     ecu_config_calcdata_relation_input_source_index_t source;
     ecu_config_calcdata_relation_input_varianted_index_t variant;
+    ecu_config_calcdata_dependency_time_t time;
 }ecu_config_calcdata_relation_input_select_t;
 
 typedef struct {

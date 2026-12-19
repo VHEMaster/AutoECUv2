@@ -27,6 +27,7 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                         .source_y = {
                             .source = CALCDATA_RELATION_INPUT_SOURCE_CALC_CYCLE_CHARGE,
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
+                            .time = CALCDATA_DEPENDENCY_PREVIOUS,
                         },
                     },
                 },
@@ -38,6 +39,7 @@ static const ecu_config_calcdata_output_data_varianted_items_t cfg_output_data =
                         .source_x = {
                             .source = CALCDATA_RELATION_INPUT_SOURCE_CALC_MASS_AIR_FLOW,
                             .variant = CALCDATA_RELATION_INPUT_VARIANTED_ITEM_V1,
+                            .time = CALCDATA_DEPENDENCY_PREVIOUS,
                         },
                     },
                 },
