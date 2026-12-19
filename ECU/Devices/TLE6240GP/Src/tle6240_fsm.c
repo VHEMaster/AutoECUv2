@@ -26,6 +26,10 @@ ITCM_FUNC error_t tle6240_fsm(tle6240_ctx_t *ctx)
         if(gpio_valid(&ctx->init.reset_pin)) {
           gpio_set(&ctx->init.reset_pin);
         }
+        // Consume a pending echo before sending the first write.
+        err = tle6240_serial_operation(ctx, TLE6240_CTRL_CH1_CH8_FULL_DIAG, 0, NULL);
+        BREAK_IF(err != E_OK);
+
         ctx->output_updated = true;
         ctx->process_fsm = TLE6240_PROCESS_CONDITION;
         err = E_OK;

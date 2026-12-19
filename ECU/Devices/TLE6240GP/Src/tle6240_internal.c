@@ -29,6 +29,8 @@ ITCM_FUNC error_t tle6240_serial_operation(tle6240_ctx_t *ctx, uint8_t ctrl, uin
         }
       } else if(err == E_BUSY) {
         err = E_AGAIN;
+      } else if(err != E_AGAIN) {
+        ctx->spi_busy = false;
       }
     }
     break;
