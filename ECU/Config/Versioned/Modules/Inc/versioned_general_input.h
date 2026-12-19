@@ -54,6 +54,7 @@ typedef enum {
 
 typedef struct {
     general_input_pulse_source_t source;
+    uint16_t debounce_samples; // Additional consecutive samples at 20 kHz
     float frequency_min; // Hz
     float frequency_max;
     float dutycycle_min; // 0..1
