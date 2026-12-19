@@ -18,7 +18,7 @@
 #define TLE6240_DEFAULT_FAST_TO_SLOW_SLEW_US    (5 * TIME_US_IN_MS)
 
 #define TLE6240_SPI_MODE                    (SPI_MODE_1)
-#define TLE6240_ECHO_INCREMENT_VALUE        (0xF15A)
+#define TLE6240_ECHO_INCREMENT_VALUE        (0x5B)
 
 #define TLE6240_CTRL_CH1_CH8_FULL_DIAG      (0x00)
 #define TLE6240_CTRL_CH1_CH8_STATE_DIAG     (0xC0)
@@ -100,10 +100,8 @@ typedef struct {
     bool spi_busy;
     bool ready;
     bool half_initial_first;
-    uint16_t echo_value;
+    uint8_t echo_value;
 
-    uint8_t ctrl;
-    uint8_t data;
     uint16_t diag_hword;
 
     uint16_t tx_payload;

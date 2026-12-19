@@ -104,8 +104,6 @@ ITCM_FUNC error_t tle6240_fsm(tle6240_ctx_t *ctx)
             ctx->diag.diag.hword[0] = ctx->diag_hword ^ 0xFFFF;
           }
           ctx->process_fsm = TLE6240_PROCESS_ECHO_CHECK;
-          ctx->ctrl = (ctx->echo_value >> 8) & 0xFF;
-          ctx->data = ctx->echo_value & 0xFF;
           err = E_AGAIN;
           continue;
         } else if(err != E_AGAIN) {
@@ -114,7 +112,8 @@ ITCM_FUNC error_t tle6240_fsm(tle6240_ctx_t *ctx)
         }
         break;
       case TLE6240_PROCESS_ECHO_CHECK:
-        err = tle6240_serial_operation(ctx, ctx->ctrl, ctx->data, &ctx->diag_hword);
+        // A missed echo request must leave the outputs unchanged.
+        err = tle6240_serial_operation(ctx, TLE6240_CTRL_CH1_CH8_FULL_DIAG, ctx->echo_value, &ctx->diag_hword);
         if(err == E_OK) {
           if(ctx->diag_hword == ctx->echo_value) {
             ctx->echo_value += TLE6240_ECHO_INCREMENT_VALUE;
