@@ -52,8 +52,16 @@ typedef enum {
   GENERAL_INPUT_PULSE_MAX
 }general_input_pulse_source_t;
 
+typedef enum {
+  GENERAL_INPUT_FILTER_NONE = 0,
+  GENERAL_INPUT_FILTER_LPF,
+  GENERAL_INPUT_FILTER_MAX
+}general_input_filter_t;
+
 typedef struct {
     general_input_pulse_source_t source;
+    general_input_filter_t filter;
+    float lpf_alpha; // Weight of each new period, (0..1]
     uint16_t debounce_samples; // Additional consecutive samples at 20 kHz
     uint16_t valid_pulses;
     bool wait_for_valid_pulses;
