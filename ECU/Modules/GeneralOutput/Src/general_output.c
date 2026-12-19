@@ -9,6 +9,10 @@
 #include "math_fast.h"
 #include "powermoding.h"
 
+// Q16 Hz keeps integer frequencies exact at the fast loop sample rate.
+#define GENERAL_OUTPUT_DDS_SCALE    (65536u)
+#define GENERAL_OUTPUT_DDS_PERIOD   (TIME_FAST_LOOP_FREQUENCY * GENERAL_OUTPUT_DDS_SCALE)
+
 error_t general_output_init(general_output_ctx_t *ctx)
 {
   error_t err = E_OK;
@@ -34,6 +38,7 @@ error_t general_output_reset(general_output_ctx_t *ctx)
 
   ctx->configured = false;
   ctx->active_mask = 0u;
+  ctx->dds_mask = 0u;
   ctx->previous_mode = POWERMODING_MODE_UNKNOWN;
   ctx->mode_seen = false;
 
@@ -96,6 +101,19 @@ static error_t general_output_channel_configure(general_output_channel_ctx_t *ch
   error_t err = E_OK;
 
   do {
+    BREAK_IF_ACTION(config->mode >= GENERAL_OUTPUT_MODE_MAX, err = E_PARAM);
+    if(config->mode == GENERAL_OUTPUT_MODE_PWM) {
+      BREAK_IF_ACTION(!fast_isfinite(config->pwm.frequency) || config->pwm.frequency <= 0.0f ||
+          config->pwm.frequency > GENERAL_OUTPUT_FREQUENCY_MAX || !fast_isfinite(config->pwm.gain) ||
+          !fast_isfinite(config->pwm.offset), err = E_PARAM);
+    } else if(config->mode == GENERAL_OUTPUT_MODE_FREQUENCY) {
+      BREAK_IF_ACTION(!fast_isfinite(config->frequency.dutycycle) || config->frequency.dutycycle < 0.0f ||
+          config->frequency.dutycycle > 1.0f || !fast_isfinite(config->frequency.gain) ||
+          !fast_isfinite(config->frequency.offset), err = E_PARAM);
+    }
+    BREAK_IF_ACTION(config->mode != GENERAL_OUTPUT_MODE_DIGITAL &&
+        config->feedback.source != GENERAL_OUTPUT_FEEDBACK_DISABLED, err = E_PARAM);
+
     BREAK_IF_ACTION(!fast_isfinite(config->calcdata.threshold_on) || !fast_isfinite(config->calcdata.threshold_off) ||
         config->calcdata.threshold_on < config->calcdata.threshold_off ||
         config->delay_on > TIME_TIMEBASE_MASK || config->delay_off > TIME_TIMEBASE_MASK, err = E_PARAM);
@@ -157,6 +175,9 @@ error_t general_output_configure(general_output_ctx_t *ctx, const general_output
       BREAK_IF(err != E_OK);
 
       ctx->active_mask |= 1u << i;
+      if(config->channels[i].mode != GENERAL_OUTPUT_MODE_DIGITAL) {
+        ctx->dds_mask |= 1u << i;
+      }
     }
     BREAK_IF_ACTION(err != E_OK, (void)general_output_reset(ctx));
 
@@ -364,6 +385,86 @@ static void general_output_process(general_output_channel_ctx_t *channel,
   } while(0);
 }
 
+static void general_output_dds_update(general_output_channel_ctx_t *channel,
+    const general_output_channel_config_t *config)
+{
+  general_output_dds_t *dds = &channel->dds;
+  general_output_data_t *data = &channel->data;
+  const general_output_inputs_t *inputs = &channel->inputs;
+  float frequency = 0.0f;
+  float dutycycle = 0.0f;
+  uint32_t increment = 0u;
+  uint32_t threshold = 0u;
+  uint32_t prim;
+
+  data->force_active = inputs->force.valid && fast_isfinite(inputs->force.value);
+  data->calcdata.valid = inputs->value.valid && fast_isfinite(inputs->value.value);
+  if(data->calcdata.valid) {
+    if(config->mode == GENERAL_OUTPUT_MODE_PWM) {
+      frequency = config->pwm.frequency;
+      dutycycle = inputs->value.value * config->pwm.gain + config->pwm.offset;
+    } else {
+      frequency = inputs->value.value * config->frequency.gain + config->frequency.offset;
+      dutycycle = config->frequency.dutycycle;
+    }
+    data->calcdata.valid = fast_isfinite(frequency) && fast_isfinite(dutycycle);
+  }
+
+  if(data->calcdata.valid) {
+    frequency = CLAMPF(frequency, 0.0f, GENERAL_OUTPUT_FREQUENCY_MAX);
+    dutycycle = CLAMPF(dutycycle, 0.0f, 1.0f);
+    increment = (uint32_t)(frequency * GENERAL_OUTPUT_DDS_SCALE + 0.5f);
+    threshold = increment ? (uint32_t)(dutycycle * GENERAL_OUTPUT_DDS_PERIOD) : 0u;
+  }
+  data->calcdata.value = threshold != 0u;
+  data->failsafe_active = !data->calcdata.valid && !data->force_active;
+  data->requested = data->calcdata.valid ? data->calcdata.value : config->failsafe_value;
+  if(data->force_active || !data->calcdata.valid) {
+    bool active = data->force_active ? inputs->force.value > ECU_RUNTIME_PARAMETER_FALSE : config->failsafe_value;
+    increment = 0u;
+    threshold = active ? GENERAL_OUTPUT_DDS_PERIOD : 0u;
+  }
+
+  prim = EnterCritical();
+  if(!increment || !dds->increment) {
+    dds->phase = 0u;
+  }
+  if(!dds->phase || !threshold || threshold == GENERAL_OUTPUT_DDS_PERIOD) {
+    dds->threshold = threshold;
+  }
+  dds->increment = increment;
+  dds->next_threshold = threshold;
+  ExitCritical(prim);
+}
+
+ITCM_FUNC void general_output_loop_fast(general_output_ctx_t *ctx)
+{
+  if(ctx->configured) {
+    for(uint32_t i, mask = ctx->dds_mask; mask != 0u; mask &= mask - 1u) {
+      i = POSITION_VAL(mask);
+      general_output_channel_ctx_t *channel = &ctx->channels[i];
+      general_output_dds_t *dds = &channel->dds;
+      general_output_value_t *active = &channel->data.active;
+      bool target = dds->phase < dds->threshold;
+
+      dds->phase += dds->increment;
+      if(dds->phase >= GENERAL_OUTPUT_DDS_PERIOD) {
+        dds->phase -= GENERAL_OUTPUT_DDS_PERIOD;
+        dds->threshold = dds->next_threshold;
+      }
+
+      CONTINUE_IF(active->valid && active->value == target);
+      if(channel->locked && output_set_value(channel->output_id, target ^ ctx->config.channels[i].inverted) != E_OK) {
+        active->valid = false;
+        channel->diag.output_drive_error = true;
+        continue;
+      }
+      active->value = target;
+      active->valid = true;
+    }
+  }
+}
+
 void general_output_loop_slow(general_output_ctx_t *ctx)
 {
   time_us_t now = time_now_us();
@@ -376,6 +477,10 @@ void general_output_loop_slow(general_output_ctx_t *ctx)
     }
     for(uint32_t i, mask = ctx->active_mask; mask != 0u; mask &= mask - 1u) {
       i = POSITION_VAL(mask);
+      if(ctx->config.channels[i].mode != GENERAL_OUTPUT_MODE_DIGITAL) {
+        general_output_dds_update(&ctx->channels[i], &ctx->config.channels[i]);
+        continue;
+      }
       general_output_powermoding(&ctx->channels[i], &ctx->config.channels[i].powermoding,
           ctx->previous_mode, mode, !ctx->mode_seen, now);
       general_output_process(&ctx->channels[i], &ctx->config.channels[i], now);

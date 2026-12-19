@@ -14,6 +14,26 @@
 #include "powermoding_types.h"
 
 #define GENERAL_OUTPUT_CHANNELS_MAX (32u)
+#define GENERAL_OUTPUT_FREQUENCY_MAX (1000.0f)
+
+typedef enum {
+  GENERAL_OUTPUT_MODE_DIGITAL = 0,
+  GENERAL_OUTPUT_MODE_PWM,
+  GENERAL_OUTPUT_MODE_FREQUENCY,
+  GENERAL_OUTPUT_MODE_MAX
+}general_output_mode_t;
+
+typedef struct {
+    float frequency; // Hz
+    float gain;
+    float offset;
+}general_output_pwm_config_t;
+
+typedef struct {
+    float dutycycle; // 0..1
+    float gain;
+    float offset;
+}general_output_frequency_config_t;
 
 typedef enum {
   GENERAL_OUTPUT_CONFIG_VERSION_V1 = 0,
@@ -83,6 +103,9 @@ typedef struct {
 typedef struct {
     bool enabled;
     ecu_gpio_output_pin_t output_pin;
+    general_output_mode_t mode;
+    general_output_pwm_config_t pwm;
+    general_output_frequency_config_t frequency;
     bool inverted;
     bool failsafe_value;
     time_delta_us_t delay_on;
