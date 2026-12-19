@@ -87,6 +87,8 @@ static error_t general_input_channel_configure(general_input_channel_ctx_t *chan
       if(pulse->filter == GENERAL_INPUT_FILTER_LPF) {
         BREAK_IF_ACTION(!fast_isfinite(pulse->lpf_alpha) || pulse->lpf_alpha <= 0.0f ||
             pulse->lpf_alpha > 1.0f, err = E_PARAM);
+      } else if(pulse->filter == GENERAL_INPUT_FILTER_RMS) {
+        BREAK_IF_ACTION(!pulse->rms_samples || pulse->rms_samples > GENERAL_INPUT_RMS_SAMPLES_MAX, err = E_PARAM);
       }
       if(pulse->wait_for_valid_pulses) {
         BREAK_IF_ACTION(!pulse->valid_pulses, err = E_PARAM);
@@ -312,8 +314,30 @@ static void general_input_pulse_invalid(general_input_channel_ctx_t *channel,
 {
   channel->valid_pulses = 0u;
   channel->filter_ready = false;
+  channel->rms.count = 0u;
+  channel->rms.index = 0u;
   channel->data.value.value = config->failsafe_value;
   channel->data.value.valid = config->failsafe_valid && !config->pulse.wait_for_valid_pulses;
+}
+
+static float general_input_rms(general_input_rms_t *rms, uint8_t samples, float value)
+{
+  float sum = 0.0f;
+
+  rms->squares[rms->index++] = value * value;
+  if(rms->index >= samples) {
+    rms->index = 0u;
+  }
+  if(rms->count < samples) {
+    rms->count++;
+  }
+
+  // Recompute the bounded sum to avoid drift when long periods leave the window.
+  for(uint32_t i = 0; i < rms->count; i++) {
+    sum += rms->squares[i];
+  }
+
+  return fast_sqrt(sum / rms->count);
 }
 
 static void general_input_pulse_process(general_input_channel_ctx_t *channel,
@@ -361,6 +385,8 @@ static void general_input_pulse_process(general_input_channel_ctx_t *channel,
       }
       channel->filtered = value;
       channel->filter_ready = true;
+    } else if(pulse->filter == GENERAL_INPUT_FILTER_RMS) {
+      value = general_input_rms(&channel->rms, pulse->rms_samples, value);
     }
 
     value = value * pulse->gain + pulse->offset;
