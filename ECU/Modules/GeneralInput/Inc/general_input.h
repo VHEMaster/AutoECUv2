@@ -44,9 +44,16 @@ typedef struct {
 }general_input_capture_t;
 
 typedef struct {
+    float squares[GENERAL_INPUT_RMS_SAMPLES_MAX];
+    uint8_t index;
+    uint8_t count;
+}general_input_rms_t;
+
+typedef struct {
     general_input_data_t data;
     general_input_diag_t diag;
     general_input_capture_t capture;
+    general_input_rms_t rms;
     uint16_t valid_pulses;
     float filtered;
     bool filter_ready;

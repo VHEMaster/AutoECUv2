@@ -13,6 +13,7 @@
 #include "time.h"
 
 #define GENERAL_INPUT_CHANNELS_MAX (32u)
+#define GENERAL_INPUT_RMS_SAMPLES_MAX (64u)
 
 typedef enum {
   GENERAL_INPUT_CONFIG_VERSION_V1 = 0,
@@ -66,6 +67,7 @@ typedef struct {
     general_input_filter_t filter;
     float lpf_alpha;
     uint16_t debounce_samples;
+    uint8_t rms_samples;
     float frequency_min;
     float frequency_max;
     float dutycycle_min;
