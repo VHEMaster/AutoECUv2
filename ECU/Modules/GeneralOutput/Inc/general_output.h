@@ -40,7 +40,15 @@ typedef struct {
 }general_output_inputs_t;
 
 typedef struct {
+    uint32_t phase;
+    uint32_t increment;
+    uint32_t threshold;
+    uint32_t next_threshold;
+}general_output_dds_t;
+
+typedef struct {
     general_output_inputs_t inputs;
+    general_output_dds_t dds;
     general_output_data_t data;
     general_output_diag_t diag;
     input_id_t feedback_id;
@@ -66,6 +74,7 @@ typedef struct {
     ecu_powermoding_mode_t previous_mode;
     bool mode_seen;
     uint32_t active_mask;
+    uint32_t dds_mask;
     bool ready;
     bool configured;
 }general_output_ctx_t;
@@ -73,6 +82,7 @@ typedef struct {
 error_t general_output_init(general_output_ctx_t *ctx);
 error_t general_output_configure(general_output_ctx_t *ctx, const general_output_config_t *config);
 error_t general_output_reset(general_output_ctx_t *ctx);
+void general_output_loop_fast(general_output_ctx_t *ctx);
 void general_output_loop_slow(general_output_ctx_t *ctx);
 error_t general_output_get_data(const general_output_ctx_t *ctx, uint32_t channel, general_output_data_t *data);
 error_t general_output_get_diag(const general_output_ctx_t *ctx, uint32_t channel, general_output_diag_t *diag);
