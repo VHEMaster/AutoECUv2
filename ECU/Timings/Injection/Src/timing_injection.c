@@ -686,6 +686,13 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                         if(runtime_cy->initialized) {
                           memset(runtime_cy, 0, sizeof(*runtime_cy));
                         }
+                        if(cy_opposite < cy && !group_config->cylinders[cy_opposite].disabled) {
+                          runtime_cy->final_phase = runtime_gr->cylinders[cy_opposite].final_phase;
+                          runtime_cy->final_time_pulse = runtime_gr->cylinders[cy_opposite].final_time_pulse;
+                        } else {
+                          runtime_cy->final_phase = 0.0f;
+                          runtime_cy->final_time_pulse = 0;
+                        }
                         runtime_ignition->cylinders[cy].ignition_inhibition =
                             runtime_ignition->cylinders[cy_opposite].ignition_inhibition;
                         continue;
@@ -779,7 +786,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                       if(!runtime_cy->scheduled && !runtime_cy->injected) {
                         degrees_before_prepare = degrees_before_inject_cur - signal_prepare_advance_cy;
                         if(degrees_before_prepare < 0.0f) {
-                          runtime_cy->phase = injection_phase_cy;
+                          runtime_cy->final_phase = injection_phase_cy;
                           runtime_cy->time_lag = lag_time_cy;
                           runtime_cy->time_inject = injection_time_cy;
 
@@ -802,7 +809,6 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                             runtime_cy->dutycycle_limit_flag = false;
                           }
 
-                          runtime_cy->time_pulse = pulse_time_cy;
                           runtime_cy->dutycycle = dutycycle_cy;
 
                           if(pulse_time_cy > 0.0f) {
@@ -813,6 +819,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                               time_to_activate = time_sub(crankshaft_data_cy->sensor_data.current.timestamp, -delta_us);
                             }
                             time_to_inject = time_add(time_to_activate, LROUNDF(pulse_time_cy));
+                            runtime_cy->final_time_pulse = time_diff(time_to_inject, time_to_activate);
 
                             runtime_cy->time_start = time_now_tick();
                             err = timing_pulse_schedule(cy_config->output_pin,
@@ -821,6 +828,8 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                             runtime_cy->time_end = time_now_tick();
                             runtime_cy->time_diff = time_diff(runtime_cy->time_end, runtime_cy->time_start) * TIME_US_IN_TICK;
                             BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
+                          } else {
+                            runtime_cy->final_time_pulse = 0;
                           }
 
                           runtime_cy->scheduled = true;
@@ -862,6 +871,8 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                         }
                       }
                     } else {
+                      runtime_cy->final_phase = 0.0f;
+                      runtime_cy->final_time_pulse = 0;
                       if(runtime->inhibited == true) {
                         runtime_cy->initialized = false;
                         runtime_cy->scheduled = false;
@@ -884,6 +895,9 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                   } else {
                     if(runtime_cy->initialized) {
                       memset(runtime_cy, 0, sizeof(*runtime_cy));
+                    } else {
+                      runtime_cy->final_phase = 0.0f;
+                      runtime_cy->final_time_pulse = 0;
                     }
                   }
                 }

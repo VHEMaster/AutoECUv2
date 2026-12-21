@@ -18,10 +18,10 @@ typedef struct {
     bool injected;
     bool dutycycle_limit_flag;
 
-    float phase;
+    float final_phase;
     float time_lag;
     float time_inject;
-    float time_pulse;
+    time_delta_us_t final_time_pulse;
     float degrees_per_cycle;
     float degrees_before_inject;
     float dutycycle;
