@@ -193,6 +193,14 @@ static void calcdata_timing_read_injection(ecu_core_ctx_t *ctx, void *userdata)
       param_index = param_index_base_cy + ECU_TIMING_INJECTION_READ_PARAM_GR1_CY1_PHASE - ECU_TIMING_INJECTION_READ_PARAM_GR1_CY1_START;
       params_rd_ctx[param_index].value = runtime_cy->final_phase;
       params_rd_ctx[param_index].valid = true;
+
+      param_index = param_index_base_cy + ECU_TIMING_INJECTION_READ_PARAM_GR1_CY1_TIME_INJECT - ECU_TIMING_INJECTION_READ_PARAM_GR1_CY1_START;
+      params_rd_ctx[param_index].value = runtime_cy->time_inject;
+      params_rd_ctx[param_index].valid = true;
+
+      param_index = param_index_base_cy + ECU_TIMING_INJECTION_READ_PARAM_GR1_CY1_DUTYCYCLE - ECU_TIMING_INJECTION_READ_PARAM_GR1_CY1_START;
+      params_rd_ctx[param_index].value = runtime_cy->dutycycle;
+      params_rd_ctx[param_index].valid = true;
     }
   }
 }

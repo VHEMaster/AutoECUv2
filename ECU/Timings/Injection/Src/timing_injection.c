@@ -689,9 +689,13 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                         if(cy_opposite < cy && !group_config->cylinders[cy_opposite].disabled) {
                           runtime_cy->final_phase = runtime_gr->cylinders[cy_opposite].final_phase;
                           runtime_cy->final_time_pulse = runtime_gr->cylinders[cy_opposite].final_time_pulse;
+                          runtime_cy->time_inject = runtime_gr->cylinders[cy_opposite].time_inject;
+                          runtime_cy->dutycycle = runtime_gr->cylinders[cy_opposite].dutycycle;
                         } else {
                           runtime_cy->final_phase = 0.0f;
                           runtime_cy->final_time_pulse = 0;
+                          runtime_cy->time_inject = 0.0f;
+                          runtime_cy->dutycycle = 0.0f;
                         }
                         runtime_ignition->cylinders[cy].ignition_inhibition =
                             runtime_ignition->cylinders[cy_opposite].ignition_inhibition;
@@ -873,6 +877,8 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                     } else {
                       runtime_cy->final_phase = 0.0f;
                       runtime_cy->final_time_pulse = 0;
+                      runtime_cy->time_inject = 0.0f;
+                      runtime_cy->dutycycle = 0.0f;
                       if(runtime->inhibited == true) {
                         runtime_cy->initialized = false;
                         runtime_cy->scheduled = false;
@@ -898,6 +904,8 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                     } else {
                       runtime_cy->final_phase = 0.0f;
                       runtime_cy->final_time_pulse = 0;
+                      runtime_cy->time_inject = 0.0f;
+                      runtime_cy->dutycycle = 0.0f;
                     }
                   }
                 }
