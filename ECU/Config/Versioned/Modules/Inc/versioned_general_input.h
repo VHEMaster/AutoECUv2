@@ -22,6 +22,7 @@ typedef enum {
 typedef enum {
   GENERAL_INPUT_PROCESSING_DIGITAL = 0,
   GENERAL_INPUT_PROCESSING_ANALOG,
+  GENERAL_INPUT_PROCESSING_PULSE,
   GENERAL_INPUT_PROCESSING_MAX
 }general_input_processing_t;
 
@@ -44,6 +45,23 @@ typedef struct {
     float value_off;
 }general_input_digital_config_t;
 
+typedef enum {
+  GENERAL_INPUT_PULSE_FREQUENCY = 0,
+  GENERAL_INPUT_PULSE_DUTYCYCLE,
+  GENERAL_INPUT_PULSE_PERIOD,
+  GENERAL_INPUT_PULSE_MAX
+}general_input_pulse_source_t;
+
+typedef struct {
+    general_input_pulse_source_t source;
+    float frequency_min;
+    float frequency_max;
+    float dutycycle_min;
+    float dutycycle_max;
+    float gain;
+    float offset;
+}general_input_pulse_config_t;
+
 typedef struct {
     bool enabled;
     ecu_gpio_input_pin_t input_pin;
@@ -51,6 +69,7 @@ typedef struct {
     general_input_processing_t processing;
     general_input_analog_config_t analog;
     general_input_digital_config_t digital;
+    general_input_pulse_config_t pulse;
     float failsafe_value;
     bool failsafe_valid;
     time_delta_us_t sample_timeout;

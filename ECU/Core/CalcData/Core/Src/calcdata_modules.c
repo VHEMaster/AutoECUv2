@@ -338,8 +338,9 @@ static void calcdata_module_write_general_input(ecu_core_ctx_t *ctx, ecu_module_
     err = ecu_modules_get_general_input_ctx(instance, &module);
     BREAK_IF(err != E_OK || module->configured == false);
 
-    for(uint32_t mask = module->active_mask; mask != 0u; mask &= mask - 1u) {
-      uint32_t i = POSITION_VAL(mask);
+    for(uint32_t i, mask = module->active_mask; mask != 0u; mask &= mask - 1u) {
+      i = POSITION_VAL(mask);
+
       module->channels[i].source = params[ECU_MODULE_GENERAL_INPUT_WRITE_PARAM_VALUE + i];
     }
   } while(0);
@@ -355,8 +356,8 @@ static void calcdata_module_write_general_output(ecu_core_ctx_t *ctx, ecu_module
     err = ecu_modules_get_general_output_ctx(instance, &module);
     BREAK_IF(err != E_OK || module->configured == false);
 
-    for(uint32_t mask = module->active_mask; mask != 0u; mask &= mask - 1u) {
-      uint32_t i = POSITION_VAL(mask);
+    for(uint32_t i, mask = module->active_mask; mask != 0u; mask &= mask - 1u) {
+      i = POSITION_VAL(mask);
       module->channels[i].inputs.value = params[ECU_MODULE_GENERAL_OUTPUT_WRITE_PARAM_VALUE + i];
       module->channels[i].inputs.force = params[ECU_MODULE_GENERAL_OUTPUT_WRITE_PARAM_FORCE + i];
       module->channels[i].inputs.feedback = params[ECU_MODULE_GENERAL_OUTPUT_WRITE_PARAM_FEEDBACK + i];
