@@ -79,7 +79,7 @@ static RAM_SECTION ecu_modules_wgcv_ctx_t ecu_modules_wgcv_ctx[ECU_MODULE_WGCV_M
 };
 
 static const bool ecu_sensors_wgcv_enabled_default[ECU_MODULE_WGCV_MAX] = {
-    [ECU_MODULE_WGCV_1] = true,
+    [ECU_MODULE_WGCV_1] = false,
     [ECU_MODULE_WGCV_2] = false,
 };
 
