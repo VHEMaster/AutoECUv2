@@ -90,6 +90,8 @@ static void calcdata_timing_read_ignition(ecu_core_ctx_t *ctx, void *userdata)
   error_t err;
   ecu_core_runtime_value_ctx_t *params_rd_ctx = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).timings[ECU_TIMING_TYPE_IGNITION][ECU_TIMING_IGNITION_1].params[ECU_COMMON_READ];
   ignition_runtime_ctx_t *dst_ctx;
+  const ignition_runtime_group_ctx_t *runtime_gr;
+  const ignition_runtime_group_cylinder_ctx_t *runtime_cy;
   ecu_timing_ignition_read_params_t param_index;
   ecu_timing_ignition_read_params_t param_index_base_gr;
   ecu_timing_ignition_read_params_t param_index_base_gr_cy;
@@ -101,20 +103,26 @@ static void calcdata_timing_read_ignition(ecu_core_ctx_t *ctx, void *userdata)
   }
 
   for(int i = 0; i < IGNITION_CONFIG_GROUP_MAX; i++) {
+    runtime_gr = &dst_ctx->groups[i];
     param_index_base_gr = ECU_TIMING_IGNITION_READ_PARAM_GR1_START + ((ECU_TIMING_IGNITION_READ_PARAM_GR1_END - ECU_TIMING_IGNITION_READ_PARAM_GR1_START + 1) * i);
     for(ecu_cylinder_t cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
+      runtime_cy = &runtime_gr->cylinders[cy];
       param_index_base_gr_cy = param_index_base_gr + ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_START + ((ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_END - ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_START + 1) * cy);
 
       param_index = param_index_base_gr_cy + ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_SATURATION_TIME - ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_START;
-      params_rd_ctx[param_index].value = dst_ctx->groups[i].cylinders[cy].saturation_time;
+      params_rd_ctx[param_index].value = runtime_cy->final_saturation_time;
       params_rd_ctx[param_index].valid = true;
 
       param_index = param_index_base_gr_cy + ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_ADVANCE - ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_START;
-      params_rd_ctx[param_index].value = dst_ctx->groups[i].advance_cy[cy];
+      params_rd_ctx[param_index].value = runtime_cy->final_advance;
+      params_rd_ctx[param_index].valid = true;
+
+      param_index = param_index_base_gr_cy + ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_ADVANCE_REQUESTED - ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_START;
+      params_rd_ctx[param_index].value = runtime_gr->advance_requested_cy[cy];
       params_rd_ctx[param_index].valid = true;
     }
     param_index = param_index_base_gr + ECU_TIMING_IGNITION_READ_PARAM_GR1_SATURATION_TIME - ECU_TIMING_IGNITION_READ_PARAM_GR1_START;
-    params_rd_ctx[param_index].value = dst_ctx->groups[i].saturation_time;
+    params_rd_ctx[param_index].value = runtime_gr->saturation_time;
     params_rd_ctx[param_index].valid = true;
   }
 }

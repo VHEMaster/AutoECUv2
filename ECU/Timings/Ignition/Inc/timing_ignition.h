@@ -18,8 +18,8 @@ typedef struct {
     bool ignited;
 
     float position;
-    float advance;
-    time_delta_us_t saturation_time;
+    float final_advance;
+    time_delta_us_t final_saturation_time;
     float degrees_per_cycle;
     float degrees_before_ignite;
     ecu_core_runtime_value_ctx_t ignition_acceptance;

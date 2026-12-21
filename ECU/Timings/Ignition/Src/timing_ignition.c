@@ -412,6 +412,13 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
                       if(runtime_cy->initialized) {
                         memset(runtime_cy, 0, sizeof(*runtime_cy));
                       }
+                      if(cy_opposite < cy && !group_config->cylinders[cy_opposite].disabled) {
+                        runtime_cy->final_advance = runtime_gr->cylinders[cy_opposite].final_advance;
+                        runtime_cy->final_saturation_time = runtime_gr->cylinders[cy_opposite].final_saturation_time;
+                      } else {
+                        runtime_cy->final_advance = 0.0f;
+                        runtime_cy->final_saturation_time = 0;
+                      }
                       continue;
                     }
                   }
@@ -423,7 +430,7 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
                   output_valid = false;
 
                   runtime_cy->position = position_cy;
-                  runtime_cy->advance = ignition_advance_cy;
+                  runtime_cy->final_advance = ignition_advance_cy;
                   if(sequentialed_mode == TIMING_RUNTIME_CYLINDER_SEQUENTIAL) {
                     runtime_cy->degrees_per_cycle = 720.0f;
                   } else {
@@ -465,7 +472,7 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
                               TIMING_LATE_POLICY_KEEP_END);
                           runtime_cy->time_end = time_now_tick();
                           runtime_cy->time_diff = time_tick_diff(runtime_cy->time_end, runtime_cy->time_start) * TIME_US_IN_TICK;
-                          runtime_cy->saturation_time = time_diff(time_to_ignite, time_to_saturate);
+                          runtime_cy->final_saturation_time = time_diff(time_to_ignite, time_to_saturate);
                           BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
                         }
                         ignition_acceptance_gr_cy->valid = false;
@@ -491,6 +498,7 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
                     }
 
                   } else {
+                    runtime_cy->final_saturation_time = 0;
                     if(runtime->inhibited == true) {
                       runtime_cy->initialized = false;
                       runtime_cy->scheduled = false;
@@ -514,6 +522,9 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
                 } else {
                   if(runtime_cy->initialized) {
                     memset(runtime_cy, 0, sizeof(*runtime_cy));
+                  } else {
+                    runtime_cy->final_advance = 0.0f;
+                    runtime_cy->final_saturation_time = 0;
                   }
                 }
               }
