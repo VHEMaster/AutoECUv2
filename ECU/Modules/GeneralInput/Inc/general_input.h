@@ -48,6 +48,8 @@ typedef struct {
     general_input_diag_t diag;
     general_input_capture_t capture;
     uint16_t valid_pulses;
+    float filtered;
+    bool filter_ready;
     ecu_core_runtime_value_ctx_t source;
     input_id_t input_id;
     time_us_t last_sample;

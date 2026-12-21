@@ -52,10 +52,19 @@ typedef enum {
   GENERAL_INPUT_PULSE_MAX
 }general_input_pulse_source_t;
 
+typedef enum {
+  GENERAL_INPUT_FILTER_NONE = 0,
+  GENERAL_INPUT_FILTER_LPF,
+  GENERAL_INPUT_FILTER_RMS,
+  GENERAL_INPUT_FILTER_MAX
+}general_input_filter_t;
+
 typedef struct {
     general_input_pulse_source_t source;
     uint16_t valid_pulses;
     bool wait_for_valid_pulses;
+    general_input_filter_t filter;
+    float lpf_alpha;
     uint16_t debounce_samples;
     float frequency_min;
     float frequency_max;

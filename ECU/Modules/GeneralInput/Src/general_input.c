@@ -83,6 +83,11 @@ static error_t general_input_channel_configure(general_input_channel_ctx_t *chan
           pulse->dutycycle_min > pulse->dutycycle_max || !fast_isfinite(pulse->gain) ||
           !fast_isfinite(pulse->offset), err = E_PARAM);
 
+      BREAK_IF_ACTION(pulse->filter >= GENERAL_INPUT_FILTER_MAX, err = E_PARAM);
+      if(pulse->filter == GENERAL_INPUT_FILTER_LPF) {
+        BREAK_IF_ACTION(!fast_isfinite(pulse->lpf_alpha) || pulse->lpf_alpha <= 0.0f ||
+            pulse->lpf_alpha > 1.0f, err = E_PARAM);
+      }
       if(pulse->wait_for_valid_pulses) {
         BREAK_IF_ACTION(!pulse->valid_pulses, err = E_PARAM);
         channel->data.value.valid = false;
@@ -306,6 +311,7 @@ static void general_input_pulse_invalid(general_input_channel_ctx_t *channel,
     const general_input_channel_config_t *config)
 {
   channel->valid_pulses = 0u;
+  channel->filter_ready = false;
   channel->data.value.value = config->failsafe_value;
   channel->data.value.valid = config->failsafe_valid && !config->pulse.wait_for_valid_pulses;
 }
@@ -348,6 +354,14 @@ static void general_input_pulse_process(general_input_channel_ctx_t *channel,
       value = dutycycle;
     } else {
       value = (float)(sample->period * TIME_FAST_LOOP_PERIOD_US);
+    }
+
+    if(pulse->filter == GENERAL_INPUT_FILTER_LPF) {
+      if(channel->filter_ready) {
+        value = BLEND(channel->filtered, value, pulse->lpf_alpha);
+      }
+      channel->filtered = value;
+      channel->filter_ready = true;
     }
 
     value = value * pulse->gain + pulse->offset;
