@@ -11,6 +11,7 @@
 #include "versioned_general_input.h"
 
 #define GENERAL_INPUT_PULSES_MAX (4u)
+#define GENERAL_INPUT_RMS_POOL_SAMPLES (256u)
 
 typedef struct {
     ecu_core_runtime_value_ctx_t value;
@@ -44,7 +45,7 @@ typedef struct {
 }general_input_capture_t;
 
 typedef struct {
-    float squares[GENERAL_INPUT_RMS_SAMPLES_MAX];
+    uint16_t offset;
     uint8_t index;
     uint8_t count;
 }general_input_rms_t;
@@ -72,6 +73,7 @@ typedef struct {
 typedef struct {
     general_input_config_t config;
     general_input_channel_ctx_t channels[GENERAL_INPUT_CHANNELS_MAX];
+    float rms_pool[GENERAL_INPUT_RMS_POOL_SAMPLES];
     uint32_t active_mask;
     uint32_t capture_mask;
     bool ready;

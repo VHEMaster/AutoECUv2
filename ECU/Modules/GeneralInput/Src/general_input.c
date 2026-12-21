@@ -117,6 +117,7 @@ static error_t general_input_channel_configure(general_input_channel_ctx_t *chan
 error_t general_input_configure(general_input_ctx_t *ctx, const general_input_config_t *config)
 {
   error_t err = E_OK;
+  uint32_t rms_used = 0u;
 
   do {
     BREAK_IF_ACTION(config == NULL, err = E_PARAM);
@@ -135,7 +136,14 @@ error_t general_input_configure(general_input_ctx_t *ctx, const general_input_co
 
       ctx->active_mask |= 1u << i;
       if(config->channels[i].processing == GENERAL_INPUT_PROCESSING_PULSE) {
+        const general_input_pulse_config_t *pulse = &config->channels[i].pulse;
+
         ctx->capture_mask |= 1u << i;
+        if(pulse->filter == GENERAL_INPUT_FILTER_RMS) {
+          BREAK_IF_ACTION(rms_used + pulse->rms_samples > ITEMSOF(ctx->rms_pool), err = E_OVERFLOW);
+          ctx->channels[i].rms.offset = (uint16_t)rms_used;
+          rms_used += pulse->rms_samples;
+        }
       }
     }
     BREAK_IF_ACTION(err != E_OK, (void)general_input_reset(ctx));
@@ -320,11 +328,11 @@ static void general_input_pulse_invalid(general_input_channel_ctx_t *channel,
   channel->data.value.valid = config->failsafe_valid && !config->pulse.wait_for_valid_pulses;
 }
 
-static float general_input_rms(general_input_rms_t *rms, uint8_t samples, float value)
+static float general_input_rms(general_input_rms_t *rms, float *squares, uint8_t samples, float value)
 {
   float sum = 0.0f;
 
-  rms->squares[rms->index++] = value * value;
+  squares[rms->index++] = value * value;
   if(rms->index >= samples) {
     rms->index = 0u;
   }
@@ -333,16 +341,17 @@ static float general_input_rms(general_input_rms_t *rms, uint8_t samples, float 
   }
 
   for(uint32_t i = 0; i < rms->count; i++) {
-    sum += rms->squares[i];
+    sum += squares[i];
   }
 
   return fast_sqrt(sum / rms->count);
 }
 
-static void general_input_pulse_process(general_input_channel_ctx_t *channel,
-    const general_input_channel_config_t *config)
+static void general_input_pulse_process(general_input_ctx_t *ctx, uint32_t index)
 {
   const general_input_pulse_sample_t *sample;
+  general_input_channel_ctx_t *channel = &ctx->channels[index];
+  const general_input_channel_config_t *config = &ctx->config.channels[index];
   const general_input_pulse_config_t *pulse = &config->pulse;
   general_input_pulse_buffer_t *buffer = &channel->capture.buffer;
   general_input_pulse_buffer_t pending;
@@ -386,7 +395,7 @@ static void general_input_pulse_process(general_input_channel_ctx_t *channel,
       channel->filtered = value;
       channel->filter_ready = true;
     } else if(pulse->filter == GENERAL_INPUT_FILTER_RMS) {
-      value = general_input_rms(&channel->rms, pulse->rms_samples, value);
+      value = general_input_rms(&channel->rms, &ctx->rms_pool[channel->rms.offset], pulse->rms_samples, value);
     }
 
     value = value * pulse->gain + pulse->offset;
@@ -412,7 +421,7 @@ void general_input_loop_slow(general_input_ctx_t *ctx)
     for(uint32_t i, mask = ctx->active_mask; mask != 0u; mask &= mask - 1u) {
       i = POSITION_VAL(mask);
       if(ctx->config.channels[i].processing == GENERAL_INPUT_PROCESSING_PULSE) {
-        general_input_pulse_process(&ctx->channels[i], &ctx->config.channels[i]);
+        general_input_pulse_process(ctx, i);
         continue;
       }
       general_input_process(&ctx->channels[i], &ctx->config.channels[i], now);
