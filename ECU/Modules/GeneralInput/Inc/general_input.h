@@ -35,6 +35,7 @@ typedef struct {
 typedef struct {
     general_input_pulse_buffer_t buffer;
     uint32_t timeout;
+    uint16_t confirmations;
     uint32_t elapsed;
     uint32_t high;
     bool initialized;

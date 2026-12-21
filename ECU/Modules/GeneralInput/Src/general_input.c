@@ -223,11 +223,12 @@ STATIC_INLINE void general_input_capture_error(general_input_capture_t *capture)
 {
   capture->buffer.count = 0u;
   capture->buffer.error = true;
+  capture->confirmations = 0u;
   capture->started = false;
   capture->elapsed = 0u;
 }
 
-STATIC_INLINE void general_input_capture(general_input_capture_t *capture, bool level)
+STATIC_INLINE void general_input_capture(general_input_capture_t *capture, bool level, uint16_t debounce_samples)
 {
   general_input_pulse_buffer_t *buffer = &capture->buffer;
 
@@ -241,7 +242,10 @@ STATIC_INLINE void general_input_capture(general_input_capture_t *capture, bool 
     if(++capture->elapsed > capture->timeout) {
       general_input_capture_error(capture);
     }
-    BREAK_IF(level == capture->level);
+    BREAK_IF_ACTION(level == capture->level, capture->confirmations = 0u);
+    BREAK_IF_ACTION(capture->confirmations < debounce_samples, capture->confirmations++);
+
+    capture->confirmations = 0u;
 
     capture->level = level;
     if(level) {
@@ -288,7 +292,8 @@ ITCM_FUNC void general_input_loop_fast(general_input_ctx_t *ctx)
         }
         level = channel->source.value != ECU_RUNTIME_PARAMETER_FALSE;
       }
-      general_input_capture(&channel->capture, level ^ ctx->config.channels[i].digital.inverted);
+      general_input_capture(&channel->capture, level ^ ctx->config.channels[i].digital.inverted,
+          ctx->config.channels[i].pulse.debounce_samples);
     }
   }
 }
