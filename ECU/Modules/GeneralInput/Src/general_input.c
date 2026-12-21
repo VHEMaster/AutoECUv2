@@ -57,18 +57,13 @@ static error_t general_input_channel_configure(general_input_channel_ctx_t *chan
         config->input_type != ECU_GPIO_INPUT_TYPE_ANALOG, err = E_PARAM);
 
     BREAK_IF_ACTION(config->processing >= GENERAL_INPUT_PROCESSING_MAX ||
-        !fast_isfinite(config->failsafe_value) || config->sample_timeout > TIME_TIMEBASE_MASK, err = E_PARAM);
+        config->sample_timeout > TIME_TIMEBASE_MASK, err = E_PARAM);
 
     if(config->input_type == ECU_GPIO_INPUT_TYPE_ANALOG) {
-      BREAK_IF_ACTION(!fast_isfinite(analog->gain) || !fast_isfinite(analog->offset) ||
-          !fast_isfinite(analog->valid_min) || !fast_isfinite(analog->valid_max) ||
-          !fast_isfinite(analog->clamp_min) || !fast_isfinite(analog->clamp_max) ||
-          analog->valid_min > analog->valid_max || analog->clamp_min > analog->clamp_max, err = E_PARAM);
+      BREAK_IF_ACTION(!(analog->valid_min <= analog->valid_max && analog->clamp_min <= analog->clamp_max), err = E_PARAM);
     }
-    BREAK_IF_ACTION(!fast_isfinite(digital->threshold_on) || !fast_isfinite(digital->threshold_off) ||
-        digital->threshold_on < digital->threshold_off || !fast_isfinite(digital->value_on) ||
-        !fast_isfinite(digital->value_off) || digital->debounce_time_on > TIME_TIMEBASE_MASK ||
-        digital->debounce_time_off > TIME_TIMEBASE_MASK, err = E_PARAM);
+    BREAK_IF_ACTION(!(digital->threshold_on >= digital->threshold_off) ||
+        digital->debounce_time_on > TIME_TIMEBASE_MASK || digital->debounce_time_off > TIME_TIMEBASE_MASK, err = E_PARAM);
 
     channel->data.value.value = config->failsafe_value;
     channel->data.value.valid = config->failsafe_valid;
@@ -76,17 +71,14 @@ static error_t general_input_channel_configure(general_input_channel_ctx_t *chan
     if(config->processing == GENERAL_INPUT_PROCESSING_PULSE) {
       BREAK_IF_ACTION(config->input_type != ECU_GPIO_INPUT_TYPE_DIGITAL ||
           pulse->source >= GENERAL_INPUT_PULSE_MAX || config->sample_timeout < TIME_FAST_LOOP_PERIOD_US ||
-          !fast_isfinite(pulse->frequency_min) || !fast_isfinite(pulse->frequency_max) ||
-          pulse->frequency_min < 0.0f || pulse->frequency_max <= 0.0f || pulse->frequency_max > 1000.0f ||
-          pulse->frequency_min > pulse->frequency_max || !fast_isfinite(pulse->dutycycle_min) ||
-          !fast_isfinite(pulse->dutycycle_max) || pulse->dutycycle_min < 0.0f || pulse->dutycycle_max > 1.0f ||
-          pulse->dutycycle_min > pulse->dutycycle_max || !fast_isfinite(pulse->gain) ||
-          !fast_isfinite(pulse->offset), err = E_PARAM);
+          pulse->filter >= GENERAL_INPUT_FILTER_MAX, err = E_PARAM);
+      BREAK_IF_ACTION(!(pulse->frequency_min >= 0.0f && pulse->frequency_min <= pulse->frequency_max &&
+          pulse->frequency_max > 0.0f && pulse->frequency_max <= 1000.0f), err = E_PARAM);
+      BREAK_IF_ACTION(!(pulse->dutycycle_min >= 0.0f && pulse->dutycycle_min <= pulse->dutycycle_max &&
+          pulse->dutycycle_max <= 1.0f), err = E_PARAM);
 
-      BREAK_IF_ACTION(pulse->filter >= GENERAL_INPUT_FILTER_MAX, err = E_PARAM);
       if(pulse->filter == GENERAL_INPUT_FILTER_LPF) {
-        BREAK_IF_ACTION(!fast_isfinite(pulse->lpf_alpha) || pulse->lpf_alpha <= 0.0f ||
-            pulse->lpf_alpha > 1.0f, err = E_PARAM);
+        BREAK_IF_ACTION(!(pulse->lpf_alpha > 0.0f && pulse->lpf_alpha <= 1.0f), err = E_PARAM);
       } else if(pulse->filter == GENERAL_INPUT_FILTER_RMS) {
         BREAK_IF_ACTION(!pulse->rms_samples || pulse->rms_samples > GENERAL_INPUT_RMS_SAMPLES_MAX, err = E_PARAM);
       }
@@ -180,7 +172,6 @@ static void general_input_process(general_input_channel_ctx_t *channel,
       value = channel->source.value;
     }
     channel->last_sample = now;
-    BREAK_IF_ACTION(!fast_isfinite(value), err = E_BADVALUE);
 
     if(config->input_type == ECU_GPIO_INPUT_TYPE_ANALOG) {
       BREAK_IF_ACTION(value < analog->valid_min || value > analog->valid_max, err = E_BADVALUE);
@@ -200,6 +191,7 @@ static void general_input_process(general_input_channel_ctx_t *channel,
         channel->comparator = false;
       }
     } else {
+      BREAK_IF_ACTION(!fast_isfinite(value), err = E_BADVALUE);
       channel->comparator = value != ECU_RUNTIME_PARAMETER_FALSE;
     }
 

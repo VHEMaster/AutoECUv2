@@ -77,8 +77,7 @@ static error_t general_output_feedback_configure(general_output_channel_ctx_t *c
         config->delay_on > TIME_TIMEBASE_MASK || config->delay_off > TIME_TIMEBASE_MASK ||
         config->debounce_time_on > TIME_TIMEBASE_MASK || config->debounce_time_off > TIME_TIMEBASE_MASK, err = E_PARAM);
     if(config->input_type == ECU_GPIO_INPUT_TYPE_ANALOG) {
-      BREAK_IF_ACTION(!fast_isfinite(config->voltage_threshold_on) || !fast_isfinite(config->voltage_threshold_off) ||
-          config->voltage_threshold_on < config->voltage_threshold_off, err = E_PARAM);
+      BREAK_IF_ACTION(!(config->voltage_threshold_on >= config->voltage_threshold_off), err = E_PARAM);
     }
     if(config->source == GENERAL_OUTPUT_FEEDBACK_GPIO) {
       BREAK_IF_ACTION(config->input_pin == ECU_IN_NONE, err = E_PARAM);
@@ -102,19 +101,14 @@ static error_t general_output_channel_configure(general_output_channel_ctx_t *ch
   do {
     BREAK_IF_ACTION(config->mode >= GENERAL_OUTPUT_MODE_MAX, err = E_PARAM);
     if(config->mode == GENERAL_OUTPUT_MODE_PWM) {
-      BREAK_IF_ACTION(!fast_isfinite(config->pwm.frequency) || config->pwm.frequency <= 0.0f ||
-          config->pwm.frequency > GENERAL_OUTPUT_FREQUENCY_MAX || !fast_isfinite(config->pwm.gain) ||
-          !fast_isfinite(config->pwm.offset), err = E_PARAM);
+      BREAK_IF_ACTION(!(config->pwm.frequency > 0.0f && config->pwm.frequency <= GENERAL_OUTPUT_FREQUENCY_MAX), err = E_PARAM);
     } else if(config->mode == GENERAL_OUTPUT_MODE_FREQUENCY) {
-      BREAK_IF_ACTION(!fast_isfinite(config->frequency.dutycycle) || config->frequency.dutycycle < 0.0f ||
-          config->frequency.dutycycle > 1.0f || !fast_isfinite(config->frequency.gain) ||
-          !fast_isfinite(config->frequency.offset), err = E_PARAM);
+      BREAK_IF_ACTION(!(config->frequency.dutycycle >= 0.0f && config->frequency.dutycycle <= 1.0f), err = E_PARAM);
     }
     BREAK_IF_ACTION(config->mode != GENERAL_OUTPUT_MODE_DIGITAL &&
         config->feedback.source != GENERAL_OUTPUT_FEEDBACK_DISABLED, err = E_PARAM);
 
-    BREAK_IF_ACTION(!fast_isfinite(config->calcdata.threshold_on) || !fast_isfinite(config->calcdata.threshold_off) ||
-        config->calcdata.threshold_on < config->calcdata.threshold_off ||
+    BREAK_IF_ACTION(!(config->calcdata.threshold_on >= config->calcdata.threshold_off) ||
         config->delay_on > TIME_TIMEBASE_MASK || config->delay_off > TIME_TIMEBASE_MASK, err = E_PARAM);
 
     BREAK_IF_ACTION(config->source >= GENERAL_OUTPUT_SOURCE_MAX ||
@@ -362,7 +356,6 @@ static void general_output_process(general_output_channel_ctx_t *channel,
     }
   }
 
-  data->force_active = inputs->force.valid && fast_isfinite(inputs->force.value);
   target = data->force_active ? inputs->force.value > ECU_RUNTIME_PARAMETER_FALSE : channel->normal;
 
   do {
@@ -396,8 +389,7 @@ static void general_output_dds_update(general_output_channel_ctx_t *channel,
   uint32_t threshold = 0u;
   uint32_t prim;
 
-  data->force_active = inputs->force.valid && fast_isfinite(inputs->force.value);
-  data->calcdata.valid = inputs->value.valid && fast_isfinite(inputs->value.value);
+  data->calcdata.valid = inputs->value.valid;
   if(data->calcdata.valid) {
     if(config->mode == GENERAL_OUTPUT_MODE_PWM) {
       frequency = config->pwm.frequency;
@@ -468,6 +460,7 @@ void general_output_loop_slow(general_output_ctx_t *ctx)
 {
   time_us_t now = time_now_us();
   ecu_powermoding_mode_t mode;
+  general_output_channel_ctx_t *channel;
 
   if(ctx->configured) {
 
@@ -476,13 +469,15 @@ void general_output_loop_slow(general_output_ctx_t *ctx)
     }
     for(uint32_t i, mask = ctx->active_mask; mask != 0u; mask &= mask - 1u) {
       i = POSITION_VAL(mask);
+      channel = &ctx->channels[i];
+      channel->data.force_active = channel->inputs.force.valid && fast_isfinite(channel->inputs.force.value);
       if(ctx->config.channels[i].mode != GENERAL_OUTPUT_MODE_DIGITAL) {
-        general_output_dds_update(&ctx->channels[i], &ctx->config.channels[i]);
+        general_output_dds_update(channel, &ctx->config.channels[i]);
         continue;
       }
-      general_output_powermoding(&ctx->channels[i], &ctx->config.channels[i].powermoding,
+      general_output_powermoding(channel, &ctx->config.channels[i].powermoding,
           ctx->previous_mode, mode, !ctx->mode_seen, now);
-      general_output_process(&ctx->channels[i], &ctx->config.channels[i], now);
+      general_output_process(channel, &ctx->config.channels[i], now);
     }
     ctx->previous_mode = mode;
     if(mode != POWERMODING_MODE_UNKNOWN) {
