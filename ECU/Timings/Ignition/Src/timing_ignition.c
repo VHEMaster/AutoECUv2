@@ -465,6 +465,7 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
                               TIMING_LATE_POLICY_KEEP_END);
                           runtime_cy->time_end = time_now_tick();
                           runtime_cy->time_diff = time_tick_diff(runtime_cy->time_end, runtime_cy->time_start) * TIME_US_IN_TICK;
+                          runtime_cy->saturation_time = time_diff(time_to_ignite, time_to_saturate);
                           BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
                         }
                         ignition_acceptance_gr_cy->valid = false;

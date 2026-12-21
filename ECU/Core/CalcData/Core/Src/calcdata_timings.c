@@ -105,6 +105,10 @@ static void calcdata_timing_read_ignition(ecu_core_ctx_t *ctx, void *userdata)
     for(ecu_cylinder_t cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
       param_index_base_gr_cy = param_index_base_gr + ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_START + ((ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_END - ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_START + 1) * cy);
 
+      param_index = param_index_base_gr_cy + ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_SATURATION_TIME - ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_START;
+      params_rd_ctx[param_index].value = dst_ctx->groups[i].cylinders[cy].saturation_time;
+      params_rd_ctx[param_index].valid = true;
+
       param_index = param_index_base_gr_cy + ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_ADVANCE - ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_START;
       params_rd_ctx[param_index].value = dst_ctx->groups[i].advance_cy[cy];
       params_rd_ctx[param_index].valid = true;
