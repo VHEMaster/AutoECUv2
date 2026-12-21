@@ -83,6 +83,10 @@ static error_t general_input_channel_configure(general_input_channel_ctx_t *chan
           pulse->dutycycle_min > pulse->dutycycle_max || !fast_isfinite(pulse->gain) ||
           !fast_isfinite(pulse->offset), err = E_PARAM);
 
+      if(pulse->wait_for_valid_pulses) {
+        BREAK_IF_ACTION(!pulse->valid_pulses, err = E_PARAM);
+        channel->data.value.valid = false;
+      }
       channel->capture.timeout = config->sample_timeout / TIME_FAST_LOOP_PERIOD_US;
     }
 
@@ -301,8 +305,9 @@ ITCM_FUNC void general_input_loop_fast(general_input_ctx_t *ctx)
 static void general_input_pulse_invalid(general_input_channel_ctx_t *channel,
     const general_input_channel_config_t *config)
 {
+  channel->valid_pulses = 0u;
   channel->data.value.value = config->failsafe_value;
-  channel->data.value.valid = config->failsafe_valid;
+  channel->data.value.valid = config->failsafe_valid && !config->pulse.wait_for_valid_pulses;
 }
 
 static void general_input_pulse_process(general_input_channel_ctx_t *channel,
@@ -350,6 +355,10 @@ static void general_input_pulse_process(general_input_channel_ctx_t *channel,
       channel->diag.range_error = true;
       general_input_pulse_invalid(channel, config);
       continue;
+    }
+    if(pulse->wait_for_valid_pulses && channel->valid_pulses < pulse->valid_pulses) {
+      channel->valid_pulses++;
+      CONTINUE_IF(channel->valid_pulses < pulse->valid_pulses);
     }
     channel->data.value.value = value;
     channel->data.value.valid = true;
