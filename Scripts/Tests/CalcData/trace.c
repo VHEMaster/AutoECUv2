@@ -13,7 +13,7 @@
 #include "calcdata_inputs.h"
 #include "calcdata_outputs.h"
 #include "calcdata_proc.h"
-#include "calcdata_resolver.h"
+#include "calcdata_scheduler.h"
 #include <assert.h>
 #include <stdio.h>
 
@@ -191,6 +191,56 @@ static void test_resolver(void)
   assert(calcdata_resolve(&ctx, 0, &ref, &second) == E_PARAM);
 }
 
+static ecu_core_calcdata_scheduler_t scheduler;
+
+static void noop(ecu_core_ctx_t *context, const void *userdata)
+{
+}
+
+static void test_graph(void)
+{
+  ecu_core_calcdata_parameter_ref_t outputs[] = {
+      { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_MASS_AIR_FLOW },
+      { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_BAROMETRIC_PRESSURE }
+  };
+  ecu_core_calcdata_dependency_t inputs[] = {
+      { .parameter = outputs[1], .time = CALCDATA_DEPENDENCY_CURRENT },
+      { .parameter = outputs[0], .time = CALCDATA_DEPENDENCY_PREVIOUS }
+  };
+  ecu_core_calcdata_step_t steps[] = {
+      { .id = 0, .process = noop, .dependencies = inputs, .dependencies_count = 1, .outputs = outputs, .outputs_count = 1 },
+      { .id = 1, .process = noop, .dependencies = inputs + 1, .dependencies_count = 1, .outputs = outputs + 1, .outputs_count = 1 }
+  };
+  ecu_core_calcdata_node_t node = { .id = CALCDATA_NODE_AIR, .steps = steps, .steps_count = 2 };
+  const ecu_core_calcdata_node_t *children[] = { &node };
+  ecu_core_calcdata_node_t root = { .id = CALCDATA_NODE_ENGINE_STATE, .children = children, .children_count = 1 };
+  const ecu_core_calcdata_node_t *roots[] = { &root, &node };
+
+  initialize(1);
+  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_OK);
+  assert(scheduler.plan.count == 2 && scheduler.items[0].userdata == &scheduler.registry.instances[1]);
+  assert(scheduler.history_count == 1 && !scheduler.inputs[1].value->valid);
+  ctx.runtime.global.parameters.calcdata[0][0].params[0][0].valid = true;
+  assert(!scheduler.inputs[1].value->valid);
+  calcdata_scheduler_commit(&scheduler);
+  assert(scheduler.inputs[1].value->valid);
+  ctx.runtime.global.parameters.calcdata[0][0].params[0][0].valid = false;
+  calcdata_scheduler_commit(&scheduler);
+  assert(!scheduler.inputs[1].value->valid);
+  inputs[1].time = CALCDATA_DEPENDENCY_CURRENT;
+  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_INVALACT);
+  assert(scheduler.diagnostic.cycle_count == 3 && !scheduler.plan.count);
+  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 2) == E_EXISTS);
+  steps[1].outputs = outputs;
+  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_EXISTS);
+  steps[1].outputs_count = 0;
+  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_NOTRDY);
+  children[0] = &root;
+  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_INVALACT);
+  root.children_count = 0;
+  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_OK && !scheduler.plan.count);
+}
+
 static void process(void)
 {
   core_calcdata_proc_input_interp_invalidate(&ctx);
@@ -218,6 +268,7 @@ int main(void)
   const ecu_core_runtime_value_ctx_t *global;
 
   test_resolver();
+  test_graph();
   puts("banks,rpm,runup,iat_valid,iat,charge_valid,charge,maf_valid,total_maf,mass_valid,mass");
   for(uint32_t count = 1; count <= ECU_BANK_MAX; count++) {
     initialize(count);

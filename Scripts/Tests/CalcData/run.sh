@@ -10,7 +10,7 @@ printf '#include "common.h"\n#undef BREAKPOINT\n#define BREAKPOINT(x) __builtin_
 gcc -DCORE_CM7 -DSTM32H745xx -DUSE_HAL_DRIVER -DDEBUG -I"$tmp" "${includes[@]}" \
   -include "$tmp/host.h" -include "$tmp/math_fast.h" -Wno-pointer-to-int-cast -Wno-int-to-pointer-cast \
   -ffunction-sections -fdata-sections -Wl,--gc-sections -O1 -g -fsanitize=address,undefined -no-pie \
-  "$test_dir"/trace.c ECU/Core/CalcData/Core/Src/calcdata_{proc,resolver,virtual,flags,banked}.c ECU/Core/CalcData/{Inputs,Outputs}/Src/*.c \
+  "$test_dir"/trace.c ECU/Core/CalcData/Core/Src/calcdata_{proc,node,scheduler,resolver,virtual,flags,banked}.c ECU/Core/CalcData/{Inputs,Outputs}/Src/*.c \
   ECU/Config/Calibration/CalcData/Src/*.c ECU/Config/Calibration/Misc/Src/config_tables.c \
   Math/{interpolation,math_misc,pid}.c -lm -o "$tmp/trace"
 ASAN_OPTIONS=detect_leaks=0 UBSAN_OPTIONS=halt_on_error=1 "$tmp/trace"
