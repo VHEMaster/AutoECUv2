@@ -52,20 +52,6 @@ typedef struct {
 }ecu_core_runtime_banked_raw_ctx_t;
 
 typedef struct {
-    sMathInterpolateInput ctx;
-    bool valid;
-}ecu_core_runtime_interpolation_ctx_t;
-
-typedef struct {
-    ecu_core_runtime_value_ctx_t value;
-    ecu_core_runtime_interpolation_ctx_t interpolation[CALCDATA_RELATION_INPUT_VARIANTED_ITEM_MAX];
-}ecu_core_runtime_banked_source_bank_input_ctx_t;
-
-typedef struct {
-    ecu_core_runtime_value_ctx_t variants[CALCDATA_OUTPUT_VARIANTED_ITEM_MAX];
-}ecu_core_runtime_banked_source_bank_output_ctx_t;
-
-typedef struct {
     float filtered;
     float unfiltered;
 }ecu_core_runtime_banked_source_bank_iat_blending_ctx_t;
@@ -78,47 +64,24 @@ typedef struct {
 }ecu_core_runtime_banked_source_bank_iat_ctx_t;
 
 typedef struct {
-    ecu_config_calcdata_setup_air_calc_model_index_t active_index;
-    ecu_config_calcdata_setup_air_calc_model_source_type_t active_model;
-
-}ecu_core_runtime_banked_source_bank_air_calc_ctx_t;
-
-typedef struct {
-    ecu_core_runtime_banked_source_bank_input_ctx_t inputs[CALCDATA_RELATION_INPUT_SOURCE_MAX];
-    ecu_core_runtime_banked_source_bank_output_ctx_t outputs[CALCDATA_OUTPUT_MAX];
-
     ecu_core_runtime_banked_source_bank_iat_ctx_t data_iat;
-    ecu_core_runtime_banked_source_bank_air_calc_ctx_t data_air_calc;
 }ecu_core_runtime_banked_source_bank_ctx_t;
 
 typedef struct {
-    bool *input_interp_valid_flags[ECU_BANK_MAX * CALCDATA_RELATION_INPUT_SOURCE_MAX * CALCDATA_RELATION_INPUT_VARIANTED_ITEM_MAX];
-    bool *output_valid_flags[ECU_BANK_MAX * CALCDATA_OUTPUT_MAX * CALCDATA_OUTPUT_VARIANTED_ITEM_MAX];
-
     ecu_core_runtime_banked_source_bank_ctx_t banks[ECU_BANK_MAX];
 }ecu_core_runtime_banked_source_ctx_t;
 
 typedef struct {
-    float pid_rpm_feedback;
-    float pid_maf_feedback;
-    float pid_feedback;
-
     math_pid_ctx_t pid_rpm;
     math_pid_ctx_t pid_maf;
 }ecu_core_runtime_banked_stepper_bank_ctx_t;
 
 typedef struct {
-    float pid_rpm_feedback;
-    float pid_maf_feedback;
-    float pid_feedback;
-
     math_pid_ctx_t pid_rpm;
     math_pid_ctx_t pid_maf;
 }ecu_core_runtime_banked_etc_bank_ctx_t;
 
 typedef struct {
-    ecu_core_runtime_value_ctx_t idle_tps_influence;
-    ecu_core_runtime_value_ctx_t idle_aps_influence;
     math_pid_ctx_t pid_rpm;
 }ecu_core_runtime_banked_ignition_bank_ctx_t;
 

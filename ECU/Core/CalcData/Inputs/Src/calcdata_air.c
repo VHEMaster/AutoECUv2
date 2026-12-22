@@ -27,7 +27,7 @@ static void air_alpha(ecu_core_ctx_t *ctx, const void *userdata)
 
   if(type->valid && type->value >= 0 && type->value < ECU_CONFIG_IO_IAT_MAX) {
     const ecu_config_calcdata_setup_iat_sensor_t *sensor = &ctx->calibration->calcdata.setup.iat_model.sensors[(uint32_t)type->value];
-    result = sensor->alpha_blending.calc_variant == CALCDATA_OUTPUT_VARIANTED_ITEM_V2 ? *maf : *charge;
+    result = sensor->alpha_blending.model == CALCDATA_IAT_MODEL_MAF ? *maf : *charge;
   }
   (void)calcdata_step_publish(ctx, step, 0, result);
 }

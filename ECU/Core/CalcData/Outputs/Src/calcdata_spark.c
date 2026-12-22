@@ -78,7 +78,7 @@ static void spark_pid(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_config_calcdata_setup_idle_t *setup = &ctx->calibration->calcdata.setup.idle;
   math_pid_ctx_t *pid = &ctx->runtime.banked.misc.banks[bank].ignition.pid_rpm;
   math_pid_koffs_t gains = {0};
-  time_us_t now = ctx->runtime.global.misc.calc_tick_last;
+  time_us_t now = ctx->runtime.global.misc.calc_tick;
   float correction = 0.0f;
 
   if(setup->use_ign_pid_rpm && ecu_get_value_safe(runup, 0) && rpm->valid && target->valid) {

@@ -37,6 +37,7 @@ typedef struct {
     uint32_t injection_revs_counter;
     uint32_t injection_startup_revs_counter;
 
+    time_us_t calc_tick;
     time_us_t calc_tick_last;
 }ecu_core_runtime_global_misc_ctx_t;
 

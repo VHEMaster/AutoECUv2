@@ -209,6 +209,7 @@ const ecu_core_runtime_value_ctx_t *calcdata_virtual_publish(ecu_core_ctx_t *ctx
     *internal = *value;
   } else {
     internal->valid = false;
+    internal->value = 0.0f;
   }
 
   *final = *calcdata_virtual_get_override(global, offset, param, internal,

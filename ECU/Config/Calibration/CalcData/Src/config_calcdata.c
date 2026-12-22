@@ -10,8 +10,7 @@
 #include "config_calibration.h"
 #include "versioned_calibration.h"
 
-#include "config_calcdata_relation_sources.h"
-#include "config_calcdata_output_data.h"
+#include "config_calcdata.h"
 #include "config_calcdata_setup.h"
 #include "config_calcdata_source_policies.h"
 #include "config_calcdata_processing_flags.h"
@@ -23,8 +22,7 @@ error_t ecu_calibration_calcdata_get_default_config(ecu_calibration_instance_t i
   do {
     (void)instance;
 
-    ecu_calibration_calcdata_relation_sources_get_default_config(instance, &config->relation_sources);
-    ecu_calibration_calcdata_output_data_get_default_config(instance, &config->output_data);
+    memcpy(config->tables, ecu_calcdata_default_tables, sizeof(config->tables));
     ecu_calibration_calcdata_setup_get_default_config(instance, &config->setup);
     ecu_calibration_calcdata_source_policies_get_default_config(instance, &config->source_policies);
     ecu_calibration_calcdata_processing_flags_get_default_config(instance, &config->processing_flags);

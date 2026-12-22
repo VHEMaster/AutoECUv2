@@ -10,9 +10,7 @@
 #include "config_tables.h"
 #include "powermoding.h"
 #include "calcdata_banked.h"
-#include "calcdata_inputs.h"
-#include "calcdata_outputs.h"
-#include "calcdata_proc.h"
+#include "calcdata_plan.h"
 #include "calcdata_scheduler.h"
 #include <assert.h>
 #include <stdio.h>
@@ -116,7 +114,13 @@ static void initialize(uint32_t banks)
   }
   cal->io.banked.global.common.sensor_iat[ECU_CONFIG_IO_IAT_MANIFOLD] = 1;
   core_calcdata_banked_apply(&ctx);
-  assert(core_calcdata_proc_init(&ctx) == E_OK);
+  error_t err = calcdata_plan_configure(&ctx);
+  if(err != E_OK) {
+    const ecu_core_calcdata_diagnostic_t *diag = &calcdata_plan_get()->diagnostic;
+    fprintf(stderr, "error %d, node %u step %u input %u id %08x\n", err, diag->location.node,
+        diag->location.step, diag->input, diag->parameter.id);
+  }
+  assert(err == E_OK);
 }
 
 error_t ecu_config_common_get_parameter_ptr_by_id(ecu_config_parameter_id_t id, ecu_core_runtime_value_ctx_t **value)
@@ -243,15 +247,57 @@ static void test_graph(void)
 
 static void process(void)
 {
-  core_calcdata_proc_input_interp_invalidate(&ctx);
-  core_calcdata_proc_output_invalidate(&ctx);
-  core_calcdata_inputs_process(&ctx, CORE_CALCDATA_INPUTS_STAGE_1);
-  core_calcdata_outputs_process(&ctx, CORE_CALCDATA_OUTPUTS_STAGE_1);
-  core_calcdata_inputs_process(&ctx, CORE_CALCDATA_INPUTS_STAGE_2);
-  core_calcdata_outputs_process(&ctx, CORE_CALCDATA_OUTPUTS_STAGE_2);
-  core_calcdata_inputs_process(&ctx, CORE_CALCDATA_INPUTS_STAGE_3);
-  core_calcdata_outputs_process(&ctx, CORE_CALCDATA_OUTPUTS_STAGE_3);
-  core_calcdata_outputs_process(&ctx, CORE_CALCDATA_OUTPUTS_STAGE_4);
+  ecu_core_runtime_value_ctx_t *params = ctx.runtime.global.parameters.timings[ECU_TIMING_TYPE_BASE][0].params[ECU_COMMON_READ];
+
+  ctx.runtime.global.misc.calc_tick = now;
+  params[ECU_TIMING_BASE_READ_PARAM_RPM].valid = timing.crankshaft.sensor_data.validity >= CKP_DATA_VALID;
+  params[ECU_TIMING_BASE_READ_PARAM_RPM].value = timing.crankshaft.sensor_data.rpm;
+  params[ECU_TIMING_BASE_READ_PARAM_PERIOD].valid = params[ECU_TIMING_BASE_READ_PARAM_RPM].valid;
+  params[ECU_TIMING_BASE_READ_PARAM_PERIOD].value = timing.crankshaft.sensor_data.period;
+  params[ECU_TIMING_BASE_READ_PARAM_REVS_COUNT].valid = true;
+  params[ECU_TIMING_BASE_READ_PARAM_REVS_COUNT].value = timing.crankshaft.sensor_data.revs_count;
+  calcdata_plan_process(&ctx);
+  calcdata_plan_commit();
+}
+
+static void test_flags(void)
+{
+  const ecu_core_calcdata_scheduler_t *plan = calcdata_plan_get();
+
+  initialize(2);
+  for(uint32_t mask = 0; mask < 512; mask++) {
+    ecu_config_calcdata_processing_flags_t flags = {
+        .disable_engine = mask & 1,
+        .disable_air = mask & 2,
+        .disable_idle = mask & 4,
+        .disable_ignition = mask & 8,
+        .disable_injection = mask & 16,
+        .disable_etc = mask & 32,
+        .disable_stepper = mask & 64,
+        .disable_knockwindow = mask & 128,
+        .disable_startup = mask & 256
+    };
+    bool seen[CALCDATA_NODE_MAX] = {0};
+
+    engine.calibration.calcdata.processing_flags = flags;
+    assert(calcdata_plan_configure(&ctx) == E_OK);
+    assert((plan->plan.count == 0) == flags.disable_engine);
+    for(uint32_t i = 0; i < plan->plan.count; i++) {
+      const ecu_core_calcdata_instance_t *step = plan->items[i].userdata;
+      seen[step->location.node] = true;
+    }
+    if(!flags.disable_engine) {
+      assert(seen[CALCDATA_NODE_AIR] == !flags.disable_air);
+      assert(seen[CALCDATA_NODE_TPS] == !flags.disable_idle);
+      assert(seen[CALCDATA_NODE_IGNITION] == !flags.disable_ignition);
+      assert(seen[CALCDATA_NODE_INJECTION] == !flags.disable_injection);
+      assert(seen[CALCDATA_NODE_ETC] == !flags.disable_etc);
+      assert(seen[CALCDATA_NODE_STEPPER] == !flags.disable_stepper);
+      assert(seen[CALCDATA_NODE_KNOCK_WINDOW] == !flags.disable_knockwindow);
+      assert(seen[CALCDATA_NODE_ENGINE_STATE]);
+    }
+    process();
+  }
 }
 
 static void sample(uint32_t type, uint32_t instance, uint32_t param, float value)
@@ -261,7 +307,7 @@ static void sample(uint32_t type, uint32_t instance, uint32_t param, float value
   dest[param].value = value;
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
   const uint32_t speeds[] = {0, 200, 800, 1400, 3000, 250, 0};
   const ecu_core_runtime_value_ctx_t *bank;
@@ -269,9 +315,14 @@ int main(void)
 
   test_resolver();
   test_graph();
+  test_flags();
   puts("banks,rpm,runup,iat_valid,iat,charge_valid,charge,maf_valid,total_maf,mass_valid,mass");
   for(uint32_t count = 1; count <= ECU_BANK_MAX; count++) {
     initialize(count);
+    if(argc > 1) {
+      engine.calibration.calcdata.tables[CALCDATA_TABLE_IAT_DIRECT_INFLUENCE].axis_x.time = CALCDATA_DEPENDENCY_PREVIOUS;
+      assert(calcdata_plan_configure(&ctx) == E_OK);
+    }
     for(uint32_t i = 0; i < ITEMSOF(speeds); i++) {
       now += 10000;
       timing.crankshaft.sensor_data.validity = speeds[i] ? CKP_DATA_VALID : 0;

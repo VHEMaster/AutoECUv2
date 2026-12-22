@@ -94,6 +94,10 @@ error_t calcdata_builder_output(ecu_core_calcdata_builder_t *builder, const ecu_
       return E_EXISTS;
     }
   }
+  if(builder->virtual_outputs && builder->disabled) {
+    RETURN_IF(binding->id.bitfield.entity != ECU_COMMON_ENTITY_CALCDATA, E_PARAM);
+    scheduler->virtual_outputs[scheduler->virtual_count++] = binding->id;
+  }
   workspace.owner[workspace.outputs++] = instance - scheduler->registry.instances;
   instance->outputs_count++;
   return E_OK;

@@ -51,7 +51,7 @@ static void engine_time(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_runtime_value_ctx_t *state = engine_previous(ctx);
   float total = state[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL].value;
   float current = state[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT].value;
-  time_us_t now = time_now_us();
+  time_us_t now = ctx->runtime.global.misc.calc_tick;
   float delta = time_diff(now, ctx->runtime.global.misc.calc_tick_last) * TIME_S_IN_US;
 
   ctx->runtime.global.misc.calc_tick_last = now;

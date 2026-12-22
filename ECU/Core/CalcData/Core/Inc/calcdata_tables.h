@@ -10,7 +10,6 @@
 
 #include "calcdata_scheduler.h"
 
-extern const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX];
 extern const ecu_core_calcdata_node_t calcdata_node_tables;
 
 void calcdata_tables_reset(const ecu_config_calcdata_table_t *tables);

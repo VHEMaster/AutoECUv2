@@ -18,7 +18,7 @@ static const ecu_config_calcdata_setup_t cfg_setup = {
         .sensors = {
             [ECU_CONFIG_IO_IAT_MANIFOLD] = {
                 .alpha_blending = {
-                    .calc_variant = CALCDATA_OUTPUT_VARIANTED_ITEM_V1,
+                    .model = CALCDATA_IAT_MODEL_CHARGE,
                     .filters = {
                         [CALCDATA_IAT_ALPHA_BLENDING_FILTER_1] = {
                             .volume = 1.0f,
@@ -33,7 +33,7 @@ static const ecu_config_calcdata_setup_t cfg_setup = {
             },
             [ECU_CONFIG_IO_IAT_THROTTLE] = {
                 .alpha_blending = {
-                    .calc_variant = CALCDATA_OUTPUT_VARIANTED_ITEM_V1,
+                    .model = CALCDATA_IAT_MODEL_CHARGE,
                     .filters = {
                         [CALCDATA_IAT_ALPHA_BLENDING_FILTER_1] = {
                             .volume = 0.7f,
@@ -48,7 +48,7 @@ static const ecu_config_calcdata_setup_t cfg_setup = {
             },
             [ECU_CONFIG_IO_IAT_INLET] = {
                 .alpha_blending = {
-                    .calc_variant = CALCDATA_OUTPUT_VARIANTED_ITEM_V1,
+                    .model = CALCDATA_IAT_MODEL_CHARGE,
                     .filters = {
                         [CALCDATA_IAT_ALPHA_BLENDING_FILTER_1] = {
                             .volume = 0.3f,
@@ -71,18 +71,14 @@ static const ecu_config_calcdata_setup_t cfg_setup = {
         .sources = {
             [CALCDATA_AIR_CALC_MODEL_INDEX_1] = {
                 .model = CALCDATA_AIR_CALC_MODEL_SOURCE_MAP,
-                .ve_out_variant = CALCDATA_OUTPUT_VARIANTED_ITEM_V1,
                 .iat_influence = {
                     .direct_type = CALCDATA_IAT_DIRECT_INFLUENCE_TYPE_TABLE,
-                    .direct_table_variant = CALCDATA_OUTPUT_VARIANTED_ITEM_V1,
                 },
             },
             [CALCDATA_AIR_CALC_MODEL_INDEX_2] = {
                 .model = CALCDATA_AIR_CALC_MODEL_SOURCE_TPS,
-                .ve_out_variant = CALCDATA_OUTPUT_VARIANTED_ITEM_V2,
                 .iat_influence = {
                     .direct_type = CALCDATA_IAT_DIRECT_INFLUENCE_TYPE_TABLE,
-                    .direct_table_variant = CALCDATA_OUTPUT_VARIANTED_ITEM_V1,
                 },
             },
             [CALCDATA_AIR_CALC_MODEL_INDEX_3] = {

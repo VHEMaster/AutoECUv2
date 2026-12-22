@@ -91,7 +91,7 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .axis_y = {
             .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE } },
             .table_index = ECU_CONFIG_TABLE_1D_32_5,
-            .time = CALCDATA_DEPENDENCY_PREVIOUS
+            .time = CALCDATA_DEPENDENCY_CURRENT
         },
     },
     [CALCDATA_TABLE_AIR_TO_FUEL_RATIO] = {
@@ -107,7 +107,7 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .axis_y = {
             .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE } },
             .table_index = ECU_CONFIG_TABLE_1D_16_11,
-            .time = CALCDATA_DEPENDENCY_PREVIOUS
+            .time = CALCDATA_DEPENDENCY_CURRENT
         },
     },
     [CALCDATA_TABLE_INJECTION_PHASE] = {
@@ -123,7 +123,7 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .axis_y = {
             .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE } },
             .table_index = ECU_CONFIG_TABLE_1D_16_11,
-            .time = CALCDATA_DEPENDENCY_PREVIOUS
+            .time = CALCDATA_DEPENDENCY_CURRENT
         },
     },
     [CALCDATA_TABLE_STARTUP_IGNITION_ADVANCE] = {

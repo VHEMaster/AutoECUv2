@@ -79,7 +79,7 @@ static void etc_pid_rpm(ecu_core_ctx_t *ctx, const void *userdata)
   bool enabled = idle->regulator_mode == CALCDATA_IDLE_REGULATOR_ETC && idle->use_reg_pid_rpm &&
       etc_channel(ctx, bank) < ECU_MODULE_ETC_MAX;
   float feedback = idle_feedback(pid, step, idle->reg_pid_rpm_min, idle->reg_pid_rpm_max, enabled,
-      ctx->runtime.global.misc.calc_tick_last);
+      ctx->runtime.global.misc.calc_tick);
 
   (void)calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = feedback, .valid = true });
 }
@@ -93,7 +93,7 @@ static void etc_pid_maf(ecu_core_ctx_t *ctx, const void *userdata)
   bool enabled = idle->regulator_mode == CALCDATA_IDLE_REGULATOR_ETC && idle->use_reg_pid_maf &&
       etc_channel(ctx, bank) < ECU_MODULE_ETC_MAX;
   float feedback = idle_feedback(pid, step, idle->reg_pid_maf_min, idle->reg_pid_maf_max, enabled,
-      ctx->runtime.global.misc.calc_tick_last);
+      ctx->runtime.global.misc.calc_tick);
 
   (void)calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = feedback, .valid = true });
 }
@@ -410,7 +410,7 @@ static void stepper_pid_rpm(ecu_core_ctx_t *ctx, const void *userdata)
   bool enabled = idle->regulator_mode == CALCDATA_IDLE_REGULATOR_STEPPER && idle->use_reg_pid_rpm &&
       stepper_channel(ctx, bank) < ECU_DEVICE_STEPPER_MAX;
   float feedback = idle_feedback(pid, step, idle->reg_pid_rpm_min, idle->reg_pid_rpm_max, enabled,
-      ctx->runtime.global.misc.calc_tick_last);
+      ctx->runtime.global.misc.calc_tick);
 
   (void)calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = feedback, .valid = true });
 }
@@ -424,7 +424,7 @@ static void stepper_pid_maf(ecu_core_ctx_t *ctx, const void *userdata)
   bool enabled = idle->regulator_mode == CALCDATA_IDLE_REGULATOR_STEPPER && idle->use_reg_pid_maf &&
       stepper_channel(ctx, bank) < ECU_DEVICE_STEPPER_MAX;
   float feedback = idle_feedback(pid, step, idle->reg_pid_maf_min, idle->reg_pid_maf_max, enabled,
-      ctx->runtime.global.misc.calc_tick_last);
+      ctx->runtime.global.misc.calc_tick);
 
   (void)calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = feedback, .valid = true });
 }
