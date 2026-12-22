@@ -51,6 +51,11 @@ uint32_t core_calcdata_map_active(void)
   return __atomic_load_n(&active_map, __ATOMIC_ACQUIRE);
 }
 
+uint32_t calcdata_tables_axes_count(void)
+{
+  return axes_count;
+}
+
 void calcdata_tables_begin(void)
 {
   uint32_t next = __atomic_load_n(&requested_map, __ATOMIC_ACQUIRE);
@@ -106,6 +111,9 @@ error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
   uint32_t size, base_size;
 
   RETURN_IF(config->maps_count > CALCDATA_MAPS_MAX, E_OVERFLOW);
+  for(uint32_t i = 0; i < ECU_CONFIG_IO_IAT_MAX; i++) {
+    RETURN_IF(config->setup.iat_model.sensors[i].alpha_blending.model >= CALCDATA_IAT_MODEL_MAX, E_PARAM);
+  }
   definitions = config->tables;
   for(uint32_t i = 0; i < CALCDATA_TABLE_MAX; i++) {
     map_data[0][i] = table_data(&cal->tables, definitions[i].table_index, &size);
@@ -126,6 +134,7 @@ error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
       }
       base = &definitions[item->table];
       RETURN_IF(base->type != CALCDATA_OUTPUT_TYPE_1D && base->type != CALCDATA_OUTPUT_TYPE_2D, E_PARAM);
+      RETURN_IF((base->type == CALCDATA_OUTPUT_TYPE_1D) != (base->table_index >= ECU_CONFIG_TABLE_1D_32_START), E_PARAM);
       RETURN_IF((base->type == CALCDATA_OUTPUT_TYPE_1D) != (item->table_index >= ECU_CONFIG_TABLE_1D_32_START), E_PARAM);
       RETURN_IF(table_data(&cal->tables, base->table_index, &base_size) == NULL, E_PARAM);
       data = table_data(&cal->tables, item->table_index, &size);
@@ -166,12 +175,36 @@ static error_t table_axis(ecu_core_calcdata_builder_t *builder, const ecu_config
   for(uint32_t i = 1; i < length; i++) {
     RETURN_IF(!(points[i] > points[i - 1]), E_BADVALUE);
   }
-  RETURN_IF(axes_count >= CALCDATA_AXES_MAX, E_OVERFLOW);
+  if(axes_count >= CALCDATA_AXES_MAX) {
+    builder->scheduler->diagnostic.required = axes_count + 1;
+    builder->scheduler->diagnostic.capacity = CALCDATA_AXES_MAX;
+    return E_OVERFLOW;
+  }
   *result = &axes[axes_count++];
   (*result)->source = source;
   (*result)->points = points;
   (*result)->size = size;
   return E_OK;
+}
+
+static bool table_uses_alpha(const ecu_config_calcdata_t *config, ecu_config_calcdata_iat_model_t model)
+{
+  for(uint32_t i = 0; i < ECU_CONFIG_IO_IAT_MAX; i++) {
+    if(config->setup.iat_model.sensors[i].alpha_blending.model == model) {
+      return !config->processing_flags.disable_air;
+    }
+  }
+  return false;
+}
+
+static bool table_enabled_charge(const ecu_config_calcdata_t *config)
+{
+  return table_uses_alpha(config, CALCDATA_IAT_MODEL_CHARGE);
+}
+
+static bool table_enabled_maf(const ecu_config_calcdata_t *config)
+{
+  return table_uses_alpha(config, CALCDATA_IAT_MODEL_MAF);
 }
 
 static bool table_enabled_air(const ecu_config_calcdata_t *config)
@@ -249,8 +282,8 @@ static bool table_enabled_knockwindow(const ecu_config_calcdata_t *config)
 }
 
 static const ecu_core_calcdata_table_enabled_func_t table_enabled[CALCDATA_TABLE_MAX] = {
-    [CALCDATA_TABLE_IAT_ALPHA_CHARGE] = table_enabled_air,
-    [CALCDATA_TABLE_IAT_ALPHA_MAF] = table_enabled_air,
+    [CALCDATA_TABLE_IAT_ALPHA_CHARGE] = table_enabled_charge,
+    [CALCDATA_TABLE_IAT_ALPHA_MAF] = table_enabled_maf,
     [CALCDATA_TABLE_IAT_DIRECT_INFLUENCE] = table_enabled_air,
     [CALCDATA_TABLE_VE_MAP] = table_enabled_air,
     [CALCDATA_TABLE_VE_TPS] = table_enabled_air,

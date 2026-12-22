@@ -35,6 +35,17 @@ static float idle_feedback(math_pid_ctx_t *pid, const ecu_core_calcdata_instance
   return !idle && result < 0.0f ? 0.0f : result;
 }
 
+static void idle_total(ecu_core_ctx_t *ctx, const void *userdata)
+{
+  const ecu_core_calcdata_instance_t *step = userdata;
+  const ecu_core_runtime_value_ctx_t *rpm = step->inputs[0].value;
+  const ecu_core_runtime_value_ctx_t *maf = step->inputs[1].value;
+  const ecu_config_calcdata_setup_idle_t *idle = &ctx->calibration->calcdata.setup.idle;
+  float feedback = ecu_get_value_safe(rpm, 0) + ecu_get_value_safe(maf, 0);
+
+  (void)calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = CLAMPF(feedback, idle->reg_pid_min, idle->reg_pid_max), .valid = true });
+}
+
 static void idle_base(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
@@ -104,23 +115,20 @@ static void etc_position(ecu_core_ctx_t *ctx, const void *userdata)
   ecu_bank_t bank = step->location.bank;
   const ecu_core_runtime_value_ctx_t *base = step->inputs[0].value;
   const ecu_core_runtime_value_ctx_t *moving = step->inputs[1].value;
-  const ecu_core_runtime_value_ctx_t *rpm = step->inputs[2].value;
-  const ecu_core_runtime_value_ctx_t *maf = step->inputs[3].value;
-  const ecu_core_runtime_value_ctx_t *runup = step->inputs[4].value;
-  const ecu_core_runtime_value_ctx_t *rundown = step->inputs[5].value;
-  const ecu_core_runtime_value_ctx_t *park = step->inputs[6].value;
-  const ecu_core_runtime_value_ctx_t *target = step->inputs[7].value;
-  const ecu_core_runtime_value_ctx_t *stopped = step->inputs[8].value;
-  const ecu_core_runtime_value_ctx_t *running = step->inputs[9].value;
-  const ecu_core_runtime_value_ctx_t *startup = step->inputs[10].value;
-  const ecu_config_calcdata_setup_idle_t *idle = &ctx->calibration->calcdata.setup.idle;
+  const ecu_core_runtime_value_ctx_t *feedback = step->inputs[2].value;
+  const ecu_core_runtime_value_ctx_t *runup = step->inputs[3].value;
+  const ecu_core_runtime_value_ctx_t *rundown = step->inputs[4].value;
+  const ecu_core_runtime_value_ctx_t *park = step->inputs[5].value;
+  const ecu_core_runtime_value_ctx_t *target = step->inputs[6].value;
+  const ecu_core_runtime_value_ctx_t *stopped = step->inputs[7].value;
+  const ecu_core_runtime_value_ctx_t *running = step->inputs[8].value;
+  const ecu_core_runtime_value_ctx_t *startup = step->inputs[9].value;
   float position = base->value;
-  float feedback = ecu_get_value_safe(rpm, 0) + ecu_get_value_safe(maf, 0);
 
   if(ecu_get_value_safe(rundown, 0)) {
     position = park->value;
   } else if(ecu_get_value_safe(runup, 0)) {
-    position = target->value + CLAMPF(feedback, idle->reg_pid_min, idle->reg_pid_max);
+    position = target->value + ecu_get_value_safe(feedback, 0);
     position += running->value * ((100.0f - target->value) * 0.01f);
     if(ecu_get_value_safe(moving, 0)) {
       position = MAX(position, base->value);
@@ -212,6 +220,7 @@ typedef enum {
   CALCDATA_ETC_STEP_BASE,
   CALCDATA_ETC_STEP_PID_RPM,
   CALCDATA_ETC_STEP_PID_MAF,
+  CALCDATA_ETC_STEP_TOTAL,
   CALCDATA_ETC_STEP_POSITION,
   CALCDATA_ETC_STEP_WRITE,
   CALCDATA_ETC_STEP_INFLUENCE,
@@ -279,14 +288,23 @@ static const ecu_core_calcdata_parameter_ref_t etc_pid_maf_outputs[] = {
     { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_PID_MAF } },
 };
 
+static const ecu_core_calcdata_dependency_t etc_total_dependencies[] = {
+    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_PID_RPM } },
+      .time = CALCDATA_DEPENDENCY_CURRENT },
+    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_PID_MAF } },
+      .time = CALCDATA_DEPENDENCY_CURRENT },
+};
+
+static const ecu_core_calcdata_parameter_ref_t etc_total_outputs[] = {
+    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_PID_TOTAL } },
+};
+
 static const ecu_core_calcdata_dependency_t etc_position_dependencies[] = {
     { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_BASE } },
       .time = CALCDATA_DEPENDENCY_CURRENT },
     { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_MOVING } },
       .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_PID_RPM } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_PID_MAF } },
+    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_PID_TOTAL } },
       .time = CALCDATA_DEPENDENCY_CURRENT },
     { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG },
       .time = CALCDATA_DEPENDENCY_CURRENT },
@@ -349,6 +367,16 @@ static const ecu_core_calcdata_step_t etc_steps[] = {
         .dependencies_count = ITEMSOF(etc_pid_maf_dependencies),
         .outputs = etc_pid_maf_outputs,
         .outputs_count = ITEMSOF(etc_pid_maf_outputs),
+    },
+    {
+        .id = CALCDATA_ETC_STEP_TOTAL,
+        .scope = CALCDATA_SCOPE_BANK,
+        .process = idle_total,
+        .configure = calcdata_etc_configure,
+        .dependencies = etc_total_dependencies,
+        .dependencies_count = ITEMSOF(etc_total_dependencies),
+        .outputs = etc_total_outputs,
+        .outputs_count = ITEMSOF(etc_total_outputs),
     },
     {
         .id = CALCDATA_ETC_STEP_POSITION,
@@ -435,20 +463,17 @@ static void stepper_position(ecu_core_ctx_t *ctx, const void *userdata)
   ecu_bank_t bank = step->location.bank;
   const ecu_core_runtime_value_ctx_t *base = step->inputs[0].value;
   const ecu_core_runtime_value_ctx_t *moving = step->inputs[1].value;
-  const ecu_core_runtime_value_ctx_t *rpm = step->inputs[2].value;
-  const ecu_core_runtime_value_ctx_t *maf = step->inputs[3].value;
-  const ecu_core_runtime_value_ctx_t *runup = step->inputs[4].value;
-  const ecu_core_runtime_value_ctx_t *rundown = step->inputs[5].value;
-  const ecu_core_runtime_value_ctx_t *park = step->inputs[6].value;
-  const ecu_core_runtime_value_ctx_t *target = step->inputs[7].value;
-  const ecu_config_calcdata_setup_idle_t *idle = &ctx->calibration->calcdata.setup.idle;
+  const ecu_core_runtime_value_ctx_t *feedback = step->inputs[2].value;
+  const ecu_core_runtime_value_ctx_t *runup = step->inputs[3].value;
+  const ecu_core_runtime_value_ctx_t *rundown = step->inputs[4].value;
+  const ecu_core_runtime_value_ctx_t *park = step->inputs[5].value;
+  const ecu_core_runtime_value_ctx_t *target = step->inputs[6].value;
   float position = base->value;
-  float feedback = ecu_get_value_safe(rpm, 0) + ecu_get_value_safe(maf, 0);
 
   if(ecu_get_value_safe(rundown, 0)) {
     position = park->value;
   } else if(ecu_get_value_safe(runup, 0)) {
-    position = target->value + CLAMPF(feedback, idle->reg_pid_min, idle->reg_pid_max);
+    position = target->value + ecu_get_value_safe(feedback, 0);
     if(ecu_get_value_safe(moving, 0)) {
       position = MAX(position, base->value);
     }
@@ -517,6 +542,7 @@ typedef enum {
   CALCDATA_STEPPER_STEP_BASE,
   CALCDATA_STEPPER_STEP_PID_RPM,
   CALCDATA_STEPPER_STEP_PID_MAF,
+  CALCDATA_STEPPER_STEP_TOTAL,
   CALCDATA_STEPPER_STEP_POSITION,
   CALCDATA_STEPPER_STEP_WRITE,
 }ecu_core_calcdata_stepper_step_t;
@@ -583,14 +609,23 @@ static const ecu_core_calcdata_parameter_ref_t stepper_pid_maf_outputs[] = {
     { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_PID_MAF } },
 };
 
+static const ecu_core_calcdata_dependency_t stepper_total_dependencies[] = {
+    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_PID_RPM } },
+      .time = CALCDATA_DEPENDENCY_CURRENT },
+    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_PID_MAF } },
+      .time = CALCDATA_DEPENDENCY_CURRENT },
+};
+
+static const ecu_core_calcdata_parameter_ref_t stepper_total_outputs[] = {
+    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_PID_TOTAL } },
+};
+
 static const ecu_core_calcdata_dependency_t stepper_position_dependencies[] = {
     { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_BASE } },
       .time = CALCDATA_DEPENDENCY_CURRENT },
     { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_MOVING } },
       .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_PID_RPM } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_PID_MAF } },
+    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_PID_TOTAL } },
       .time = CALCDATA_DEPENDENCY_CURRENT },
     { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG },
       .time = CALCDATA_DEPENDENCY_CURRENT },
@@ -636,6 +671,16 @@ static const ecu_core_calcdata_step_t stepper_steps[] = {
         .dependencies_count = ITEMSOF(stepper_pid_maf_dependencies),
         .outputs = stepper_pid_maf_outputs,
         .outputs_count = ITEMSOF(stepper_pid_maf_outputs),
+    },
+    {
+        .id = CALCDATA_STEPPER_STEP_TOTAL,
+        .scope = CALCDATA_SCOPE_BANK,
+        .process = idle_total,
+        .configure = calcdata_stepper_configure,
+        .dependencies = stepper_total_dependencies,
+        .dependencies_count = ITEMSOF(stepper_total_dependencies),
+        .outputs = stepper_total_outputs,
+        .outputs_count = ITEMSOF(stepper_total_outputs),
     },
     {
         .id = CALCDATA_STEPPER_STEP_POSITION,

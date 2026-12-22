@@ -8,7 +8,6 @@
 #include "core_init_fsm.h"
 #include "config_global.h"
 #include "calcdata_plan.h"
-#include "calcdata_banked.h"
 
 void core_init_fsm(ecu_core_ctx_t *ctx)
 {
@@ -38,9 +37,6 @@ void core_init_fsm(ecu_core_ctx_t *ctx)
         err = ecu_config_global_operation(ECU_CONFIG_OP_DEFAULT, ECU_CONFIG_TYPE_ALL, 0, 0);
         if(err == E_OK) {
           err = calcdata_plan_configure(ctx);
-          if(err == E_OK) {
-            core_calcdata_banked_apply(ctx);
-          }
         }
         if(err == E_OK) {
           ctx->fsm_core_init++;

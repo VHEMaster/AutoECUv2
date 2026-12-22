@@ -105,6 +105,9 @@ typedef struct {
     ecu_core_calcdata_node_id_t path[CALCDATA_DEPTH_MAX];
     uint32_t depth;
     bool seen[CALCDATA_NODE_MAX];
+    ecu_core_calcdata_node_id_t parent[CALCDATA_NODE_MAX];
+    uint32_t required;
+    uint32_t capacity;
     ecu_core_calcdata_location_t current;
 }ecu_core_calcdata_registry_t;
 

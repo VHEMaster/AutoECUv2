@@ -280,6 +280,9 @@ error_t calcdata_resolve(const ecu_core_ctx_t *ctx, ecu_bank_t bank,
       return E_PARAM;
   }
 
+  if(id.bitfield.entity == ECU_COMMON_ENTITY_CALCDATA && id.bitfield.type == ECU_CALCDATA_TYPE_CYLINDER) {
+    return E_NOTSUPPORT;
+  }
   if(id.bitfield.entity == ECU_COMMON_ENTITY_CALCDATA && id.bitfield.type == ECU_CALCDATA_TYPE_BANK) {
     RETURN_IF(id.bitfield.instance >= ctx->calibration->cylinders.banks_count, E_PARAM);
   }

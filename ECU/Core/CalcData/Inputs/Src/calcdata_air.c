@@ -96,22 +96,45 @@ static void air_manifold(ecu_core_ctx_t *ctx, const void *userdata)
   (void)calcdata_step_publish(ctx, step, 0, output_value);
 }
 
+static error_t model_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
+{
+  const ecu_config_calcdata_setup_air_calc_model_t *setup = &ctx->calibration->calcdata.setup.air_calc_model;
+  ecu_core_calcdata_dependency_t input = {
+      .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank.instance_mode = CALCDATA_INSTANCE_CURRENT_BANK },
+      .time = CALCDATA_DEPENDENCY_CURRENT
+  };
+  error_t err;
+
+  air_configure(ctx, builder);
+  RETURN_IF(builder->disabled, E_OK);
+  for(uint32_t i = 0; i < ITEMSOF(setup->sources); i++) {
+    switch(setup->sources[i].model) {
+      case CALCDATA_AIR_CALC_MODEL_SOURCE_MAP:
+        input.parameter.bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_VE_MAP;
+        break;
+      case CALCDATA_AIR_CALC_MODEL_SOURCE_TPS:
+        input.parameter.bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_VE_TPS;
+        break;
+      case CALCDATA_AIR_CALC_MODEL_SOURCE_NONE:
+        return E_OK;
+      default:
+        return E_NOTSUPPORT;
+    }
+    err = calcdata_builder_input(builder, &input);
+    RETURN_IF(err != E_OK, err);
+  }
+  return E_OK;
+}
+
 static void air_model(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
-  const ecu_core_runtime_value_ctx_t *map = step->inputs[0].value;
-  const ecu_core_runtime_value_ctx_t *tps = step->inputs[1].value;
-  const ecu_config_calcdata_setup_air_calc_model_t *setup = &ctx->calibration->calcdata.setup.air_calc_model;
   ecu_core_runtime_value_ctx_t ve = {0};
   ecu_core_runtime_value_ctx_t model = {0};
 
-  for(uint32_t i = 0; i < ITEMSOF(setup->sources); i++) {
-    ecu_config_calcdata_setup_air_calc_model_source_type_t source = setup->sources[i].model;
-    if(source == CALCDATA_AIR_CALC_MODEL_SOURCE_NONE) {
-      break;
-    }
-    ve = source == CALCDATA_AIR_CALC_MODEL_SOURCE_MAP ? *map : *tps;
-    if(ve.valid) {
+  for(uint32_t i = 0; i < step->inputs_count; i++) {
+    if(step->inputs[i].value->valid) {
+      ve = *step->inputs[i].value;
       model.value = i;
       model.valid = true;
       break;
@@ -290,13 +313,6 @@ static const ecu_core_calcdata_parameter_ref_t air_manifold_outputs[] = {
     { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_MANIFOLD } },
 };
 
-static const ecu_core_calcdata_dependency_t air_model_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_VE_MAP } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_VE_TPS } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-};
-
 static const ecu_core_calcdata_parameter_ref_t air_model_outputs[] = {
     { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_VOLUMETRIC_EFFICIENCY } },
     { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_AIR_MODEL } },
@@ -353,9 +369,7 @@ static const ecu_core_calcdata_step_t air_steps[] = {
         .id = CALCDATA_AIR_STEP_MODEL,
         .scope = CALCDATA_SCOPE_BANK,
         .process = air_model,
-        .configure = air_configure,
-        .dependencies = air_model_dependencies,
-        .dependencies_count = ITEMSOF(air_model_dependencies),
+        .configure = model_configure,
         .outputs = air_model_outputs,
         .outputs_count = ITEMSOF(air_model_outputs),
     },

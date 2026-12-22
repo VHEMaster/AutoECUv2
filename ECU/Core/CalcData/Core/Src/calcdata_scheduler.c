@@ -12,6 +12,7 @@ typedef struct {
     uint32_t inputs;
     uint32_t outputs;
     uint16_t owner[CALCDATA_OUTPUTS_MAX];
+    uint16_t sorted[CALCDATA_OUTPUTS_MAX];
     uint16_t producer[CALCDATA_INPUTS_MAX];
     uint16_t degree[CALCDATA_STEPS_MAX];
     bool unavailable[CALCDATA_STEPS_MAX];
@@ -75,6 +76,23 @@ error_t calcdata_builder_input(ecu_core_calcdata_builder_t *builder, const ecu_c
   return E_OK;
 }
 
+// Index canonical output keys once. Keep bindings in declaration order for process().
+static uint32_t calcdata_output_index(const ecu_core_calcdata_scheduler_t *scheduler, uint32_t key)
+{
+  uint32_t first = 0;
+  uint32_t end = workspace.outputs;
+
+  while(first < end) {
+    uint32_t mid = first + (end - first) / 2;
+    if(scheduler->outputs[workspace.sorted[mid]].id.id < key) {
+      first = mid + 1;
+    } else {
+      end = mid;
+    }
+  }
+  return first;
+}
+
 error_t calcdata_builder_output(ecu_core_calcdata_builder_t *builder, const ecu_core_calcdata_parameter_ref_t *output)
 {
   ecu_core_calcdata_scheduler_t *scheduler = builder->scheduler;
@@ -88,12 +106,15 @@ error_t calcdata_builder_output(ecu_core_calcdata_builder_t *builder, const ecu_
   err = calcdata_resolve(builder->ctx, instance->location.bank, output, binding);
   scheduler->diagnostic.parameter = binding->id;
   RETURN_IF(err != E_OK, err);
-  for(uint32_t i = 0; i < workspace.outputs; i++) {
-    if(scheduler->outputs[i].id.id == binding->id.id) {
-      scheduler->diagnostic.other = scheduler->registry.instances[workspace.owner[i]].location;
-      return E_EXISTS;
-    }
+  RETURN_IF((binding->id.bitfield.entity == ECU_COMMON_ENTITY_CALCDATA) !=
+      (binding->id.bitfield.read_write == ECU_COMMON_READ), E_PARAM);
+  uint32_t pos = calcdata_output_index(scheduler, binding->id.id);
+  if(pos < workspace.outputs && scheduler->outputs[workspace.sorted[pos]].id.id == binding->id.id) {
+    scheduler->diagnostic.other = scheduler->registry.instances[workspace.owner[workspace.sorted[pos]]].location;
+    return E_EXISTS;
   }
+  memmove(&workspace.sorted[pos + 1], &workspace.sorted[pos], (workspace.outputs - pos) * sizeof(workspace.sorted[0]));
+  workspace.sorted[pos] = workspace.outputs;
   if(builder->virtual_outputs && builder->disabled) {
     RETURN_IF(binding->id.bitfield.entity != ECU_COMMON_ENTITY_CALCDATA, E_PARAM);
     scheduler->virtual_outputs[scheduler->virtual_count++] = binding->id;
@@ -148,17 +169,14 @@ static error_t calcdata_connect(ecu_core_calcdata_scheduler_t *scheduler, uint32
     scheduler->diagnostic.location = instance->location;
     scheduler->diagnostic.input = i;
     scheduler->diagnostic.parameter = input->id;
-    for(j = 0; j < workspace.outputs; j++) {
-      if(scheduler->outputs[j].id.id == input->id.id) {
-        break;
-      }
-    }
-    if(j == workspace.outputs) {
+    j = calcdata_output_index(scheduler, input->id.id);
+    if(j == workspace.outputs || scheduler->outputs[workspace.sorted[j]].id.id != input->id.id) {
       RETURN_IF(input->id.bitfield.entity == ECU_COMMON_ENTITY_CALCDATA ||
           input->id.bitfield.read_write == ECU_COMMON_WRITE, E_NOTRDY);
       continue;
     }
 
+    j = workspace.sorted[j];
     owner = workspace.owner[j];
     // A PREVIOUS binding points at the history slot instead of FINAL.
     if(workspace.unavailable[owner] || input->value != scheduler->outputs[j].value) {
@@ -172,6 +190,7 @@ static error_t calcdata_connect(ecu_core_calcdata_scheduler_t *scheduler, uint32
     if(j == i) {
       workspace.producer[offset + i] = owner;
       workspace.degree[index]++;
+      scheduler->edges_count++;
     }
   }
   return E_OK;
@@ -289,6 +308,8 @@ error_t calcdata_scheduler_build(const ecu_core_ctx_t *ctx, ecu_core_calcdata_sc
     BREAK_IF(err != E_OK);
     err = calcdata_nodes_register(&scheduler->registry, roots, count, cal->cylinders.banks_count);
     scheduler->diagnostic.location = scheduler->registry.current;
+    scheduler->diagnostic.required = scheduler->registry.required;
+    scheduler->diagnostic.capacity = scheduler->registry.capacity;
     BREAK_IF(err != E_OK);
     for(uint32_t i = 0; i < scheduler->registry.count; i++) {
       err = calcdata_configure(ctx, scheduler, i);
@@ -303,6 +324,9 @@ error_t calcdata_scheduler_build(const ecu_core_ctx_t *ctx, ecu_core_calcdata_sc
     err = calcdata_sort(scheduler);
   } while(0);
 
+  if(err == E_OK) {
+    memset(&scheduler->diagnostic, 0, sizeof(scheduler->diagnostic));
+  }
   scheduler->diagnostic.error = err;
   return err;
 }

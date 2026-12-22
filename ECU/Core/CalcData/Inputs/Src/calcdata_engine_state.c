@@ -85,75 +85,90 @@ static void engine_deviation(ecu_core_ctx_t *ctx, const void *userdata)
   (void)calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = value, .valid = true });
 }
 
-static error_t idle_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
+static error_t position_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
 {
-  ecu_core_calcdata_dependency_t dependencies[] = {
-      { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_L } },
-      { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_H } },
-      { .parameter = { .address = CALCDATA_ADDRESS_BANK } }
+  ecu_core_calcdata_dependency_t input = {
+      .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank.instance_mode = CALCDATA_INSTANCE_FIXED },
+      .time = CALCDATA_DEPENDENCY_CURRENT
   };
-  ecu_core_calcdata_parameter_ref_t *position = &dependencies[2].parameter;
   error_t err;
 
   switch(ctx->calibration->calcdata.setup.idle.pos_flag_mode) {
     case CALCDATA_IDLE_POS_FLAG_MODE_APS:
-      position->address = CALCDATA_ADDRESS_GLOBAL;
-      position->global = ECU_CALCDATA_GLOBAL_READ_PARAM_APS_PEDAL_POSITION;
-      break;
+      input.parameter.address = CALCDATA_ADDRESS_GLOBAL;
+      input.parameter.global = ECU_CALCDATA_GLOBAL_READ_PARAM_APS_PEDAL_POSITION;
+      return calcdata_builder_input(builder, &input);
     case CALCDATA_IDLE_POS_FLAG_MODE_MAP:
-      position->bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_MAP_PRESSURE;
+      input.parameter.bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_MAP_PRESSURE;
       break;
     case CALCDATA_IDLE_POS_FLAG_MODE_TPS:
-      position->bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_TPS_THROTTLE_POSITION;
+      input.parameter.bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_TPS_THROTTLE_POSITION;
       break;
     case CALCDATA_IDLE_POS_FLAG_MODE_MAF:
-      position->bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_MAF_MASSAIRFLOW;
+      input.parameter.bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_MAF_MASSAIRFLOW;
       break;
     case CALCDATA_IDLE_POS_FLAG_MODE_NONE:
-      break;
+      return E_OK;
     default:
       return E_PARAM;
   }
+  for(ecu_bank_t bank = 0; bank < ctx->calibration->cylinders.banks_count; bank++) {
+    input.parameter.bank.instance = bank;
+    err = calcdata_builder_input(builder, &input);
+    RETURN_IF(err != E_OK, err);
+  }
+  return E_OK;
+}
+
+static error_t rpm_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
+{
+  ecu_core_calcdata_dependency_t inputs[] = {
+      { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_L },
+        .time = CALCDATA_DEPENDENCY_CURRENT },
+      { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_H },
+        .time = CALCDATA_DEPENDENCY_CURRENT }
+  };
+  error_t err;
 
   for(ecu_bank_t bank = 0; bank < ctx->calibration->cylinders.banks_count; bank++) {
-    for(uint32_t i = 0; i < ITEMSOF(dependencies); i++) {
-      if(i == 2 && ctx->calibration->calcdata.setup.idle.pos_flag_mode == CALCDATA_IDLE_POS_FLAG_MODE_NONE) {
-        continue;
-      }
-      if(dependencies[i].parameter.address == CALCDATA_ADDRESS_BANK) {
-        dependencies[i].parameter.bank.instance = bank;
-      }
-      err = calcdata_builder_input(builder, &dependencies[i]);
+    for(uint32_t i = 0; i < ITEMSOF(inputs); i++) {
+      inputs[i].parameter.bank.instance = bank;
+      err = calcdata_builder_input(builder, &inputs[i]);
       RETURN_IF(err != E_OK, err);
     }
   }
   return E_OK;
 }
 
-static void engine_idle(ecu_core_ctx_t *ctx, const void *userdata)
+static void engine_idle_position(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
   const ecu_core_runtime_value_ctx_t *state = engine_previous(ctx);
   const ecu_config_calcdata_setup_idle_t *idle = &ctx->calibration->calcdata.setup.idle;
+  float limit = state[ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG].value ? idle->pos_flag_thr_h : idle->pos_flag_thr_l;
+  bool position = step->inputs_count > 0;
+
+  for(uint32_t i = 0; i < step->inputs_count; i++) {
+    const ecu_core_runtime_value_ctx_t *input = step->inputs[i].value;
+    position &= input->valid && input->value <= limit;
+  }
+  (void)calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = position, .valid = true });
+}
+
+static void engine_idle_rpm(ecu_core_ctx_t *ctx, const void *userdata)
+{
+  const ecu_core_calcdata_instance_t *step = userdata;
+  const ecu_core_runtime_value_ctx_t *state = engine_previous(ctx);
   const ecu_core_runtime_value_ctx_t *rpm = step->inputs[step->inputs_count - 1].value;
   bool running = ecu_get_value_safe(step->inputs[step->inputs_count - 2].value, 0);
   bool high = running && state[ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG].value;
-  float limit = state[ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG].value ? idle->pos_flag_thr_h : idle->pos_flag_thr_l;
-  bool position = idle->pos_flag_mode != CALCDATA_IDLE_POS_FLAG_MODE_NONE;
   bool speed = rpm->valid;
-  uint32_t stride = position ? 3 : 2;
 
   for(uint32_t i = 0; i < ctx->runtime.global.banks_count; i++) {
-    const ecu_core_calcdata_binding_t *inputs = &step->inputs[i * stride];
-    const ecu_core_runtime_value_ctx_t *threshold = inputs[high].value;
-
+    const ecu_core_runtime_value_ctx_t *threshold = step->inputs[i * 2 + high].value;
     speed &= threshold->valid && rpm->value <= threshold->value;
-    if(position) {
-      position = inputs[2].value->valid && inputs[2].value->value <= limit;
-    }
   }
-  (void)calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = position, .valid = true });
-  (void)calcdata_step_publish(ctx, step, 1, (ecu_core_runtime_value_ctx_t){ .value = speed, .valid = true });
+  (void)calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = speed, .valid = true });
 }
 
 static void engine_idle_flags(ecu_core_ctx_t *ctx, const void *userdata)
@@ -209,7 +224,8 @@ static const ecu_core_calcdata_node_t calcdata_node_engine_rotation_state = {
 
 typedef enum {
   CALCDATA_ENGINE_IDLE_STATE_STEP_DEVIATION,
-  CALCDATA_ENGINE_IDLE_STATE_STEP_THRESHOLDS,
+  CALCDATA_ENGINE_IDLE_STATE_STEP_POSITION,
+  CALCDATA_ENGINE_IDLE_STATE_STEP_RPM,
   CALCDATA_ENGINE_IDLE_STATE_STEP_FLAGS,
 }ecu_core_calcdata_engine_idle_state_step_t;
 
@@ -224,15 +240,18 @@ static const ecu_core_calcdata_parameter_ref_t engine_idle_state_deviation_outpu
     { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
 };
 
-static const ecu_core_calcdata_dependency_t engine_idle_state_thresholds_dependencies[] = {
+static const ecu_core_calcdata_parameter_ref_t engine_idle_state_position_outputs[] = {
+    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG },
+};
+
+static const ecu_core_calcdata_dependency_t engine_idle_state_rpm_dependencies[] = {
     { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG },
       .time = CALCDATA_DEPENDENCY_CURRENT },
     { .parameter = { .address = CALCDATA_ADDRESS_IO, .io = { .role = CALCDATA_IO_ROLE_CKP, .slot = ECU_CONFIG_IO_CKP_PRIMARY, .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM } },
       .time = CALCDATA_DEPENDENCY_CURRENT },
 };
 
-static const ecu_core_calcdata_parameter_ref_t engine_idle_state_thresholds_outputs[] = {
-    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG },
+static const ecu_core_calcdata_parameter_ref_t engine_idle_state_rpm_outputs[] = {
     { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG },
 };
 
@@ -262,14 +281,22 @@ static const ecu_core_calcdata_step_t engine_idle_state_steps[] = {
         .outputs_count = ITEMSOF(engine_idle_state_deviation_outputs),
     },
     {
-        .id = CALCDATA_ENGINE_IDLE_STATE_STEP_THRESHOLDS,
+        .id = CALCDATA_ENGINE_IDLE_STATE_STEP_POSITION,
         .scope = CALCDATA_SCOPE_GLOBAL,
-        .process = engine_idle,
-        .configure = idle_configure,
-        .dependencies = engine_idle_state_thresholds_dependencies,
-        .dependencies_count = ITEMSOF(engine_idle_state_thresholds_dependencies),
-        .outputs = engine_idle_state_thresholds_outputs,
-        .outputs_count = ITEMSOF(engine_idle_state_thresholds_outputs),
+        .process = engine_idle_position,
+        .configure = position_configure,
+        .outputs = engine_idle_state_position_outputs,
+        .outputs_count = ITEMSOF(engine_idle_state_position_outputs),
+    },
+    {
+        .id = CALCDATA_ENGINE_IDLE_STATE_STEP_RPM,
+        .scope = CALCDATA_SCOPE_GLOBAL,
+        .process = engine_idle_rpm,
+        .configure = rpm_configure,
+        .dependencies = engine_idle_state_rpm_dependencies,
+        .dependencies_count = ITEMSOF(engine_idle_state_rpm_dependencies),
+        .outputs = engine_idle_state_rpm_outputs,
+        .outputs_count = ITEMSOF(engine_idle_state_rpm_outputs),
     },
     {
         .id = CALCDATA_ENGINE_IDLE_STATE_STEP_FLAGS,

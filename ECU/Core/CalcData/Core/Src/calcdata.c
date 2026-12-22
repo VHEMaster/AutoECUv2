@@ -33,6 +33,9 @@ error_t core_calcdata_init(ecu_core_ctx_t *ctx)
 
 void core_calcdata_loop_slow(ecu_core_ctx_t *ctx)
 {
+  if(calcdata_plan_get()->plan.items == NULL) {
+    return;
+  }
   ecu_config_common_external_read();
   core_calcdata_simulation(ctx);
 

@@ -40,6 +40,7 @@ typedef struct {
     ecu_core_calcdata_binding_t inputs[CALCDATA_INPUTS_MAX];
     ecu_core_calcdata_binding_t outputs[CALCDATA_OUTPUTS_MAX];
     ecu_core_calcdata_history_t history[CALCDATA_HISTORY_MAX];
+    uint32_t edges_count;
     uint32_t history_count;
     ecu_config_parameter_id_t virtual_outputs[CALCDATA_OUTPUTS_MAX];
     uint32_t virtual_count;

@@ -14,7 +14,12 @@ static error_t calcdata_node_register(ecu_core_calcdata_registry_t *registry,
   error_t err;
 
   RETURN_IF(node == NULL || node->id >= CALCDATA_NODE_MAX, E_PARAM);
-  RETURN_IF(registry->depth >= CALCDATA_DEPTH_MAX, E_OVERFLOW);
+  registry->current.node = node->id;
+  if(registry->depth >= CALCDATA_DEPTH_MAX) {
+    registry->required = registry->depth + 1;
+    registry->capacity = CALCDATA_DEPTH_MAX;
+    return E_OVERFLOW;
+  }
   RETURN_IF(node->steps_count && node->steps == NULL, E_PARAM);
   RETURN_IF(node->children_count && node->children == NULL, E_PARAM);
   for(uint32_t i = 0; i < registry->depth; i++) {
@@ -23,6 +28,7 @@ static error_t calcdata_node_register(ecu_core_calcdata_registry_t *registry,
   registry->path[registry->depth++] = node->id;
   RETURN_IF(registry->seen[node->id], E_EXISTS);
   registry->seen[node->id] = true;
+  registry->parent[node->id] = registry->depth > 1 ? registry->path[registry->depth - 2] : CALCDATA_NODE_MAX;
 
   for(uint32_t i = 0; i < node->steps_count; i++) {
     const ecu_core_calcdata_step_t *step = &node->steps[i];
@@ -37,7 +43,11 @@ static error_t calcdata_node_register(ecu_core_calcdata_registry_t *registry,
     for(uint32_t j = 0; j < i; j++) {
       RETURN_IF(node->steps[j].id == step->id, E_EXISTS);
     }
-    RETURN_IF(count > CALCDATA_STEPS_MAX - registry->count, E_OVERFLOW);
+    if(count > CALCDATA_STEPS_MAX - registry->count) {
+      registry->required = registry->count + count;
+      registry->capacity = CALCDATA_STEPS_MAX;
+      return E_OVERFLOW;
+    }
     for(uint32_t j = 0; j < count; j++) {
       registry->current.bank = step->scope == CALCDATA_SCOPE_BANK ? j : ECU_BANK_MAX;
       instance = &registry->instances[registry->count++];

@@ -11,9 +11,17 @@
 #include "versioned_calibration.h"
 
 #include "config_calcdata.h"
+#include "flash_memory_layout.h"
 #include "config_calcdata_setup.h"
 #include "config_calcdata_source_policies.h"
 #include "config_calcdata_processing_flags.h"
+
+_Static_assert(sizeof(ecu_config_calcdata_t) + ECU_FLASH_SECTION_HEADER_LENGTH <= ECU_FLASH_SECTOR_SIZE, "CalcData flash capacity");
+_Static_assert(sizeof(ecu_config_parameter_id_t) == 4, "Parameter ID layout");
+#if defined(__arm__)
+_Static_assert(sizeof(ecu_core_calcdata_parameter_ref_t) == 20, "Parameter reference layout");
+_Static_assert(sizeof(ecu_config_calcdata_table_t) == 60, "Table layout");
+#endif
 
 error_t ecu_calibration_calcdata_get_default_config(ecu_calibration_instance_t instance, ecu_config_calcdata_t *config)
 {
