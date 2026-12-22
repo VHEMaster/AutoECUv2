@@ -244,6 +244,7 @@ typedef enum {
   CALCDATA_SENSORS_STEP_BPS,
   CALCDATA_SENSORS_STEP_APS,
   CALCDATA_SENSORS_STEP_MAP,
+  CALCDATA_SENSORS_STEP_THROTTLE,
   CALCDATA_SENSORS_STEP_TPS,
   CALCDATA_SENSORS_STEP_MAF,
   CALCDATA_SENSORS_STEP_FPS,
@@ -298,7 +299,27 @@ static const ecu_core_calcdata_parameter_ref_t sensors_barometric_outputs[] = {
     { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_BAROMETRIC_PRESSURE },
 };
 
+static const ecu_core_calcdata_sensor_binding_t sensor_throttle_binding = {
+    .role = CALCDATA_IO_ROLE_MAP,
+    .slot = ECU_CONFIG_IO_MAP_THROTTLE,
+    .parameter = ECU_SENSOR_PRESSURE_READ_PARAM_PRESSURE,
+    .trusted = ECU_SENSOR_PRESSURE_READ_PARAM_TRUSTED
+};
+
+static const ecu_core_calcdata_parameter_ref_t sensors_throttle_outputs[] = {
+    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_THROTTLE_PRESSURE } },
+};
+
 static const ecu_core_calcdata_step_t sensors_steps[] = {
+    {
+        .id = CALCDATA_SENSORS_STEP_THROTTLE,
+        .scope = CALCDATA_SCOPE_BANK,
+        .process = sensor_read,
+        .configure = sensor_configure,
+        .userdata = &sensor_throttle_binding,
+        .outputs = sensors_throttle_outputs,
+        .outputs_count = ITEMSOF(sensors_throttle_outputs),
+    },
     {
         .id = CALCDATA_SENSORS_STEP_ECT,
         .scope = CALCDATA_SCOPE_GLOBAL,
