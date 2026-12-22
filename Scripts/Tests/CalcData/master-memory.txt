@@ -1,4 +1,3 @@
-      |                 ^~~
 Memory region         Used Size  Region Size  %age Used
            FLASH:      389492 B         1 MB     37.14%
           RAM_D1:        279 KB       512 KB     54.49%

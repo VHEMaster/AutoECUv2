@@ -13,6 +13,7 @@
 #include "calcdata_inputs.h"
 #include "calcdata_outputs.h"
 #include "calcdata_proc.h"
+#include "calcdata_resolver.h"
 #include <assert.h>
 #include <stdio.h>
 
@@ -118,6 +119,78 @@ static void initialize(uint32_t banks)
   assert(core_calcdata_proc_init(&ctx) == E_OK);
 }
 
+error_t ecu_config_common_get_parameter_ptr_by_id(ecu_config_parameter_id_t id, ecu_core_runtime_value_ctx_t **value)
+{
+  ecu_core_runtime_global_parameters_ctx_t *params = &ctx.runtime.global.parameters;
+  ecu_core_runtime_global_instance_parameters_ctx_t *instance;
+  uint32_t type = id.bitfield.type;
+  uint32_t index = id.bitfield.instance;
+
+  switch(id.bitfield.entity) {
+    case ECU_COMMON_ENTITY_SENSOR:
+      RETURN_IF(type >= ITEMSOF(params->sensors) || index >= ITEMSOF(params->sensors[0]), E_PARAM);
+      instance = &params->sensors[type][index];
+      break;
+    case ECU_COMMON_ENTITY_DEVICE:
+      RETURN_IF(type >= ITEMSOF(params->devices) || index >= ITEMSOF(params->devices[0]), E_PARAM);
+      instance = &params->devices[type][index];
+      break;
+    case ECU_COMMON_ENTITY_MODULE:
+      RETURN_IF(type >= ITEMSOF(params->modules) || index >= ITEMSOF(params->modules[0]), E_PARAM);
+      instance = &params->modules[type][index];
+      break;
+    case ECU_COMMON_ENTITY_TIMING:
+      RETURN_IF(type >= ITEMSOF(params->timings) || index >= ITEMSOF(params->timings[0]), E_PARAM);
+      instance = &params->timings[type][index];
+      break;
+    case ECU_COMMON_ENTITY_CALCDATA:
+      RETURN_IF(type >= ITEMSOF(params->calcdata) || index >= ITEMSOF(params->calcdata[0]), E_PARAM);
+      instance = &params->calcdata[type][index];
+      break;
+    default:
+      return E_PARAM;
+  }
+  RETURN_IF(id.bitfield.parameter >= instance->count[id.bitfield.read_write], E_PARAM);
+  *value = &instance->params[id.bitfield.read_write][id.bitfield.parameter];
+  return E_OK;
+}
+
+static void test_resolver(void)
+{
+  ecu_core_calcdata_binding_t first, second;
+  ecu_core_calcdata_parameter_ref_t ref = {
+      .address = CALCDATA_ADDRESS_IO,
+      .io = {
+          .role = CALCDATA_IO_ROLE_IAT,
+          .slot = ECU_CONFIG_IO_IAT_MANIFOLD,
+          .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+          .parameter = ECU_SENSOR_TEMPERATURE_READ_PARAM_TEMPERATURE,
+          .read_write = ECU_COMMON_READ
+      }
+  };
+
+  initialize(2);
+  assert(calcdata_resolve(&ctx, 1, &ref, &first) == E_OK && first.id.bitfield.instance == 1);
+  engine.calibration.io.banked.global.common.sensor_iat[0] = ECU_SENSOR_TEMPERATURE_MAX;
+  assert(calcdata_resolve(&ctx, 1, &ref, &second) == E_OK && second.id.bitfield.instance == 0);
+  engine.calibration.io.banked.banks[1].common.sensor_iat[0] = ECU_SENSOR_TEMPERATURE_MAX;
+  assert(calcdata_resolve(&ctx, 1, &ref, &second) == E_NOTRDY);
+  ref.io.slot = ECU_CONFIG_IO_IAT_MAX;
+  assert(calcdata_resolve(&ctx, 1, &ref, &second) == E_PARAM);
+  ref.address = CALCDATA_ADDRESS_DIRECT;
+  ref.direct = first.id;
+  ref.direct.bitfield.supported = true;
+  assert(calcdata_resolve(&ctx, 1, &ref, &second) == E_OK && second.id.id == first.id.id);
+  ref.address = CALCDATA_ADDRESS_GLOBAL;
+  ref.global = ECU_CALCDATA_GLOBAL_READ_PARAM_MASS_AIR_FLOW;
+  assert(calcdata_resolve(&ctx, 0, &ref, &first) == E_OK);
+  ref.address = CALCDATA_ADDRESS_BANK;
+  ref.bank = (ecu_core_calcdata_bank_ref_t){ .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_MANIFOLD };
+  assert(calcdata_resolve(&ctx, 0, &ref, &second) == E_OK && second.id.id != first.id.id);
+  ref.bank.instance = ECU_BANK_MAX;
+  assert(calcdata_resolve(&ctx, 0, &ref, &second) == E_PARAM);
+}
+
 static void process(void)
 {
   core_calcdata_proc_input_interp_invalidate(&ctx);
@@ -144,6 +217,7 @@ int main(void)
   const ecu_core_runtime_value_ctx_t *bank;
   const ecu_core_runtime_value_ctx_t *global;
 
+  test_resolver();
   puts("banks,rpm,runup,iat_valid,iat,charge_valid,charge,maf_valid,total_maf,mass_valid,mass");
   for(uint32_t count = 1; count <= ECU_BANK_MAX; count++) {
     initialize(count);
