@@ -336,6 +336,7 @@ static void calcdata_virtual_read_modules(ecu_core_ctx_t *ctx)
 
 static void calcdata_virtual_read_timings(ecu_core_ctx_t *ctx)
 {
+  CALCDATA_VIRTUAL_READ(ctx, TIMING, timing, BASE, base);
   CALCDATA_VIRTUAL_READ(ctx, TIMING, timing, IGNITION, ignition);
   CALCDATA_VIRTUAL_READ(ctx, TIMING, timing, INJECTION, injection);
   CALCDATA_VIRTUAL_READ(ctx, TIMING, timing, KNOCKWINDOW, knockwindow);
