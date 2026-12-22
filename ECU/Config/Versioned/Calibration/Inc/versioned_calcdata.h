@@ -183,11 +183,21 @@ typedef struct {
     bool disable_startup;
 }ecu_config_calcdata_processing_flags_t;
 
+#define CALCDATA_MAPS_MAX 3
+#define CALCDATA_MAP_OVERRIDES_MAX 16
+
+typedef struct {
+    uint32_t count;
+    ecu_config_calcdata_map_override_t overrides[CALCDATA_MAP_OVERRIDES_MAX];
+}ecu_config_calcdata_map_t;
+
 typedef struct {
     ecu_config_calcdata_processing_flags_t processing_flags;
     ecu_config_calcdata_source_policies_t source_policies;
     ecu_config_calcdata_table_t tables[CALCDATA_TABLE_MAX];
     ecu_config_calcdata_setup_t setup;
+    uint32_t maps_count;
+    ecu_config_calcdata_map_t maps[CALCDATA_MAPS_MAX];
 
     uint32_t align ALIGNED_CACHE;
 }ecu_config_calcdata_v1_t ALIGNED_CACHE;

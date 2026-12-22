@@ -33,15 +33,36 @@ static BSS_SECTION ecu_core_calcdata_table_t bindings[CALCDATA_TABLE_MAX][ECU_BA
 static const ecu_config_calcdata_table_t *definitions;
 static uint32_t axes_count;
 
-void calcdata_tables_reset(const ecu_config_calcdata_table_t *tables)
+// A map contains only data pointers. Axis bindings and graph edges are immutable.
+static BSS_SECTION const float *map_data[CALCDATA_MAPS_MAX + 1][CALCDATA_TABLE_MAX];
+static uint32_t map_count;
+static uint32_t requested_map;
+static uint32_t active_map;
+
+error_t core_calcdata_map_request(uint32_t map)
 {
-  definitions = tables;
-  axes_count = 0;
-  memset(bindings, 0, sizeof(bindings));
+  RETURN_IF(map > map_count, E_PARAM);
+  __atomic_store_n(&requested_map, map, __ATOMIC_RELEASE);
+  return E_OK;
+}
+
+uint32_t core_calcdata_map_active(void)
+{
+  return __atomic_load_n(&active_map, __ATOMIC_ACQUIRE);
 }
 
 void calcdata_tables_begin(void)
 {
+  uint32_t next = __atomic_load_n(&requested_map, __ATOMIC_ACQUIRE);
+
+  if(next != core_calcdata_map_active()) {
+    for(uint32_t i = 0; i < CALCDATA_TABLE_MAX; i++) {
+      for(ecu_bank_t bank = 0; bank < ECU_BANK_MAX; bank++) {
+        bindings[i][bank].data = map_data[next][i];
+      }
+    }
+    __atomic_store_n(&active_map, next, __ATOMIC_RELEASE);
+  }
   for(uint32_t i = 0; i < axes_count; i++) {
     axes[i].ready = false;
   }
@@ -77,6 +98,47 @@ static const float *table_data(const ecu_config_tables_t *tables, ecu_config_tab
     return (const float *)&tables->tables_1d_8[index - ECU_CONFIG_TABLE_1D_8_START];
   }
   return NULL;
+}
+
+error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
+{
+  const ecu_config_calcdata_t *config = &cal->calcdata;
+  uint32_t size, base_size;
+
+  RETURN_IF(config->maps_count > CALCDATA_MAPS_MAX, E_OVERFLOW);
+  definitions = config->tables;
+  for(uint32_t i = 0; i < CALCDATA_TABLE_MAX; i++) {
+    map_data[0][i] = table_data(&cal->tables, definitions[i].table_index, &size);
+  }
+  for(uint32_t i = 0; i < config->maps_count; i++) {
+    const ecu_config_calcdata_map_t *map = &config->maps[i];
+
+    RETURN_IF(map->count > CALCDATA_MAP_OVERRIDES_MAX, E_OVERFLOW);
+    memcpy(map_data[i + 1], map_data[0], sizeof(map_data[0]));
+    for(uint32_t j = 0; j < map->count; j++) {
+      const ecu_config_calcdata_map_override_t *item = &map->overrides[j];
+      const ecu_config_calcdata_table_t *base;
+      const float *data;
+
+      RETURN_IF(item->table >= CALCDATA_TABLE_MAX, E_PARAM);
+      for(uint32_t k = 0; k < j; k++) {
+        RETURN_IF(map->overrides[k].table == item->table, E_EXISTS);
+      }
+      base = &definitions[item->table];
+      RETURN_IF(base->type != CALCDATA_OUTPUT_TYPE_1D && base->type != CALCDATA_OUTPUT_TYPE_2D, E_PARAM);
+      RETURN_IF((base->type == CALCDATA_OUTPUT_TYPE_1D) != (item->table_index >= ECU_CONFIG_TABLE_1D_32_START), E_PARAM);
+      RETURN_IF(table_data(&cal->tables, base->table_index, &base_size) == NULL, E_PARAM);
+      data = table_data(&cal->tables, item->table_index, &size);
+      RETURN_IF(data == NULL || size != base_size, E_PARAM);
+      map_data[i + 1][item->table] = data;
+    }
+  }
+  axes_count = 0;
+  memset(bindings, 0, sizeof(bindings));
+  map_count = config->maps_count;
+  __atomic_store_n(&active_map, 0, __ATOMIC_RELEASE);
+  __atomic_store_n(&requested_map, 0, __ATOMIC_RELEASE);
+  return E_OK;
 }
 
 static error_t table_axis(ecu_core_calcdata_builder_t *builder, const ecu_config_calcdata_axis_t *axis,

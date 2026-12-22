@@ -260,6 +260,42 @@ static void process(void)
   calcdata_plan_commit();
 }
 
+static void test_maps(void)
+{
+  ecu_config_calcdata_t *config = &engine.calibration.calcdata;
+  ecu_config_calcdata_map_t *map = &config->maps[0];
+  const ecu_core_runtime_value_ctx_t *bank;
+
+  initialize(2);
+  config->maps_count = 1;
+  map->count = 1;
+  map->overrides[0].table = CALCDATA_TABLE_KNOCK_WINDOW_START;
+  map->overrides[0].table_index = ECU_CONFIG_TABLE_1D_16_60;
+  assert(calcdata_plan_configure(&ctx) == E_OK);
+  ctx.runtime.global.parameters.sensors[ECU_SENSOR_TYPE_CKP][0].params[ECU_COMMON_READ][ECU_SENSOR_CKP_READ_PARAM_RPM].valid = true;
+  bank = ctx.runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_BANK][0].params[ECU_COMMON_READ];
+  process();
+  float base = bank[ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_START].value;
+  float end = bank[ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_END].value;
+  assert(base != end);
+  assert(core_calcdata_map_request(1) == E_OK && core_calcdata_map_active() == 0);
+  process();
+  assert(core_calcdata_map_active() == 1 && bank[ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_START].value == end);
+  assert(bank[ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_END].value == end);
+  assert(core_calcdata_map_request(2) == E_PARAM);
+  process();
+  assert(core_calcdata_map_active() == 1);
+  assert(core_calcdata_map_request(0) == E_OK);
+  process();
+  assert(bank[ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_START].value == base);
+  map->count++;
+  map->overrides[1] = map->overrides[0];
+  assert(calcdata_plan_configure(&ctx) == E_EXISTS);
+  map->count--;
+  map->overrides[0].table_index = ECU_CONFIG_TABLE_1D_32_0;
+  assert(calcdata_plan_configure(&ctx) == E_PARAM);
+}
+
 static void test_flags(void)
 {
   const ecu_core_calcdata_scheduler_t *plan = calcdata_plan_get();
@@ -316,6 +352,7 @@ int main(int argc, char **argv)
   test_resolver();
   test_graph();
   test_flags();
+  test_maps();
   puts("banks,rpm,runup,iat_valid,iat,charge_valid,charge,maf_valid,total_maf,mass_valid,mass");
   for(uint32_t count = 1; count <= ECU_BANK_MAX; count++) {
     initialize(count);

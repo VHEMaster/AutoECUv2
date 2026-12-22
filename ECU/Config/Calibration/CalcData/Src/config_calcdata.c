@@ -22,6 +22,8 @@ error_t ecu_calibration_calcdata_get_default_config(ecu_calibration_instance_t i
   do {
     (void)instance;
 
+    config->maps_count = 0;
+    memset(config->maps, 0, sizeof(config->maps));
     memcpy(config->tables, ecu_calcdata_default_tables, sizeof(config->tables));
     ecu_calibration_calcdata_setup_get_default_config(instance, &config->setup);
     ecu_calibration_calcdata_source_policies_get_default_config(instance, &config->source_policies);

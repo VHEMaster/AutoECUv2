@@ -49,7 +49,12 @@ error_t calcdata_plan_configure(ecu_core_ctx_t *ctx)
   memset(&ctx->runtime.banked.source, 0, sizeof(ctx->runtime.banked.source));
   ctx->runtime.global.misc.injection_startup_revs_counter = 0;
   ctx->runtime.global.misc.injection_revs_counter = 0;
-  calcdata_tables_reset(config->tables);
+  error_t err = calcdata_tables_reset(ctx->calibration);
+  if(err != E_OK) {
+    scheduler.plan.count = 0;
+    scheduler.diagnostic.error = err;
+    return err;
+  }
   return calcdata_scheduler_build(ctx, &scheduler, roots, config->processing_flags.disable_engine ? 0 : ITEMSOF(roots));
 }
 

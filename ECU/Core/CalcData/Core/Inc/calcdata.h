@@ -73,6 +73,9 @@ typedef struct {
 }ecu_core_calcdata_timings_ctx_t;
 
 error_t core_calcdata_init(ecu_core_ctx_t *ctx);
+// Map zero selects the base calibration. A request takes effect at the next slow cycle.
+error_t core_calcdata_map_request(uint32_t map);
+uint32_t core_calcdata_map_active(void);
 void core_calcdata_loop_slow(ecu_core_ctx_t *ctx);
 
 #endif /* CORE_CALCDATA_INC_CORE_CALCDATA_H_ */
