@@ -9,7 +9,7 @@
 #define CONFIG_VERSIONED_CALIBRATION_INC_VERSIONED_CALCDATA_H_
 
 #include "common.h"
-#include "versioned_tables.h"
+#include "versioned_calcdata_tables.h"
 #include "config_common_types.h"
 
 typedef enum {
@@ -70,14 +70,6 @@ typedef enum {
 
   CALCDATA_RELATION_INPUT_SOURCE_MAX = CALCDATA_RELATION_INPUT_SOURCE_CALC_LAST,
 }ecu_config_calcdata_relation_input_source_index_t;
-
-typedef enum {
-  CALCDATA_OUTPUT_TYPE_NONE = -1,
-  CALCDATA_OUTPUT_TYPE_FAILSAFE,
-  CALCDATA_OUTPUT_TYPE_1D,
-  CALCDATA_OUTPUT_TYPE_2D,
-  CALCDATA_OUTPUT_TYPE_MAX,
-}ecu_config_calcdata_output_data_type_t;
 
 typedef enum {
   CALCDATA_OUTPUT_IAT_ALPHA_BLENDING = 0,
