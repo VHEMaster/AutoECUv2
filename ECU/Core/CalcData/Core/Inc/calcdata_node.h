@@ -60,13 +60,17 @@ typedef struct {
     uint32_t outputs_count;
 }ecu_core_calcdata_step_t;
 
+struct ecu_core_calcdata_node_tag;
+
+typedef error_t (*ecu_core_calcdata_node_get_func_t)(const struct ecu_core_calcdata_node_tag **node);
+
 typedef struct ecu_core_calcdata_node_tag {
     uint16_t id;
 
     const ecu_core_calcdata_step_t *steps;
     uint32_t steps_count;
 
-    const struct ecu_core_calcdata_node_tag * const *children;
+    const ecu_core_calcdata_node_get_func_t *children;
     uint32_t children_count;
 }ecu_core_calcdata_node_t;
 
@@ -108,18 +112,7 @@ typedef struct {
     ecu_core_calcdata_location_t current;
 }ecu_core_calcdata_registry_t;
 
-error_t calcdata_sensors_get_node(const ecu_core_calcdata_node_t **node);
-error_t calcdata_air_get_node(const ecu_core_calcdata_node_t **node);
-error_t calcdata_engine_state_get_node(const ecu_core_calcdata_node_t **node);
-error_t calcdata_etc_get_node(const ecu_core_calcdata_node_t **node);
-error_t calcdata_stepper_get_node(const ecu_core_calcdata_node_t **node);
-error_t calcdata_tps_get_node(const ecu_core_calcdata_node_t **node);
-error_t calcdata_ignition_get_node(const ecu_core_calcdata_node_t **node);
-error_t calcdata_knock_window_get_node(const ecu_core_calcdata_node_t **node);
-error_t calcdata_injection_get_node(const ecu_core_calcdata_node_t **node);
-error_t calcdata_tables_get_node(const ecu_core_calcdata_node_t **node);
-
 error_t calcdata_nodes_register(ecu_core_calcdata_registry_t *registry,
-    const ecu_core_calcdata_node_t * const *roots, uint32_t count, ecu_bank_t banks);
+    const ecu_core_calcdata_node_get_func_t *roots, uint32_t count, ecu_bank_t banks);
 
 #endif /* CORE_CALCDATA_CORE_INC_CALCDATA_NODE_H_ */

@@ -5,6 +5,9 @@
  *      Author: VHEMaster
  */
 
+#include "calcdata_etc.h"
+#include "calcdata_stepper.h"
+#include "calcdata_tps.h"
 #include "calcdata_scheduler.h"
 #include "config_global.h"
 

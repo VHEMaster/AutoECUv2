@@ -10,6 +10,7 @@
 
 #include "calcdata_scheduler.h"
 
+error_t calcdata_tables_get_node(const ecu_core_calcdata_node_t **node);
 error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal);
 uint32_t calcdata_tables_axes_count(void);
 void calcdata_tables_begin(void);

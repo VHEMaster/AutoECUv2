@@ -5,6 +5,7 @@
  *      Author: VHEMaster
  */
 
+#include "calcdata_air.h"
 #include "calcdata_scheduler.h"
 #include "config_global.h"
 

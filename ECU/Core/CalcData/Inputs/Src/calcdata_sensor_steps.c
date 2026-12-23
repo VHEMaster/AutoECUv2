@@ -5,6 +5,7 @@
  *      Author: VHEMaster
  */
 
+#include "calcdata_sensor_steps.h"
 #include "calcdata_scheduler.h"
 #include "config_global.h"
 

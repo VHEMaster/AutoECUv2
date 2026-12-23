@@ -5,6 +5,7 @@
  *      Author: VHEMaster
  */
 
+#include "calcdata_ignition.h"
 #include "calcdata_scheduler.h"
 #include "config_global.h"
 

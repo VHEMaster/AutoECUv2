@@ -10,7 +10,15 @@
 #include "calcdata_banked.h"
 #include "config_global.h"
 
-typedef error_t (*ecu_core_calcdata_node_get_func_t)(const ecu_core_calcdata_node_t **node);
+#include "calcdata_air.h"
+#include "calcdata_engine_state.h"
+#include "calcdata_sensor_steps.h"
+#include "calcdata_injection.h"
+#include "calcdata_etc.h"
+#include "calcdata_stepper.h"
+#include "calcdata_tps.h"
+#include "calcdata_knock_window.h"
+#include "calcdata_ignition.h"
 
 static const ecu_core_calcdata_node_get_func_t node_getters[] = {
     calcdata_sensors_get_node,
@@ -30,16 +38,10 @@ static BSS_SECTION ecu_core_calcdata_scheduler_t scheduler;
 static error_t calcdata_plan_register(ecu_core_ctx_t *ctx)
 {
   error_t err = E_OK;
-  const ecu_core_calcdata_node_t *roots[ITEMSOF(node_getters)];
 
   do {
-    for(uint32_t i = 0; i < ITEMSOF(node_getters); i++) {
-      err = node_getters[i](&roots[i]);
-      BREAK_IF(err != E_OK);
-    }
-    BREAK_IF(err != E_OK);
-
-    err = calcdata_nodes_register(&scheduler.registry, roots, ITEMSOF(roots), ctx->calibration->cylinders.banks_count);
+    err = calcdata_nodes_register(&scheduler.registry, node_getters, ITEMSOF(node_getters),
+        ctx->calibration->cylinders.banks_count);
     scheduler.diagnostic.location = scheduler.registry.current;
     scheduler.diagnostic.required = scheduler.registry.required;
     scheduler.diagnostic.capacity = scheduler.registry.capacity;

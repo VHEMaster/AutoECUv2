@@ -5,6 +5,7 @@
  *      Author: VHEMaster
  */
 
+#include "calcdata_engine_state.h"
 #include "calcdata_scheduler.h"
 #include "config_global.h"
 
@@ -361,10 +362,14 @@ static const ecu_core_calcdata_step_t engine_state_steps[] = {
     },
 };
 
-static const ecu_core_calcdata_node_t * const engine_state_children[] = {
-    &calcdata_node_engine_rotation_state,
-    &calcdata_node_engine_idle_state,
-    &calcdata_node_engine_running_time,
+static error_t calcdata_engine_rotation_state_get_node(const ecu_core_calcdata_node_t **node);
+static error_t calcdata_engine_idle_state_get_node(const ecu_core_calcdata_node_t **node);
+static error_t calcdata_engine_running_time_get_node(const ecu_core_calcdata_node_t **node);
+
+static const ecu_core_calcdata_node_get_func_t engine_state_children[] = {
+    calcdata_engine_rotation_state_get_node,
+    calcdata_engine_idle_state_get_node,
+    calcdata_engine_running_time_get_node,
 };
 
 static const ecu_core_calcdata_node_t calcdata_node_engine_state = {
@@ -579,6 +584,42 @@ error_t calcdata_engine_state_get_node(const ecu_core_calcdata_node_t **node)
   do {
     BREAK_IF_ACTION(node == NULL, err = E_PARAM);
     *node = &calcdata_node_engine_state;
+  } while(0);
+
+  return err;
+}
+
+static error_t calcdata_engine_rotation_state_get_node(const ecu_core_calcdata_node_t **node)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(node == NULL, err = E_PARAM);
+    *node = &calcdata_node_engine_rotation_state;
+  } while(0);
+
+  return err;
+}
+
+static error_t calcdata_engine_idle_state_get_node(const ecu_core_calcdata_node_t **node)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(node == NULL, err = E_PARAM);
+    *node = &calcdata_node_engine_idle_state;
+  } while(0);
+
+  return err;
+}
+
+static error_t calcdata_engine_running_time_get_node(const ecu_core_calcdata_node_t **node)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(node == NULL, err = E_PARAM);
+    *node = &calcdata_node_engine_running_time;
   } while(0);
 
   return err;
