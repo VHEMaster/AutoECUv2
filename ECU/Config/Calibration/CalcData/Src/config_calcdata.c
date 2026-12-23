@@ -33,8 +33,8 @@ error_t ecu_calibration_calcdata_get_default_config(ecu_calibration_instance_t i
     err = ecu_calibration_calcdata_tables_get_default_config(&tables);
     BREAK_IF(err != E_OK);
 
-    config->maps_count = 0;
-    memset(config->maps, 0, sizeof(config->maps));
+    config->multimaps_count = 0;
+    memset(config->multimaps, 0, sizeof(config->multimaps));
     memcpy(config->tables, tables, sizeof(config->tables));
 
     err = ecu_calibration_calcdata_setup_get_default_config(instance, &config->setup);

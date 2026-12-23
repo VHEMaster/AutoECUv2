@@ -97,6 +97,6 @@ typedef struct {
 typedef struct {
     ecu_config_calcdata_table_id_t table;
     ecu_config_tables_table_index_t table_index;
-}ecu_config_calcdata_map_override_t;
+}ecu_config_calcdata_multimap_override_t;
 
 #endif /* CONFIG_VERSIONED_CALIBRATION_INC_VERSIONED_CALCDATA_TABLES_H_ */

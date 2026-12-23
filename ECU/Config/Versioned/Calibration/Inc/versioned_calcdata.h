@@ -12,8 +12,16 @@
 #include "versioned_calcdata_tables.h"
 #include "config_common_types.h"
 
-#define CALCDATA_MAPS_MAX 3
-#define CALCDATA_MAP_OVERRIDES_MAX 16
+#define CALCDATA_MULTIMAP_OVERRIDES_MAX 16
+
+typedef enum {
+  CALCDATA_MULTIMAP_BASE = 0,
+  CALCDATA_MULTIMAP_1,
+  CALCDATA_MULTIMAP_2,
+  CALCDATA_MULTIMAP_3,
+
+  CALCDATA_MULTIMAP_MAX
+}ecu_config_calcdata_multimap_t;
 
 typedef enum {
   ECU_CONFIG_CALCDATA_VERSION_V1 = 0,
@@ -175,15 +183,15 @@ typedef struct {
 
 typedef struct {
     uint32_t count;
-    ecu_config_calcdata_map_override_t overrides[CALCDATA_MAP_OVERRIDES_MAX];
-}ecu_config_calcdata_map_t;
+    ecu_config_calcdata_multimap_override_t overrides[CALCDATA_MULTIMAP_OVERRIDES_MAX];
+}ecu_config_calcdata_multimap_config_t;
 
 typedef struct {
     ecu_config_calcdata_source_policies_t source_policies;
     ecu_config_calcdata_table_t tables[CALCDATA_TABLE_MAX];
     ecu_config_calcdata_setup_t setup;
-    uint32_t maps_count;
-    ecu_config_calcdata_map_t maps[CALCDATA_MAPS_MAX];
+    uint32_t multimaps_count;
+    ecu_config_calcdata_multimap_config_t multimaps[CALCDATA_MULTIMAP_MAX - 1];
 
     uint32_t align ALIGNED_CACHE;
 }ecu_config_calcdata_v1_t ALIGNED_CACHE;

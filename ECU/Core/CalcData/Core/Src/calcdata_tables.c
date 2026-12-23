@@ -34,10 +34,10 @@ typedef struct {
     uint8_t table_sizes[CALCDATA_TABLE_MAX];
 
     // Map changes only replace data pointers. Axis bindings and graph edges stay fixed.
-    const float *map_data[CALCDATA_MAPS_MAX + 1][CALCDATA_TABLE_MAX];
-    uint32_t map_count;
-    uint32_t requested_map;
-    uint32_t active_map;
+    const float *multimap_data[CALCDATA_MULTIMAP_MAX][CALCDATA_TABLE_MAX];
+    uint32_t multimap_count;
+    ecu_config_calcdata_multimap_t requested_multimap;
+    ecu_config_calcdata_multimap_t active_multimap;
 }ecu_core_calcdata_tables_ctx_t;
 
 static error_t table_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder);
@@ -182,21 +182,28 @@ static const ecu_core_calcdata_node_t calcdata_node_tables = {
     .steps_count = ITEMSOF(table_steps)
 };
 
-error_t core_calcdata_map_request(uint32_t map)
+error_t core_calcdata_multimap_request(ecu_config_calcdata_multimap_t multimap)
 {
   error_t err = E_OK;
 
   do {
-    BREAK_IF_ACTION(map > tables_ctx.map_count, err = E_PARAM);
-    __atomic_store_n(&tables_ctx.requested_map, map, __ATOMIC_RELEASE);
+    BREAK_IF_ACTION((uint32_t)multimap > tables_ctx.multimap_count, err = E_PARAM);
+    __atomic_store_n(&tables_ctx.requested_multimap, multimap, __ATOMIC_RELEASE);
   } while(0);
 
   return err;
 }
 
-uint32_t core_calcdata_map_active(void)
+error_t core_calcdata_multimap_active(ecu_config_calcdata_multimap_t *multimap)
 {
-  return __atomic_load_n(&tables_ctx.active_map, __ATOMIC_ACQUIRE);
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(multimap == NULL, err = E_PARAM);
+    *multimap = __atomic_load_n(&tables_ctx.active_multimap, __ATOMIC_ACQUIRE);
+  } while(0);
+
+  return err;
 }
 
 uint32_t calcdata_tables_axes_count(void)
@@ -206,15 +213,15 @@ uint32_t calcdata_tables_axes_count(void)
 
 void calcdata_tables_begin(void)
 {
-  uint32_t next = __atomic_load_n(&tables_ctx.requested_map, __ATOMIC_ACQUIRE);
+  ecu_config_calcdata_multimap_t next = __atomic_load_n(&tables_ctx.requested_multimap, __ATOMIC_ACQUIRE);
 
-  if(next != core_calcdata_map_active()) {
+  if(next != __atomic_load_n(&tables_ctx.active_multimap, __ATOMIC_ACQUIRE)) {
     for(uint32_t i = 0; i < CALCDATA_TABLE_MAX; i++) {
       for(ecu_bank_t bank = 0; bank < ECU_BANK_MAX; bank++) {
-        tables_ctx.bindings[i][bank].data = tables_ctx.map_data[next][i];
+        tables_ctx.bindings[i][bank].data = tables_ctx.multimap_data[next][i];
       }
     }
-    __atomic_store_n(&tables_ctx.active_map, next, __ATOMIC_RELEASE);
+    __atomic_store_n(&tables_ctx.active_multimap, next, __ATOMIC_RELEASE);
   }
 
   for(uint32_t i = 0; i < tables_ctx.axes_count; i++) {
@@ -269,26 +276,26 @@ static error_t table_data(const ecu_config_tables_t *tables, ecu_config_tables_t
   return err;
 }
 
-static error_t table_map(const ecu_config_tables_t *tables, const ecu_config_calcdata_map_t *map,
+static error_t table_multimap(const ecu_config_tables_t *tables, const ecu_config_calcdata_multimap_config_t *multimap,
     const float **data)
 {
   uint8_t size;
   error_t err = E_OK;
-  const ecu_config_calcdata_map_override_t *item;
+  const ecu_config_calcdata_multimap_override_t *item;
   uint32_t id;
 
   do {
-    BREAK_IF_ACTION(map->count > CALCDATA_MAP_OVERRIDES_MAX, err = E_OVERFLOW);
+    BREAK_IF_ACTION(multimap->count > CALCDATA_MULTIMAP_OVERRIDES_MAX, err = E_OVERFLOW);
 
-    memcpy(data, tables_ctx.map_data[0], sizeof(tables_ctx.map_data[0]));
-    for(uint32_t i = 0; i < map->count; i++) {
-      item = &map->overrides[i];
+    memcpy(data, tables_ctx.multimap_data[CALCDATA_MULTIMAP_BASE], sizeof(tables_ctx.multimap_data[CALCDATA_MULTIMAP_BASE]));
+    for(uint32_t i = 0; i < multimap->count; i++) {
+      item = &multimap->overrides[i];
       id = item->table;
 
       BREAK_IF_ACTION(id >= CALCDATA_TABLE_MAX || data[id] == NULL, err = E_PARAM);
 
       for(uint32_t j = 0; j < i; j++) {
-        BREAK_IF_ACTION(map->overrides[j].table == id, err = E_EXISTS);
+        BREAK_IF_ACTION(multimap->overrides[j].table == id, err = E_EXISTS);
       }
       BREAK_IF(err != E_OK);
       BREAK_IF_ACTION((tables_ctx.definitions[id].type == CALCDATA_OUTPUT_TYPE_1D) !=
@@ -312,7 +319,7 @@ error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
   const ecu_config_calcdata_table_t *base;
 
   do {
-    BREAK_IF_ACTION(config->maps_count > CALCDATA_MAPS_MAX, err = E_OVERFLOW);
+    BREAK_IF_ACTION(config->multimaps_count >= CALCDATA_MULTIMAP_MAX, err = E_OVERFLOW);
     for(uint32_t i = 0; i < ECU_CONFIG_IO_IAT_MAX; i++) {
       BREAK_IF_ACTION(config->setup.iat_model.sensors[i].alpha_blending.model >= CALCDATA_IAT_MODEL_MAX, err = E_PARAM);
     }
@@ -322,29 +329,29 @@ error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
     for(uint32_t i = 0; i < CALCDATA_TABLE_MAX; i++) {
       base = &tables_ctx.definitions[i];
 
-      tables_ctx.map_data[0][i] = NULL;
+      tables_ctx.multimap_data[CALCDATA_MULTIMAP_BASE][i] = NULL;
       if(base->type == CALCDATA_OUTPUT_TYPE_NONE || base->type == CALCDATA_OUTPUT_TYPE_FAILSAFE) {
         continue;
       }
       BREAK_IF_ACTION(base->type != CALCDATA_OUTPUT_TYPE_1D && base->type != CALCDATA_OUTPUT_TYPE_2D, err = E_PARAM);
       BREAK_IF_ACTION((base->type == CALCDATA_OUTPUT_TYPE_1D) !=
           (base->table_index >= ECU_CONFIG_TABLE_1D_32_START), err = E_PARAM);
-      err = table_data(&cal->tables, base->table_index, &tables_ctx.table_sizes[i], &tables_ctx.map_data[0][i]);
+      err = table_data(&cal->tables, base->table_index, &tables_ctx.table_sizes[i], &tables_ctx.multimap_data[CALCDATA_MULTIMAP_BASE][i]);
       BREAK_IF(err != E_OK);
     }
     BREAK_IF(err != E_OK);
 
-    for(uint32_t i = 0; i < config->maps_count; i++) {
-      err = table_map(&cal->tables, &config->maps[i], tables_ctx.map_data[i + 1]);
+    for(uint32_t i = 0; i < config->multimaps_count; i++) {
+      err = table_multimap(&cal->tables, &config->multimaps[i], tables_ctx.multimap_data[i + 1]);
       BREAK_IF(err != E_OK);
     }
     BREAK_IF(err != E_OK);
 
     tables_ctx.axes_count = 0;
     memset(tables_ctx.bindings, 0, sizeof(tables_ctx.bindings));
-    tables_ctx.map_count = config->maps_count;
-    __atomic_store_n(&tables_ctx.active_map, 0, __ATOMIC_RELEASE);
-    __atomic_store_n(&tables_ctx.requested_map, 0, __ATOMIC_RELEASE);
+    tables_ctx.multimap_count = config->multimaps_count;
+    __atomic_store_n(&tables_ctx.active_multimap, CALCDATA_MULTIMAP_BASE, __ATOMIC_RELEASE);
+    __atomic_store_n(&tables_ctx.requested_multimap, CALCDATA_MULTIMAP_BASE, __ATOMIC_RELEASE);
 
   } while(0);
 
@@ -410,7 +417,7 @@ static error_t table_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_buil
   do {
     builder->instance->userdata = table;
     table->config = config;
-    table->data = tables_ctx.map_data[0][id];
+    table->data = tables_ctx.multimap_data[CALCDATA_MULTIMAP_BASE][id];
     BREAK_IF(table->data == NULL);
 
     err = table_axis(builder, &config->axis_x, tables_ctx.table_sizes[id], &table->x);
