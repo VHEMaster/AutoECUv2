@@ -10,9 +10,9 @@
 #include "calcdata_banked.h"
 #include "config_global.h"
 
-#include "calcdata_air.h"
+#include "Air/calcdata_air.h"
 #include "EngineState/calcdata_engine_state.h"
-#include "calcdata_sensor_steps.h"
+#include "Sensors/calcdata_sensors.h"
 #include "calcdata_injection.h"
 #include "calcdata_etc.h"
 #include "calcdata_stepper.h"
