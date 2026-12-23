@@ -1119,18 +1119,21 @@ static error_t etc_write_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_
       }
   };
   error_t err = E_OK;
+  ecu_bank_t bank;
+  uint32_t i;
+  uint32_t j;
 
   do {
-    for(ecu_bank_t bank = 0; bank < ctx->calibration->cylinders.banks_count; bank++) {
+    for(bank = 0; bank < ctx->calibration->cylinders.banks_count; bank++) {
       input.parameter.bank.instance = bank;
       err = calcdata_builder_input(builder, &input);
       BREAK_IF(err != E_OK);
     }
     BREAK_IF(err != E_OK);
 
-    for(uint32_t i = 0; i < ECU_MODULE_ETC_MAX; i++) {
+    for(i = 0; i < ECU_MODULE_ETC_MAX; i++) {
       output.direct.bitfield.instance = i;
-      for(uint32_t j = 0; j < ITEMSOF(etc_parameters); j++) {
+      for(j = 0; j < ITEMSOF(etc_parameters); j++) {
         output.direct.bitfield.parameter = etc_parameters[j];
         err = calcdata_builder_output(builder, &output);
         BREAK_IF(err != E_OK);
@@ -1146,13 +1149,18 @@ static void etc_write(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
   ecu_core_runtime_global_parameters_ctx_t *internal = &ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL];
+  uint32_t i;
+  ecu_core_runtime_value_ctx_t *params;
+  uint32_t count;
+  float sum;
+  ecu_bank_t bank;
 
-  for(uint32_t i = 0; i < ECU_MODULE_ETC_MAX; i++) {
-    ecu_core_runtime_value_ctx_t *params = internal->modules[ECU_MODULE_TYPE_ETC][i].params[ECU_COMMON_WRITE];
-    uint32_t count = 0;
-    float sum = 0.0f;
+  for(i = 0; i < ECU_MODULE_ETC_MAX; i++) {
+    params = internal->modules[ECU_MODULE_TYPE_ETC][i].params[ECU_COMMON_WRITE];
+    count = 0;
+    sum = 0.0f;
 
-    for(ecu_bank_t bank = 0; bank < step->inputs_count; bank++) {
+    for(bank = 0; bank < step->inputs_count; bank++) {
       if(etc_channel(ctx, bank) == i && step->inputs[bank].value->valid) {
         sum += step->inputs[bank].value->value;
         count++;
@@ -1264,18 +1272,21 @@ static error_t stepper_write_configure(const ecu_core_ctx_t *ctx, ecu_core_calcd
       }
   };
   error_t err = E_OK;
+  ecu_bank_t bank;
+  uint32_t i;
+  uint32_t j;
 
   do {
-    for(ecu_bank_t bank = 0; bank < ctx->calibration->cylinders.banks_count; bank++) {
+    for(bank = 0; bank < ctx->calibration->cylinders.banks_count; bank++) {
       input.parameter.bank.instance = bank;
       err = calcdata_builder_input(builder, &input);
       BREAK_IF(err != E_OK);
     }
     BREAK_IF(err != E_OK);
 
-    for(uint32_t i = 0; i < ECU_DEVICE_STEPPER_MAX; i++) {
+    for(i = 0; i < ECU_DEVICE_STEPPER_MAX; i++) {
       output.direct.bitfield.instance = i;
-      for(uint32_t j = 0; j < ITEMSOF(stepper_parameters); j++) {
+      for(j = 0; j < ITEMSOF(stepper_parameters); j++) {
         output.direct.bitfield.parameter = stepper_parameters[j];
         err = calcdata_builder_output(builder, &output);
         BREAK_IF(err != E_OK);
@@ -1291,13 +1302,18 @@ static void stepper_write(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
   ecu_core_runtime_global_parameters_ctx_t *internal = &ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL];
+  uint32_t i;
+  ecu_core_runtime_value_ctx_t *params;
+  uint32_t count;
+  float sum;
+  ecu_bank_t bank;
 
-  for(uint32_t i = 0; i < ECU_DEVICE_STEPPER_MAX; i++) {
-    ecu_core_runtime_value_ctx_t *params = internal->devices[ECU_DEVICE_TYPE_STEPPER][i].params[ECU_COMMON_WRITE];
-    uint32_t count = 0;
-    float sum = 0.0f;
+  for(i = 0; i < ECU_DEVICE_STEPPER_MAX; i++) {
+    params = internal->devices[ECU_DEVICE_TYPE_STEPPER][i].params[ECU_COMMON_WRITE];
+    count = 0;
+    sum = 0.0f;
 
-    for(ecu_bank_t bank = 0; bank < step->inputs_count; bank++) {
+    for(bank = 0; bank < step->inputs_count; bank++) {
       if(stepper_channel(ctx, bank) == i && step->inputs[bank].value->valid) {
         sum += step->inputs[bank].value->value;
         count++;

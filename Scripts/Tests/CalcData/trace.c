@@ -63,7 +63,9 @@ void powermoding_set_state_flag(ecu_powermoding_state_flag_t mask)
 
 static void bind_instance(ecu_core_runtime_global_instance_parameters_ctx_t *instance)
 {
-  for(uint32_t d = 0; d < ECU_COMMON_READ_WRITE_MAX; d++) {
+  uint32_t d;
+
+  for(d = 0; d < ECU_COMMON_READ_WRITE_MAX; d++) {
     assert(used + 128 <= ITEMSOF(pool));
     instance->params[d] = &pool[used];
     instance->count[d] = 128;
@@ -73,24 +75,26 @@ static void bind_instance(ecu_core_runtime_global_instance_parameters_ctx_t *ins
 
 static void bind_parameters(ecu_core_runtime_global_parameters_ctx_t *params)
 {
-  for(uint32_t i = 0; i < ECU_BANK_MAX; i++) {
+  uint32_t i;
+
+  for(i = 0; i < ECU_BANK_MAX; i++) {
     bind_instance(&params->calcdata[ECU_CALCDATA_TYPE_BANK][i]);
   }
   bind_instance(&params->calcdata[ECU_CALCDATA_TYPE_GLOBAL][0]);
-  for(uint32_t i = 0; i < ECU_SENSOR_TYPE_MAX; i++) {
+  for(i = 0; i < ECU_SENSOR_TYPE_MAX; i++) {
     bind_instance(&params->sensors[i][0]);
     bind_instance(&params->sensors[i][1]);
     bind_instance(&params->sensors[i][2]);
     bind_instance(&params->sensors[i][3]);
   }
-  for(uint32_t i = 0; i < ECU_TIMING_TYPE_MAX; i++) {
+  for(i = 0; i < ECU_TIMING_TYPE_MAX; i++) {
     bind_instance(&params->timings[i][0]);
   }
-  for(uint32_t i = 0; i < ECU_MODULE_TYPE_MAX; i++) {
+  for(i = 0; i < ECU_MODULE_TYPE_MAX; i++) {
     bind_instance(&params->modules[i][0]);
     bind_instance(&params->modules[i][1]);
   }
-  for(uint32_t i = 0; i < ECU_DEVICE_TYPE_MAX; i++) {
+  for(i = 0; i < ECU_DEVICE_TYPE_MAX; i++) {
     bind_instance(&params->devices[i][0]);
     bind_instance(&params->devices[i][1]);
   }
@@ -99,6 +103,11 @@ static void bind_parameters(ecu_core_runtime_global_parameters_ctx_t *params)
 static void initialize(uint32_t banks)
 {
   ecu_config_engine_calibration_t *cal = &engine.calibration;
+  uint32_t i;
+  uint32_t c;
+  error_t err;
+  const ecu_core_calcdata_scheduler_t *plan;
+  const ecu_core_calcdata_diagnostic_t *diag;
 
   memset(&ctx, 0, sizeof(ctx));
   memset(&engine, 0, sizeof(engine));
@@ -108,7 +117,7 @@ static void initialize(uint32_t banks)
   ctx.calibration = cal;
   ctx.engine_config = &engine;
   bind_parameters(&ctx.runtime.global.parameters);
-  for(uint32_t i = 0; i < ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_MAX; i++) {
+  for(i = 0; i < ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_MAX; i++) {
     bind_parameters(&ctx.runtime.global.parameters_virtual[i]);
   }
   assert(ecu_calibration_calcdata_get_default_config(0, &cal->calcdata) == E_OK);
@@ -116,16 +125,16 @@ static void initialize(uint32_t banks)
   ctx.runtime.global.banks_count = cal->cylinders.banks_count = banks;
   ctx.runtime.global.cylinders_count = cal->cylinders.cylinders_count = 4;
   cal->cylinders.engine_displacement = 1600.0f;
-  for(uint32_t c = 0; c < 4; c++) {
+  for(c = 0; c < 4; c++) {
     cal->cylinders.cylinders[c].bank = c % banks;
   }
   cal->io.banked.global.common.sensor_iat[ECU_CONFIG_IO_IAT_MANIFOLD] = 1;
   core_calcdata_banked_apply(&ctx);
-  error_t err = calcdata_plan_configure(&ctx);
+  err = calcdata_plan_configure(&ctx);
   if(err != E_OK) {
-    const ecu_core_calcdata_scheduler_t *plan;
+
     assert(calcdata_plan_get(&plan) == E_OK);
-    const ecu_core_calcdata_diagnostic_t *diag = &plan->diagnostic;
+    diag = &plan->diagnostic;
     fprintf(stderr, "error %d, node %u step %u input %u id %08x\n", err, diag->location.node,
         diag->location.step, diag->input, diag->parameter.id);
   }
@@ -322,6 +331,8 @@ static void test_maps(void)
   ecu_config_calcdata_t *config = &engine.calibration.calcdata;
   ecu_config_calcdata_map_t *map = &config->maps[0];
   const ecu_core_runtime_value_ctx_t *bank;
+  float base;
+  float end;
 
   initialize(2);
   config->maps_count = 1;
@@ -332,8 +343,8 @@ static void test_maps(void)
   ctx.runtime.global.parameters.sensors[ECU_SENSOR_TYPE_CKP][0].params[ECU_COMMON_READ][ECU_SENSOR_CKP_READ_PARAM_RPM].valid = true;
   bank = ctx.runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_BANK][0].params[ECU_COMMON_READ];
   process();
-  float base = bank[ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_START].value;
-  float end = bank[ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_END].value;
+  base = bank[ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_START].value;
+  end = bank[ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_END].value;
   assert(base != end);
   assert(core_calcdata_map_request(1) == E_OK && core_calcdata_map_active() == 0);
   process();
@@ -381,6 +392,9 @@ static void test_nodes(void)
 {
   const ecu_core_calcdata_node_t *engine_node;
   const ecu_core_calcdata_scheduler_t *plan;
+  uint32_t i;
+  uint32_t matches;
+  uint32_t j;
 
   initialize(2);
   assert(calcdata_plan_get(NULL) == E_PARAM);
@@ -388,9 +402,9 @@ static void test_nodes(void)
   assert(calcdata_engine_state_get_node(NULL) == E_PARAM);
   assert(calcdata_engine_state_get_node(&engine_node) == E_OK);
   assert(engine_node->id == CALCDATA_NODE_ENGINE_STATE && engine_node->children_count == 3);
-  for(uint32_t i = 0; i < engine_node->children_count; i++) {
-    uint32_t matches = 0;
-    for(uint32_t j = 0; j < plan->registry.nodes_count; j++) {
+  for(i = 0; i < engine_node->children_count; i++) {
+    matches = 0;
+    for(j = 0; j < plan->registry.nodes_count; j++) {
       if(plan->registry.nodes[j] == engine_node->children[i]) {
         assert(plan->registry.nodes[plan->registry.parent[j]] == engine_node);
         matches++;
@@ -399,9 +413,9 @@ static void test_nodes(void)
     assert(matches == 1);
   }
   assert(plan->registry.count == plan->plan.count);
-  for(uint32_t i = 0; i < plan->registry.count; i++) {
-    uint32_t matches = 0;
-    for(uint32_t j = 0; j < plan->plan.count; j++) {
+  for(i = 0; i < plan->registry.count; i++) {
+    matches = 0;
+    for(j = 0; j < plan->plan.count; j++) {
       matches += plan->items[j].userdata == &plan->registry.instances[i];
     }
     assert(matches == 1);
@@ -421,9 +435,11 @@ static void test_limits(void)
           .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
       }
   };
+  uint32_t i;
+  const ecu_core_calcdata_instance_t *first;
 
   initialize(1);
-  for(uint32_t i = 0; i < ITEMSOF(nodes); i++) {
+  for(i = 0; i < ITEMSOF(nodes); i++) {
     roots[i] = &nodes[i];
     nodes[i].id = i;
     if(i < CALCDATA_DEPTH_MAX) {
@@ -434,7 +450,7 @@ static void test_limits(void)
   assert(build_graph(roots, 1) == E_OVERFLOW);
   nodes[0].children_count = 0;
   nodes[0].steps = limit_steps;
-  for(uint32_t i = 0; i < ITEMSOF(limit_steps); i++) {
+  for(i = 0; i < ITEMSOF(limit_steps); i++) {
     limit_steps[i].process = noop;
     limit_steps[i].id = i;
   }
@@ -445,14 +461,14 @@ static void test_limits(void)
   nodes[0].steps_count = 1;
   limit_steps[0].dependencies = limit_inputs;
   limit_steps[0].dependencies_count = CALCDATA_INPUTS_MAX;
-  for(uint32_t i = 0; i < ITEMSOF(limit_inputs); i++) {
+  for(i = 0; i < ITEMSOF(limit_inputs); i++) {
     limit_inputs[i].parameter = ref;
   }
   assert(build_graph(roots, 1) == E_OK);
   limit_steps[0].dependencies_count++;
   assert(build_graph(roots, 1) == E_OVERFLOW);
   assert(scheduler.diagnostic.required == CALCDATA_INPUTS_MAX + 1);
-  for(uint32_t i = 0; i <= CALCDATA_PREVIOUS_MAX; i++) {
+  for(i = 0; i <= CALCDATA_PREVIOUS_MAX; i++) {
     limit_inputs[i].time = CALCDATA_DEPENDENCY_PREVIOUS;
     limit_inputs[i].parameter.direct.bitfield.parameter = i;
   }
@@ -464,9 +480,9 @@ static void test_limits(void)
   nodes[1].children_count = 0;
   nodes[1].steps = &limit_steps[1];
   nodes[1].steps_count = 1;
-  for(uint32_t i = 0; i < 2; i++) {
+  for(i = 0; i < 2; i++) {
     assert(build_graph(roots, 2) == E_OK);
-    const ecu_core_calcdata_instance_t *first = scheduler.items[0].userdata;
+    first = scheduler.items[0].userdata;
     assert(first->location.node == nodes[0].id);
     roots[0] = &nodes[1];
     roots[1] = &nodes[0];
@@ -478,13 +494,14 @@ static void test_defaults(void)
   const ecu_core_calcdata_scheduler_t *plan;
   uint32_t inputs = 0;
   uint32_t outputs = 0;
+  uint32_t i;
 
   initialize(2);
   assert(calcdata_plan_get(&plan) == E_OK);
   assert(ecu_calibration_io_get_default_config(0, &engine.calibration.io) == E_OK);
   assert(ecu_calibration_cylinders_get_default_config(0, &engine.calibration.cylinders) == E_OK);
   assert(calcdata_plan_configure(&ctx) == E_OK);
-  for(uint32_t i = 0; i < plan->registry.count; i++) {
+  for(i = 0; i < plan->registry.count; i++) {
     inputs += plan->registry.instances[i].inputs_count;
     outputs += plan->registry.instances[i].outputs_count;
   }
@@ -494,7 +511,7 @@ static void test_defaults(void)
   engine.calibration.calcdata.tables[CALCDATA_TABLE_IAT_ALPHA_CHARGE].axis_y.time = CALCDATA_DEPENDENCY_CURRENT;
   assert(calcdata_plan_configure(&ctx) == E_INVALACT);
   assert(plan->diagnostic.cycle_count >= 5 && !plan->plan.count);
-  for(uint32_t i = 0; i < ECU_CONFIG_IO_IAT_MAX; i++) {
+  for(i = 0; i < ECU_CONFIG_IO_IAT_MAX; i++) {
     engine.calibration.calcdata.setup.iat_model.sensors[i].alpha_blending.model = CALCDATA_IAT_MODEL_MAF;
   }
   engine.calibration.calcdata.tables[CALCDATA_TABLE_IAT_ALPHA_CHARGE].axis_y.time = CALCDATA_DEPENDENCY_PREVIOUS;
@@ -520,6 +537,7 @@ static void test_air(void)
   ecu_core_runtime_value_ctx_t *simulated;
   const ecu_core_runtime_value_ctx_t *first, *second, *results;
   ecu_config_calcdata_source_policy_t *policy;
+  uint32_t maf;
 
   initialize(2);
   engine.calibration.io.banked.global.sensor_ect[ECU_CONFIG_IO_ECT_SECONDARY] = 1;
@@ -552,7 +570,7 @@ static void test_air(void)
   assert(first[ECU_CALCDATA_BANK_READ_PARAM_IAT_TEMPERATURE].value == 96);
   assert(first[ECU_CALCDATA_BANK_READ_PARAM_IAT_TRUSTED].value == 0);
   sample(ECU_SENSOR_TYPE_PRESSURE, 0, ECU_SENSOR_PRESSURE_READ_PARAM_TRUSTED, 1);
-  uint32_t maf = ECU_CALCDATA_BANK_READ_PARAM_MASS_AIR_FLOW;
+  maf = ECU_CALCDATA_BANK_READ_PARAM_MASS_AIR_FLOW;
   external[maf] = (ecu_core_runtime_value_ctx_t){
       .value = 111,
       .valid = true
@@ -593,8 +611,11 @@ static void test_air(void)
 static void test_regulators(void)
 {
   ecu_config_calcdata_setup_idle_t *idle = &engine.calibration.calcdata.setup.idle;
+  uint32_t mode;
+  ecu_bank_t i;
+  const ecu_core_runtime_banked_misc_bank_ctx_t *bank;
 
-  for(uint32_t mode = CALCDATA_IDLE_REGULATOR_STEPPER; mode <= CALCDATA_IDLE_REGULATOR_ETC; mode++) {
+  for(mode = CALCDATA_IDLE_REGULATOR_STEPPER; mode <= CALCDATA_IDLE_REGULATOR_ETC; mode++) {
     initialize(2);
     idle->regulator_mode = mode;
     idle->use_reg_pid_rpm = true;
@@ -611,8 +632,8 @@ static void test_regulators(void)
     timing.crankshaft.sensor_data.period = 40000;
     now = 10000;
     process();
-    for(ecu_bank_t i = 0; i < 2; i++) {
-      const ecu_core_runtime_banked_misc_bank_ctx_t *bank = &ctx.runtime.banked.misc.banks[i];
+    for(i = 0; i < 2; i++) {
+      bank = &ctx.runtime.banked.misc.banks[i];
       assert(bank->ignition.pid_rpm.LastTime == now);
       assert(bank->etc.pid_rpm.LastTime == now && bank->stepper.pid_rpm.LastTime == now);
       assert(bank->etc.pid_maf.LastTime == now && bank->stepper.pid_maf.LastTime == now);
@@ -632,13 +653,14 @@ static void test_axes(void)
   const ecu_core_runtime_value_ctx_t *bank;
   float *axis = engine.calibration.tables.tables_1d_8[0].table;
   float *values = engine.calibration.tables.tables_1d_8[1].table;
+  uint32_t i;
 
   initialize(1);
   bank = ctx.runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_BANK][0].params[ECU_COMMON_READ];
   table->axis_x.table_index = ECU_CONFIG_TABLE_1D_8_0;
   assert(calcdata_plan_configure(&ctx) == E_PARAM);
   table->table_index = ECU_CONFIG_TABLE_1D_8_1;
-  for(uint32_t i = 0; i < 8; i++) {
+  for(i = 0; i < 8; i++) {
     axis[i] = i * 100;
     values[i] = i;
   }
@@ -661,6 +683,14 @@ int main(int argc, char **argv)
   const uint32_t speeds[] = {0, 200, 800, 1400, 3000, 250, 0};
   const ecu_core_runtime_value_ctx_t *bank;
   const ecu_core_runtime_value_ctx_t *global;
+  uint32_t count;
+  uint32_t i;
+  const ecu_core_runtime_global_parameters_ctx_t *internal;
+  const ecu_core_runtime_value_ctx_t *spark;
+  const ecu_core_runtime_value_ctx_t *fuel;
+  const ecu_core_runtime_value_ctx_t *knock;
+  const ecu_core_runtime_value_ctx_t *etc;
+  const ecu_core_runtime_value_ctx_t *stepper;
 
   if(argc == 1) {
     test_resolver();
@@ -679,13 +709,13 @@ int main(int argc, char **argv)
   } else {
     puts("banks,rpm,runup,iat_valid,iat,charge_valid,charge,maf_valid,total_maf,mass_valid,mass");
   }
-  for(uint32_t count = 1; count <= ECU_BANK_MAX; count++) {
+  for(count = 1; count <= ECU_BANK_MAX; count++) {
     initialize(count);
     if(argc > 1) {
       engine.calibration.calcdata.tables[CALCDATA_TABLE_IAT_DIRECT_INFLUENCE].axis_x.time = CALCDATA_DEPENDENCY_PREVIOUS;
       assert(calcdata_plan_configure(&ctx) == E_OK);
     }
-    for(uint32_t i = 0; i < ITEMSOF(speeds); i++) {
+    for(i = 0; i < ITEMSOF(speeds); i++) {
       now += 10000;
       timing.crankshaft.sensor_data.validity = speeds[i] ? CKP_DATA_VALID : 0;
       timing.crankshaft.sensor_data.rpm = speeds[i];
@@ -704,12 +734,12 @@ int main(int argc, char **argv)
       bank = ctx.runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_BANK][0].params[ECU_COMMON_READ];
       global = ctx.runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_GLOBAL][0].params[ECU_COMMON_READ];
       if(argc > 2) {
-        const ecu_core_runtime_global_parameters_ctx_t *internal = &ctx.runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL];
-        const ecu_core_runtime_value_ctx_t *spark = internal->timings[ECU_TIMING_TYPE_IGNITION][0].params[ECU_COMMON_WRITE];
-        const ecu_core_runtime_value_ctx_t *fuel = internal->timings[ECU_TIMING_TYPE_INJECTION][0].params[ECU_COMMON_WRITE];
-        const ecu_core_runtime_value_ctx_t *knock = internal->timings[ECU_TIMING_TYPE_KNOCKWINDOW][0].params[ECU_COMMON_WRITE];
-        const ecu_core_runtime_value_ctx_t *etc = internal->modules[ECU_MODULE_TYPE_ETC][0].params[ECU_COMMON_WRITE];
-        const ecu_core_runtime_value_ctx_t *stepper = internal->devices[ECU_DEVICE_TYPE_STEPPER][0].params[ECU_COMMON_WRITE];
+        internal = &ctx.runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL];
+        spark = internal->timings[ECU_TIMING_TYPE_IGNITION][0].params[ECU_COMMON_WRITE];
+        fuel = internal->timings[ECU_TIMING_TYPE_INJECTION][0].params[ECU_COMMON_WRITE];
+        knock = internal->timings[ECU_TIMING_TYPE_KNOCKWINDOW][0].params[ECU_COMMON_WRITE];
+        etc = internal->modules[ECU_MODULE_TYPE_ETC][0].params[ECU_COMMON_WRITE];
+        stepper = internal->devices[ECU_DEVICE_TYPE_STEPPER][0].params[ECU_COMMON_WRITE];
 
         printf("%u,%u,%.0f,%.5f,%.0f,%.5f,%.5f,%.0f,%.5f,%.5f,%.5f,%.5f,%.0f,%.0f\n", count, speeds[i],
             spark[ECU_TIMING_IGNITION_WRITE_PARAM_B1_ALLOWED].value, spark[ECU_TIMING_IGNITION_WRITE_PARAM_B1_ADVANCE].value,

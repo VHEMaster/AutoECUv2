@@ -31,9 +31,10 @@ static error_t calcdata_plan_register(ecu_core_ctx_t *ctx)
 {
   error_t err = E_OK;
   const ecu_core_calcdata_node_t *roots[ITEMSOF(node_getters)];
+  uint32_t i;
 
   do {
-    for(uint32_t i = 0; i < ITEMSOF(node_getters); i++) {
+    for(i = 0; i < ITEMSOF(node_getters); i++) {
       err = node_getters[i](&roots[i]);
       BREAK_IF(err != E_OK);
     }
@@ -63,6 +64,10 @@ error_t calcdata_plan_get(const ecu_core_calcdata_scheduler_t **plan)
 error_t calcdata_plan_configure(ecu_core_ctx_t *ctx)
 {
   error_t err = E_OK;
+  ecu_bank_t bank;
+  ecu_core_runtime_global_instance_parameters_ctx_t *internal;
+  ecu_core_runtime_global_instance_parameters_ctx_t *final;
+  uint32_t i;
 
   memset(&scheduler, 0, sizeof(scheduler));
   do {
@@ -76,12 +81,12 @@ error_t calcdata_plan_configure(ecu_core_ctx_t *ctx)
     err = calcdata_scheduler_build(ctx, &scheduler);
     BREAK_IF(err != E_OK);
 
-    for(ecu_bank_t bank = 0; bank < ECU_BANK_MAX; bank++) {
-      ecu_core_runtime_global_instance_parameters_ctx_t *internal = &ctx->runtime.global
+    for(bank = 0; bank < ECU_BANK_MAX; bank++) {
+      internal = &ctx->runtime.global
           .parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].calcdata[ECU_CALCDATA_TYPE_BANK][bank];
-      ecu_core_runtime_global_instance_parameters_ctx_t *final = &ctx->runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_BANK][bank];
+      final = &ctx->runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_BANK][bank];
 
-      for(uint32_t i = 0; i < final->count[ECU_COMMON_READ]; i++) {
+      for(i = 0; i < final->count[ECU_COMMON_READ]; i++) {
         internal->params[ECU_COMMON_READ][i].valid = false;
         final->params[ECU_COMMON_READ][i].valid = false;
       }

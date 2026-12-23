@@ -12,18 +12,22 @@ static error_t calcdata_steps_register(ecu_core_calcdata_registry_t *registry,
 {
   error_t err = E_OK;
   ecu_core_calcdata_instance_t *instance;
+  uint32_t i;
+  const ecu_core_calcdata_step_t *step;
+  uint32_t count;
+  uint32_t j;
 
   do {
-    for(uint32_t i = 0; i < node->steps_count; i++) {
-      const ecu_core_calcdata_step_t *step = &node->steps[i];
-      uint32_t count = step->scope == CALCDATA_SCOPE_BANK ? banks : 1;
+    for(i = 0; i < node->steps_count; i++) {
+      step = &node->steps[i];
+      count = step->scope == CALCDATA_SCOPE_BANK ? banks : 1;
 
       registry->current.step = step->id;
       BREAK_IF_ACTION(step->scope == CALCDATA_SCOPE_CYLINDER, err = E_NOTSUPPORT);
       BREAK_IF_ACTION(step->scope >= CALCDATA_SCOPE_MAX || step->process == NULL, err = E_PARAM);
       BREAK_IF_ACTION(step->dependencies_count && step->dependencies == NULL, err = E_PARAM);
       BREAK_IF_ACTION(step->outputs_count && step->outputs == NULL, err = E_PARAM);
-      for(uint32_t j = 0; j < i; j++) {
+      for(j = 0; j < i; j++) {
         BREAK_IF_ACTION(node->steps[j].id == step->id, err = E_EXISTS);
       }
       BREAK_IF(err != E_OK);
@@ -33,7 +37,7 @@ static error_t calcdata_steps_register(ecu_core_calcdata_registry_t *registry,
         err = E_OVERFLOW;
         break;
       }
-      for(uint32_t j = 0; j < count; j++) {
+      for(j = 0; j < count; j++) {
         registry->current.bank = step->scope == CALCDATA_SCOPE_BANK ? j : ECU_BANK_MAX;
         instance = &registry->instances[registry->count++];
         instance->location = registry->current;
@@ -51,6 +55,7 @@ static error_t calcdata_node_register(ecu_core_calcdata_registry_t *registry,
 {
   error_t err = E_OK;
   uint16_t group = registry->nodes_count;
+  uint32_t i;
 
   do {
     BREAK_IF_ACTION(node == NULL, err = E_PARAM);
@@ -67,13 +72,13 @@ static error_t calcdata_node_register(ecu_core_calcdata_registry_t *registry,
       break;
     }
 
-    for(uint16_t i = parent; i != CALCDATA_NODES_MAX; i = registry->parent[i]) {
+    for(i = parent; i != CALCDATA_NODES_MAX; i = registry->parent[i]) {
       BREAK_IF_ACTION(registry->nodes[i] == node, err = E_INVALACT);
     }
     BREAK_IF(err != E_OK);
 
     // Child IDs are local to their parent. A descriptor can have only one owner.
-    for(uint16_t i = 0; i < group; i++) {
+    for(i = 0; i < group; i++) {
       BREAK_IF_ACTION(registry->nodes[i] == node, err = E_EXISTS);
       BREAK_IF_ACTION(registry->parent[i] == parent && registry->nodes[i]->id == node->id, err = E_EXISTS);
     }
@@ -86,7 +91,7 @@ static error_t calcdata_node_register(ecu_core_calcdata_registry_t *registry,
     err = calcdata_steps_register(registry, node, banks);
     BREAK_IF(err != E_OK);
 
-    for(uint32_t i = 0; i < node->children_count; i++) {
+    for(i = 0; i < node->children_count; i++) {
       err = calcdata_node_register(registry, node->children[i], banks, group, depth + 1);
       BREAK_IF(err != E_OK);
     }
@@ -99,11 +104,12 @@ error_t calcdata_nodes_register(ecu_core_calcdata_registry_t *registry,
     const ecu_core_calcdata_node_t * const *roots, uint32_t count, ecu_bank_t banks)
 {
   error_t err = E_OK;
+  uint32_t i;
 
   do {
     BREAK_IF_ACTION(registry == NULL || roots == NULL, err = E_PARAM);
     BREAK_IF_ACTION(!banks || banks > ECU_BANK_MAX, err = E_PARAM);
-    for(uint32_t i = 0; i < count; i++) {
+    for(i = 0; i < count; i++) {
       err = calcdata_node_register(registry, roots[i], banks, CALCDATA_NODES_MAX, 0);
       BREAK_IF(err != E_OK);
     }

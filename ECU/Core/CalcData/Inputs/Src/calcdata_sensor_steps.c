@@ -354,6 +354,7 @@ static error_t sensor_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_bui
   };
   uint32_t end = sensor->slot + 1;
   error_t err = E_OK;
+  uint32_t i;
 
   do {
     if(sensor->role == CALCDATA_IO_ROLE_ECT) {
@@ -361,7 +362,7 @@ static error_t sensor_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_bui
     } else if(sensor->role == CALCDATA_IO_ROLE_IAT) {
       end = ECU_CONFIG_IO_IAT_MAX;
     }
-    for(uint32_t i = sensor->slot; i < end; i++) {
+    for(i = sensor->slot; i < end; i++) {
       input.parameter.io.slot = i;
       input.parameter.io.parameter = sensor->parameter;
       err = calcdata_builder_input(builder, &input);
@@ -408,9 +409,12 @@ static void sensor_ect(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_config_calcdata_setup_ect_t *ect = &ctx->calibration->calcdata.setup.ect_model;
   ecu_core_runtime_value_ctx_t result = {0};
   uint32_t count = 0;
+  uint32_t i;
+  ecu_core_runtime_value_ctx_t input;
+  float delta;
 
-  for(uint32_t i = 0; i < step->inputs_count; i += 2) {
-    ecu_core_runtime_value_ctx_t input = sensor_value(step, i);
+  for(i = 0; i < step->inputs_count; i += 2) {
+    input = sensor_value(step, i);
 
     if(input.valid) {
       if(ect->calc_model == CALCDATA_ECT_CALC_MODEL_MAXIMAL) {
@@ -421,7 +425,7 @@ static void sensor_ect(ecu_core_ctx_t *ctx, const void *userdata)
       } else if(ect->calc_model == CALCDATA_ECT_CALC_MODEL_MEAN) {
         result.value += input.value;
       } else if(ect->calc_model == CALCDATA_ECT_CALC_MODEL_RMS) {
-        float delta = input.value - ect->rms_min;
+        delta = input.value - ect->rms_min;
         if(delta > 0.0f) {
           result.value += delta * delta;
         }
@@ -448,10 +452,12 @@ static void sensor_iat(ecu_core_ctx_t *ctx, const void *userdata)
   ecu_core_runtime_value_ctx_t temperature = {0};
   ecu_core_runtime_value_ctx_t trusted = {0};
   ecu_core_runtime_value_ctx_t type = {0};
+  const ecu_config_calcdata_setup_iat_sensor_t *sensor;
+  ecu_config_io_iat_t slot;
 
   if(step->inputs_count) {
-    const ecu_config_calcdata_setup_iat_sensor_t *sensor = step->userdata;
-    ecu_config_io_iat_t slot = sensor - ctx->calibration->calcdata.setup.iat_model.sensors;
+    sensor = step->userdata;
+    slot = sensor - ctx->calibration->calcdata.setup.iat_model.sensors;
 
     trusted = *step->inputs[1].value;
     if(sensor_value(step, 0).valid) {
@@ -473,10 +479,12 @@ static void sensor_maf(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_calcdata_instance_t *step = userdata;
   ecu_core_runtime_value_ctx_t value = sensor_value(step, 0);
   uint32_t count = 0;
+  ecu_bank_t i;
+  ecu_sensor_maf_t channel;
 
   if(step->inputs_count) {
-    for(ecu_bank_t i = 0; i < ctx->runtime.global.banks_count; i++) {
-      ecu_sensor_maf_t channel = ctx->calibration->io.banked.global.common.sensor_maf[ECU_CONFIG_IO_MAF_PRIMARY];
+    for(i = 0; i < ctx->runtime.global.banks_count; i++) {
+      channel = ctx->calibration->io.banked.global.common.sensor_maf[ECU_CONFIG_IO_MAF_PRIMARY];
       if(channel >= ECU_SENSOR_MAF_MAX) {
         channel = ctx->calibration->io.banked.banks[i].common.sensor_maf[ECU_CONFIG_IO_MAF_PRIMARY];
       }

@@ -567,9 +567,10 @@ static error_t ignition_write_configure(const ecu_core_ctx_t *ctx, ecu_core_calc
   };
   uint32_t count = ECU_TIMING_IGNITION_WRITE_PARAM_B1_END - ECU_TIMING_IGNITION_WRITE_PARAM_B1_START + 1;
   error_t err = E_OK;
+  uint32_t i;
 
   do {
-    for(uint32_t i = 0; i < count; i++) {
+    for(i = 0; i < count; i++) {
       output.direct.bitfield.parameter = ECU_TIMING_IGNITION_WRITE_PARAM_B1_START + builder->instance->location.bank * count + i;
       err = calcdata_builder_output(builder, &output);
       BREAK_IF(err != E_OK);

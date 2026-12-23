@@ -71,8 +71,10 @@ void core_calcdata_timings_read(ecu_core_ctx_t *ctx)
   const ecu_core_calcdata_timing_ctx_t *timing_ctx;
   ecu_core_runtime_global_instance_parameters_ctx_t *parameters;
   bool enabled = false;
+  uint32_t type;
+  ecu_runtime_param_index_t p;
 
-  for(uint32_t type = 0; type < ECU_TIMING_TYPE_MAX; type++) {
+  for(type = 0; type < ECU_TIMING_TYPE_MAX; type++) {
     timing_ctx = &ecu_core_calcdata_timings_ctx.timings[type];
 
     if(timing_ctx->func_read != NULL) {
@@ -81,7 +83,7 @@ void core_calcdata_timings_read(ecu_core_ctx_t *ctx)
         timing_ctx->func_read(ctx, timing_ctx->userdata);
       } else {
         parameters = &CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx).timings[type][0];
-        for(ecu_runtime_param_index_t p = 0; p < parameters->count[ECU_COMMON_READ]; p++) {
+        for(p = 0; p < parameters->count[ECU_COMMON_READ]; p++) {
           parameters->params[ECU_COMMON_READ][p].valid = false;
         }
       }
@@ -92,9 +94,10 @@ void core_calcdata_timings_read(ecu_core_ctx_t *ctx)
 void core_calcdata_timings_write(ecu_core_ctx_t *ctx)
 {
   const ecu_core_calcdata_timing_ctx_t *timing_ctx;
-  bool enabled = false;;
+  bool enabled = false;
+  uint32_t type;
 
-  for(uint32_t type = 0; type < ECU_TIMING_TYPE_MAX; type++) {
+  for(type = 0; type < ECU_TIMING_TYPE_MAX; type++) {
     timing_ctx = &ecu_core_calcdata_timings_ctx.timings[type];
 
     (void)ecu_timings_get_timing_enabled(type, 0, &enabled);
@@ -115,6 +118,8 @@ static void calcdata_timing_read_ignition(ecu_core_ctx_t *ctx, void *userdata)
   ecu_timing_ignition_read_params_t param_index;
   ecu_timing_ignition_read_params_t param_index_base_gr;
   ecu_timing_ignition_read_params_t param_index_base_gr_cy;
+  int i;
+  ecu_cylinder_t cy;
 
   // TODO: assign proper instance
   err = ecu_timings_ignition_get_runtime_data_ptr(ECU_TIMING_IGNITION_1, &dst_ctx);
@@ -122,10 +127,10 @@ static void calcdata_timing_read_ignition(ecu_core_ctx_t *ctx, void *userdata)
     BREAKPOINT(0);
   }
 
-  for(int i = 0; i < IGNITION_CONFIG_GROUP_MAX; i++) {
+  for(i = 0; i < IGNITION_CONFIG_GROUP_MAX; i++) {
     runtime_gr = &dst_ctx->groups[i];
     param_index_base_gr = ECU_TIMING_IGNITION_READ_PARAM_GR1_START + ((ECU_TIMING_IGNITION_READ_PARAM_GR1_END - ECU_TIMING_IGNITION_READ_PARAM_GR1_START + 1) * i);
-    for(ecu_cylinder_t cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
+    for(cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
       runtime_cy = &runtime_gr->cylinders[cy];
       param_index_base_gr_cy = param_index_base_gr + ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_START + ((ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_END - ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_START + 1) * cy);
 
@@ -156,6 +161,8 @@ static void calcdata_timing_read_injection(ecu_core_ctx_t *ctx, void *userdata)
   ecu_timing_injection_read_params_t param_index;
   ecu_timing_injection_read_params_t param_index_base;
   ecu_timing_injection_read_params_t param_index_base_cy;
+  int i;
+  ecu_cylinder_t cy;
 
   // TODO: assign proper instance
   err = ecu_timings_injection_get_runtime_data_ptr(ECU_TIMING_INJECTION_1, &dst_ctx);
@@ -163,7 +170,7 @@ static void calcdata_timing_read_injection(ecu_core_ctx_t *ctx, void *userdata)
     return;
   }
 
-  for(int i = 0; i < INJECTION_CONFIG_GROUP_MAX; i++) {
+  for(i = 0; i < INJECTION_CONFIG_GROUP_MAX; i++) {
     param_index_base = ECU_TIMING_INJECTION_READ_PARAM_GR1_START + ((ECU_TIMING_INJECTION_READ_PARAM_GR1_END - ECU_TIMING_INJECTION_READ_PARAM_GR1_START + 1) * i);
 
     param_index = param_index_base + ECU_TIMING_INJECTION_READ_PARAM_GR1_PHASE_MEAN - ECU_TIMING_INJECTION_READ_PARAM_GR1_START;
@@ -202,7 +209,7 @@ static void calcdata_timing_read_injection(ecu_core_ctx_t *ctx, void *userdata)
     params_rd_ctx[param_index].value = dst_ctx->groups[i].injector_pressure_diff_mean;
     params_rd_ctx[param_index].valid = true;
 
-    for(ecu_cylinder_t cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
+    for(cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
       runtime_cy = &dst_ctx->groups[i].cylinders[cy];
       param_index_base_cy = param_index_base + ECU_TIMING_INJECTION_READ_PARAM_GR1_CY1_START + ((ECU_TIMING_INJECTION_READ_PARAM_GR1_CY1_END - ECU_TIMING_INJECTION_READ_PARAM_GR1_CY1_START + 1) * cy);
 
@@ -232,6 +239,7 @@ static void calcdata_timing_read_cybalance(ecu_core_ctx_t *ctx, void *userdata)
   cybalance_runtime_ctx_t *dst_ctx;
   ecu_timing_cybalance_read_params_t param_index;
   ecu_timing_cybalance_read_params_t param_index_base_cy;
+  ecu_cylinder_t cy;
 
   // TODO: assign proper instance
   err = ecu_timings_cybalance_get_runtime_data_ptr(ECU_TIMING_CYBALANCE_1, &dst_ctx);
@@ -239,7 +247,7 @@ static void calcdata_timing_read_cybalance(ecu_core_ctx_t *ctx, void *userdata)
     BREAKPOINT(0);
   }
 
-  for(ecu_cylinder_t cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
+  for(cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
     param_index_base_cy = ECU_TIMING_CYBALANCE_READ_PARAM_CY1_START + ((ECU_TIMING_CYBALANCE_READ_PARAM_CY1_END - ECU_TIMING_CYBALANCE_READ_PARAM_CY1_START + 1) * cy);
 
     param_index = param_index_base_cy + ECU_TIMING_CYBALANCE_READ_PARAM_CY1_BALANCE - ECU_TIMING_CYBALANCE_READ_PARAM_CY1_START;
@@ -277,6 +285,7 @@ static void calcdata_timing_write_ignition(ecu_core_ctx_t *ctx, void *userdata)
   ignition_runtime_input_ctx_t *input_ctx;
   ecu_timing_ignition_write_params_t param_index;
   ecu_timing_ignition_write_params_t param_index_base;
+  ecu_bank_t b;
 
   // TODO: assign proper instance
   err = ecu_timings_ignition_get_runtime_data_ptr(ECU_TIMING_IGNITION_1, &dst_ctx);
@@ -284,7 +293,7 @@ static void calcdata_timing_write_ignition(ecu_core_ctx_t *ctx, void *userdata)
     return;
   }
 
-  for(ecu_bank_t b = 0; b < ECU_BANK_MAX; b++) {
+  for(b = 0; b < ECU_BANK_MAX; b++) {
     input_ctx = &dst_ctx->input_banked[b];
     param_index_base = ECU_TIMING_IGNITION_WRITE_PARAM_B1_START + ((ECU_TIMING_IGNITION_WRITE_PARAM_B1_END - ECU_TIMING_IGNITION_WRITE_PARAM_B1_START + 1) * b);
 
@@ -309,6 +318,7 @@ static void calcdata_timing_write_injection(ecu_core_ctx_t *ctx, void *userdata)
   injection_runtime_input_ctx_t *input_ctx;
   ecu_timing_injection_write_params_t param_index;
   ecu_timing_injection_write_params_t param_index_base;
+  ecu_bank_t b;
 
   // TODO: assign proper instance
   err = ecu_timings_injection_get_runtime_data_ptr(ECU_TIMING_INJECTION_1, &dst_ctx);
@@ -316,7 +326,7 @@ static void calcdata_timing_write_injection(ecu_core_ctx_t *ctx, void *userdata)
     return;
   }
 
-  for(ecu_bank_t b = 0; b < ECU_BANK_MAX; b++) {
+  for(b = 0; b < ECU_BANK_MAX; b++) {
     input_ctx = &dst_ctx->input_banked[b];
     param_index_base = ECU_TIMING_INJECTION_WRITE_PARAM_B1_START + ((ECU_TIMING_INJECTION_WRITE_PARAM_B1_END - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START + 1) * b);
 
@@ -380,6 +390,7 @@ static void calcdata_timing_write_knockwindow(ecu_core_ctx_t *ctx, void *userdat
   knockwindow_runtime_input_ctx_t *input_ctx;
   ecu_timing_knockwindow_write_params_t param_index;
   ecu_timing_knockwindow_write_params_t param_index_base;
+  ecu_bank_t b;
 
   // TODO: assign proper instance
   err = ecu_timings_knockwindow_get_runtime_data_ptr(ECU_TIMING_KNOCKWINDOW_1, &dst_ctx);
@@ -387,7 +398,7 @@ static void calcdata_timing_write_knockwindow(ecu_core_ctx_t *ctx, void *userdat
     BREAKPOINT(0);
   }
 
-  for(ecu_bank_t b = 0; b < ECU_BANK_MAX; b++) {
+  for(b = 0; b < ECU_BANK_MAX; b++) {
     input_ctx = &dst_ctx->input_banked[b];
     param_index_base = ECU_TIMING_KNOCKWINDOW_WRITE_PARAM_B1_START + ((ECU_TIMING_KNOCKWINDOW_WRITE_PARAM_B1_END - ECU_TIMING_KNOCKWINDOW_WRITE_PARAM_B1_START + 1) * b);
 
