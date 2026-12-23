@@ -216,9 +216,11 @@ void calcdata_tables_begin(void)
     }
     __atomic_store_n(&tables_ctx.active_map, next, __ATOMIC_RELEASE);
   }
+
   for(uint32_t i = 0; i < tables_ctx.axes_count; i++) {
     tables_ctx.axes[i].ready = false;
   }
+
 }
 
 static error_t table_data(const ecu_config_tables_t *tables, ecu_config_tables_table_index_t index,
@@ -259,7 +261,9 @@ static error_t table_data(const ecu_config_tables_t *tables, ecu_config_tables_t
       *data = (const float *)&tables->tables_1d_8[index - ECU_CONFIG_TABLE_1D_8_START];
       break;
     }
+
     err = E_PARAM;
+
   } while(0);
 
   return err;
@@ -282,6 +286,7 @@ static error_t table_map(const ecu_config_tables_t *tables, const ecu_config_cal
       id = item->table;
 
       BREAK_IF_ACTION(id >= CALCDATA_TABLE_MAX || data[id] == NULL, err = E_PARAM);
+
       for(uint32_t j = 0; j < i; j++) {
         BREAK_IF_ACTION(map->overrides[j].table == id, err = E_EXISTS);
       }
@@ -292,7 +297,9 @@ static error_t table_map(const ecu_config_tables_t *tables, const ecu_config_cal
       err = table_data(tables, item->table_index, &size, &data[id]);
       BREAK_IF(err != E_OK);
       BREAK_IF_ACTION(size != tables_ctx.table_sizes[id], err = E_PARAM);
+
     }
+
   } while(0);
 
   return err;
@@ -338,6 +345,7 @@ error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
     tables_ctx.map_count = config->maps_count;
     __atomic_store_n(&tables_ctx.active_map, 0, __ATOMIC_RELEASE);
     __atomic_store_n(&tables_ctx.requested_map, 0, __ATOMIC_RELEASE);
+
   } while(0);
 
   return err;

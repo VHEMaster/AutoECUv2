@@ -168,8 +168,8 @@ typedef struct {
 }ecu_config_common_shareable_ctx_t ALIGNED_CACHE;
 
 #ifdef CORE_CM7
-_Static_assert(sizeof(ecu_config_common_shareable_ctx_t) <= ECU_IPC_SHAREDMEMORY_BUFFER_SIZE_1, "Common parameter IPC capacity");
-_Static_assert(ECU_BANK_MAX <= ECU_ENTITY_INSTANCE_MAX && ECU_CYLINDER_MAX <= ECU_ENTITY_INSTANCE_MAX, "CalcData instance capacity");
+STATIC_ASSERT(sizeof(ecu_config_common_shareable_ctx_t) <= ECU_IPC_SHAREDMEMORY_BUFFER_SIZE_1, "Common parameter IPC capacity");
+STATIC_ASSERT(ECU_BANK_MAX <= ECU_ENTITY_INSTANCE_MAX && ECU_CYLINDER_MAX <= ECU_ENTITY_INSTANCE_MAX, "CalcData instance capacity");
 #endif /* CORE_CM7 */
 
 typedef struct {

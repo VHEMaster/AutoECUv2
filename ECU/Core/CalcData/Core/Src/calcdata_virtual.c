@@ -45,7 +45,9 @@ STATIC_INLINE error_t calcdata_virtual_select_value(
     BREAK_IF_ACTION(diag[param].valid, *value = &diag[param]);
     BREAK_IF_ACTION(primary[param].valid || secondary == NULL, *value = &primary[param]);
     BREAK_IF_ACTION(!secondary[param].valid, err = E_NOTRDY);
+
     *value = &secondary[param];
+
   } while(0);
 
   return err;

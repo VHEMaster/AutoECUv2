@@ -18,7 +18,6 @@ typedef struct {
     bool scheduled[CALCDATA_STEPS_MAX];
 }ecu_core_calcdata_workspace_t;
 
-// Configuration runs exclusively while the slow loop is stopped.
 static BSS_SECTION ecu_core_calcdata_workspace_t workspace;
 
 static error_t calcdata_capacity(ecu_core_calcdata_scheduler_t *scheduler, uint32_t used, uint32_t limit)
@@ -32,6 +31,7 @@ static error_t calcdata_capacity(ecu_core_calcdata_scheduler_t *scheduler, uint3
       err = E_OVERFLOW;
       break;
     }
+
   } while(0);
 
   return err;
@@ -61,6 +61,7 @@ static error_t calcdata_previous(ecu_core_calcdata_scheduler_t *scheduler, ecu_c
     slot->value = (ecu_core_runtime_value_ctx_t){0};
     slot->source = *binding;
     binding->value = &slot->value;
+
   } while(0);
 
   return err;
@@ -93,7 +94,6 @@ error_t calcdata_builder_input(ecu_core_calcdata_builder_t *builder, const ecu_c
   return err;
 }
 
-// Index canonical output keys once. Keep bindings in declaration order for process().
 static uint32_t calcdata_output_index(const ecu_core_calcdata_scheduler_t *scheduler, uint32_t key)
 {
   uint32_t first = 0;
@@ -138,6 +138,7 @@ error_t calcdata_builder_output(ecu_core_calcdata_builder_t *builder, const ecu_
     workspace.sorted[pos] = workspace.outputs;
     workspace.owner[workspace.outputs++] = instance - scheduler->registry.instances;
     instance->outputs_count++;
+
   } while(0);
 
   return err;
@@ -175,6 +176,7 @@ static error_t calcdata_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_s
       err = calcdata_builder_output(&builder, &step->outputs[i]);
       BREAK_IF(err != E_OK);
     }
+
   } while(0);
 
   return err;
@@ -220,6 +222,7 @@ static error_t calcdata_connect(ecu_core_calcdata_scheduler_t *scheduler, uint32
         scheduler->edges_count++;
       }
     }
+
   } while(0);
 
   return err;
@@ -236,6 +239,7 @@ static bool calcdata_before(const ecu_core_calcdata_location_t *a, const ecu_cor
   if(a->step != b->step) {
     return a->step < b->step;
   }
+
   return a->bank < b->bank;
 }
 
@@ -248,7 +252,6 @@ static error_t calcdata_cycle(ecu_core_calcdata_scheduler_t *scheduler, uint32_t
   error_t err = E_FAULT;
   uint16_t owner;
 
-  // Follow unscheduled predecessors and discard any tail leading into the cycle.
   do {
     instance = &scheduler->registry.instances[index];
     diag->cycle[count] = instance->location;
@@ -323,6 +326,7 @@ static error_t calcdata_sort(ecu_core_calcdata_scheduler_t *scheduler)
     scheduler->plan.items = scheduler->items;
     scheduler->plan.count = count;
   }
+
   return err;
 }
 
@@ -346,17 +350,21 @@ error_t calcdata_scheduler_build(const ecu_core_ctx_t *ctx, ecu_core_calcdata_sc
       BREAK_IF_ACTION(cal->cylinders.cylinders[i].bank >= cal->cylinders.banks_count, err = E_PARAM);
     }
     BREAK_IF(err != E_OK);
+
     for(uint32_t i = 0; i < scheduler->registry.count; i++) {
       err = calcdata_configure(ctx, scheduler, i);
       BREAK_IF(err != E_OK);
     }
     BREAK_IF(err != E_OK);
+
     for(uint32_t i = 0; i < scheduler->registry.count; i++) {
       err = calcdata_connect(scheduler, i);
       BREAK_IF(err != E_OK);
     }
     BREAK_IF(err != E_OK);
+
     err = calcdata_sort(scheduler);
+
   } while(0);
 
   if(scheduler != NULL) {
@@ -365,6 +373,7 @@ error_t calcdata_scheduler_build(const ecu_core_ctx_t *ctx, ecu_core_calcdata_sc
     }
     scheduler->diagnostic.error = err;
   }
+
   return err;
 }
 

@@ -12,6 +12,9 @@
 #include "versioned_calcdata_tables.h"
 #include "config_common_types.h"
 
+#define CALCDATA_MAPS_MAX 3
+#define CALCDATA_MAP_OVERRIDES_MAX 16
+
 typedef enum {
   ECU_CONFIG_CALCDATA_VERSION_V1 = 0,
   ECU_CONFIG_CALCDATA_VERSION_MAX
@@ -169,9 +172,6 @@ typedef enum {
 typedef struct {
     ecu_config_calcdata_source_policy_t instances[ECU_COMMON_ENTITY_MAX][ECU_ENTITY_TYPE_MAX][ECU_ENTITY_INSTANCE_MAX][ECU_COMMON_READ_WRITE_MAX];
 }ecu_config_calcdata_source_policies_t;
-
-#define CALCDATA_MAPS_MAX 3
-#define CALCDATA_MAP_OVERRIDES_MAX 16
 
 typedef struct {
     uint32_t count;

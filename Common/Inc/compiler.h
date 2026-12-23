@@ -19,6 +19,7 @@
 #endif
 #endif /* CORE_CM7 */
 
+#define STATIC_ASSERT   _Static_assert
 
 #define OFFSETOF(TYPE, ELEMENT) ((size_t)&(((TYPE *)0)->ELEMENT))
 #define ITEMSOF(ARRAY) (sizeof((ARRAY)) / sizeof((ARRAY)[0]))

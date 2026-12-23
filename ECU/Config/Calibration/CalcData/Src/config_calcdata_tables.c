@@ -943,7 +943,9 @@ error_t ecu_calibration_calcdata_tables_get_default_config(const ecu_config_calc
 
   do {
     BREAK_IF_ACTION(tables == NULL, err = E_PARAM);
+
     *tables = ecu_calcdata_default_tables;
+
   } while(0);
 
   return err;
