@@ -471,12 +471,12 @@ static void air_charge(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
   const ecu_config_calcdata_setup_air_calc_model_t *setup = &ctx->calibration->calcdata.setup.air_calc_model;
-  const ecu_core_runtime_value_ctx_t *ve = step->inputs[step->inputs_count - 2].value;
-  const ecu_core_runtime_value_ctx_t *model = step->inputs[step->inputs_count - 1].value;
+  const ecu_core_runtime_value_ctx_t *ve = step->inputs[0].value;
+  const ecu_core_runtime_value_ctx_t *model = step->inputs[1].value;
   ecu_core_runtime_value_ctx_t result = {0};
   float pressure = setup->normal_conditions.absolute_pressure;
   float density = math_calc_air_density_mgcc(setup->normal_conditions.air_temperature, pressure);
-  uint32_t input = 0;
+  uint32_t input = step->step->dependencies_count;
   uint32_t index;
   const ecu_config_calcdata_setup_air_calc_model_source_t *source;
   const ecu_core_runtime_value_ctx_t *temperature;

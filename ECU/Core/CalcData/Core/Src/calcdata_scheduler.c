@@ -161,16 +161,16 @@ static error_t calcdata_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_s
     instance->outputs_count = 0;
     instance->inputs = &scheduler->inputs[workspace.inputs];
     instance->outputs = &scheduler->outputs[workspace.outputs];
-    if(step->configure) {
-      err = step->configure(ctx, &builder);
-      BREAK_IF(err != E_OK);
-    }
-
     for(uint32_t i = 0; i < step->dependencies_count; i++) {
       err = calcdata_builder_input(&builder, &step->dependencies[i]);
       BREAK_IF(err != E_OK);
     }
     BREAK_IF(err != E_OK);
+
+    if(step->configure) {
+      err = step->configure(ctx, &builder);
+      BREAK_IF(err != E_OK);
+    }
 
     for(uint32_t i = 0; i < step->outputs_count; i++) {
       err = calcdata_builder_output(&builder, &step->outputs[i]);

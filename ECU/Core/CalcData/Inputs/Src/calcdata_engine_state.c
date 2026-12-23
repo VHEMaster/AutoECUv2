@@ -546,14 +546,14 @@ static void engine_idle_position(ecu_core_ctx_t *ctx, const void *userdata)
 static void engine_idle_rpm(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
-  const ecu_core_runtime_value_ctx_t *rpm = step->inputs[step->inputs_count - 1].value;
-  bool running = ecu_get_value_safe(step->inputs[step->inputs_count - 2].value, 0);
+  const ecu_core_runtime_value_ctx_t *rpm = step->inputs[1].value;
+  bool running = ecu_get_value_safe(step->inputs[0].value, 0);
   bool high = running && engine_internal(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG);
   bool speed = rpm->valid;
   const ecu_core_runtime_value_ctx_t *threshold;
 
   for(uint32_t i = 0; i < ctx->runtime.global.banks_count; i++) {
-    threshold = step->inputs[i * 2 + high].value;
+    threshold = step->inputs[step->step->dependencies_count + i * 2 + high].value;
     speed &= threshold->valid && rpm->value <= threshold->value;
   }
   calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = speed, .valid = true });
