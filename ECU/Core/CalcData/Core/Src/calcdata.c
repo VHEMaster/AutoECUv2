@@ -38,9 +38,7 @@ error_t core_calcdata_init(ecu_core_ctx_t *ctx)
 
 void core_calcdata_loop_slow(ecu_core_ctx_t *ctx)
 {
-  const ecu_core_calcdata_scheduler_t *plan;
-
-  if(calcdata_plan_get(&plan) != E_OK || plan->plan.items == NULL) {
+  if(!calcdata_plan_is_ready()) {
     return;
   }
 

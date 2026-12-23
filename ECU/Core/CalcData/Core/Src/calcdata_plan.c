@@ -48,13 +48,18 @@ static error_t calcdata_plan_register(ecu_core_ctx_t *ctx)
   return err;
 }
 
-error_t calcdata_plan_get(const ecu_core_calcdata_scheduler_t **plan)
+bool calcdata_plan_is_ready(void)
+{
+  return scheduler.plan.items != NULL;
+}
+
+error_t calcdata_plan_get_diagnostic(const ecu_core_calcdata_diagnostic_t **diagnostic)
 {
   error_t err = E_OK;
 
   do {
-    BREAK_IF_ACTION(plan == NULL, err = E_PARAM);
-    *plan = &scheduler;
+    BREAK_IF_ACTION(diagnostic == NULL, err = E_PARAM);
+    *diagnostic = &scheduler.diagnostic;
   } while(0);
 
   return err;
