@@ -14,9 +14,9 @@
 #include "EngineState/calcdata_engine_state.h"
 #include "Sensors/calcdata_sensors.h"
 #include "calcdata_injection.h"
-#include "calcdata_etc.h"
-#include "calcdata_stepper.h"
-#include "calcdata_tps.h"
+#include "ETC/calcdata_etc.h"
+#include "Stepper/calcdata_stepper.h"
+#include "TPS/calcdata_tps.h"
 #include "calcdata_knock_window.h"
 #include "calcdata_ignition.h"
 

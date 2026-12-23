@@ -11,7 +11,7 @@
 #include "calcdata_resolver.h"
 
 #define CALCDATA_DEPTH_MAX 8
-#define CALCDATA_NODES_MAX 32
+#define CALCDATA_NODES_MAX 64
 #define CALCDATA_STEPS_MAX 256
 
 typedef enum {

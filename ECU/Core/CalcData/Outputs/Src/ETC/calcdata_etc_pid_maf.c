@@ -1,0 +1,152 @@
+/*
+ * calcdata_etc_pid_maf.c
+ *
+ *  Created on: Dec 23, 2026
+ *      Author: VHEMaster
+ */
+
+#include "ETC/calcdata_etc_pid_maf.h"
+#include "ETC/calcdata_etc.h"
+#include "calcdata_scheduler.h"
+#include "config_global.h"
+#include "ETC/calcdata_etc_channel.h"
+#include "calcdata_idle_control.h"
+
+typedef enum {
+  CALCDATA_ETC_PID_MAF_OUTPUT_PID_MAF = 0,
+
+  CALCDATA_ETC_PID_MAF_OUTPUT_MAX
+}ecu_core_calcdata_etc_pid_maf_output_t;
+
+static void etc_pid_maf(ecu_core_ctx_t *ctx, const void *userdata);
+
+static const ecu_core_calcdata_dependency_t dependencies[] = {
+    [CALCDATA_IDLE_PID_INPUT_ACTUAL] = {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_MASS_AIR_FLOW
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    [CALCDATA_IDLE_PID_INPUT_TARGET] = {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_MASS_AIR_FLOW
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    [CALCDATA_IDLE_PID_INPUT_IDLE] = {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_IDLE_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    [CALCDATA_IDLE_PID_INPUT_MOVING] = {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_MOVING
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    [CALCDATA_IDLE_PID_INPUT_RUNUP] = {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    [CALCDATA_IDLE_PID_INPUT_KP] = {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_MAF_P
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    [CALCDATA_IDLE_PID_INPUT_KI] = {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_MAF_I
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    [CALCDATA_IDLE_PID_INPUT_KD] = {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_MAF_D
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+};
+
+static const ecu_core_calcdata_parameter_ref_t outputs[] = {
+    [CALCDATA_ETC_PID_MAF_OUTPUT_PID_MAF] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_PID_MAF
+        }
+    },
+};
+
+static const ecu_core_calcdata_step_t step_config = {
+    .scope = CALCDATA_SCOPE_BANK,
+    .process = etc_pid_maf,
+    .dependencies = dependencies,
+    .dependencies_count = ITEMSOF(dependencies),
+    .outputs = outputs,
+    .outputs_count = ITEMSOF(outputs)
+};
+
+static const ecu_core_calcdata_node_t node_config = {
+    .id = CALCDATA_ETC_CHILD_PID_MAF,
+    .steps = &step_config,
+    .steps_count = 1
+};
+
+static void etc_pid_maf(ecu_core_ctx_t *ctx, const void *userdata)
+{
+  const ecu_core_calcdata_instance_t *step = userdata;
+  ecu_bank_t bank = step->location.bank;
+  const ecu_config_calcdata_setup_idle_t *idle = &ctx->calibration->calcdata.setup.idle;
+  math_pid_ctx_t *pid = &ctx->runtime.banked.misc.banks[bank].etc.pid_maf;
+  bool enabled = idle->regulator_mode == CALCDATA_IDLE_REGULATOR_ETC && idle->use_reg_pid_maf &&
+      etc_channel(ctx, bank) < ECU_MODULE_ETC_MAX;
+  float feedback = calcdata_idle_feedback(pid, step, idle->reg_pid_maf_min, idle->reg_pid_maf_max, enabled,
+      ctx->runtime.global.misc.calc_tick);
+
+  calcdata_step_publish(ctx, step, CALCDATA_ETC_PID_MAF_OUTPUT_PID_MAF, (ecu_core_runtime_value_ctx_t) {
+      .value = feedback,
+      .valid = true
+  });
+}
+
+error_t calcdata_etc_pid_maf_get_node(const ecu_core_calcdata_node_t **node)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(node == NULL, err = E_PARAM);
+    *node = &node_config;
+  } while(0);
+
+  return err;
+}

@@ -5,11 +5,11 @@
  *      Author: VHEMaster
  */
 
-#ifndef CORE_CALCDATA_OUTPUTS_INC_CALCDATA_TPS_H_
-#define CORE_CALCDATA_OUTPUTS_INC_CALCDATA_TPS_H_
+#ifndef CORE_CALCDATA_TPS_INC_CALCDATA_TPS_H_
+#define CORE_CALCDATA_TPS_INC_CALCDATA_TPS_H_
 
 #include "calcdata_node.h"
 
 error_t calcdata_tps_get_node(const ecu_core_calcdata_node_t **node);
 
-#endif /* CORE_CALCDATA_OUTPUTS_INC_CALCDATA_TPS_H_ */
+#endif /* CORE_CALCDATA_TPS_INC_CALCDATA_TPS_H_ */
