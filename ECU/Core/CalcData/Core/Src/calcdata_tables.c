@@ -11,6 +11,12 @@
 
 #define CALCDATA_AXES_MAX 96
 
+typedef enum {
+  CALCDATA_TABLE_OUTPUT_VALUE = 0,
+
+  CALCDATA_TABLE_OUTPUT_MAX
+}ecu_core_calcdata_table_output_t;
+
 typedef struct {
     const ecu_core_runtime_value_ctx_t *source;
     const float *points;
@@ -52,7 +58,7 @@ static BSS_SECTION ecu_core_calcdata_tables_ctx_t tables_ctx;
         .configure = table_configure, \
         .process = table_process, \
         .outputs = (const ecu_core_calcdata_parameter_ref_t[]) { \
-            { \
+            [CALCDATA_TABLE_OUTPUT_VALUE] = { \
                 .address = CALCDATA_ADDRESS_BANK, \
                 .bank = { \
                     .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, \
@@ -60,7 +66,7 @@ static BSS_SECTION ecu_core_calcdata_tables_ctx_t tables_ctx;
                 } \
             } \
         }, \
-        .outputs_count = 1 \
+        .outputs_count = CALCDATA_TABLE_OUTPUT_MAX \
     }
 
 static const ecu_core_calcdata_step_t table_steps[] = {
@@ -462,7 +468,7 @@ static void table_process(ecu_core_ctx_t *ctx, const void *userdata)
     }
     result.valid = true;
   }
-  calcdata_step_publish(ctx, step, 0, result);
+  calcdata_step_publish(ctx, step, CALCDATA_TABLE_OUTPUT_VALUE, result);
 }
 
 error_t calcdata_tables_get_node(const ecu_core_calcdata_node_t **node)

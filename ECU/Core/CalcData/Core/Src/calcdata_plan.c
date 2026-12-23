@@ -13,12 +13,12 @@
 #include "Air/calcdata_air.h"
 #include "EngineState/calcdata_engine_state.h"
 #include "Sensors/calcdata_sensors.h"
-#include "calcdata_injection.h"
+#include "Injection/calcdata_injection.h"
 #include "ETC/calcdata_etc.h"
 #include "Stepper/calcdata_stepper.h"
 #include "TPS/calcdata_tps.h"
-#include "calcdata_knock_window.h"
-#include "calcdata_ignition.h"
+#include "KnockWindow/calcdata_knock_window.h"
+#include "Ignition/calcdata_ignition.h"
 
 static const ecu_core_calcdata_node_get_func_t node_getters[] = {
     calcdata_sensors_get_node,
