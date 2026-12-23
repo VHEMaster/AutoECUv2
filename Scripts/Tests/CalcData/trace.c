@@ -22,6 +22,11 @@ static ecu_core_ctx_t ctx;
 static ecu_config_global_engine_t engine;
 static timing_base_data_t timing;
 static time_us_t now;
+static ecu_core_runtime_value_ctx_t pool[240000];
+static uint32_t used;
+static ecu_core_calcdata_scheduler_t scheduler;
+static ecu_core_calcdata_dependency_t limit_inputs[CALCDATA_INPUTS_MAX + 1];
+static ecu_core_calcdata_step_t limit_steps[CALCDATA_STEPS_MAX + 1];
 volatile time_us_t *g_time_timebase = &now;
 
 error_t ecu_timings_base_get_crankshaft_data(ecu_timing_base_t instance, timing_base_data_crankshaft_t *data)
@@ -55,9 +60,6 @@ void powermoding_clear_state_flag(ecu_powermoding_state_flag_t mask)
 void powermoding_set_state_flag(ecu_powermoding_state_flag_t mask)
 {
 }
-
-static ecu_core_runtime_value_ctx_t pool[240000];
-static uint32_t used;
 
 static void bind_instance(ecu_core_runtime_global_instance_parameters_ctx_t *instance)
 {
@@ -121,7 +123,9 @@ static void initialize(uint32_t banks)
   core_calcdata_banked_apply(&ctx);
   error_t err = calcdata_plan_configure(&ctx);
   if(err != E_OK) {
-    const ecu_core_calcdata_diagnostic_t *diag = &calcdata_plan_get()->diagnostic;
+    const ecu_core_calcdata_scheduler_t *plan;
+    assert(calcdata_plan_get(&plan) == E_OK);
+    const ecu_core_calcdata_diagnostic_t *diag = &plan->diagnostic;
     fprintf(stderr, "error %d, node %u step %u input %u id %08x\n", err, diag->location.node,
         diag->location.step, diag->input, diag->parameter.id);
   }
@@ -194,41 +198,89 @@ static void test_resolver(void)
   ref.global = ECU_CALCDATA_GLOBAL_READ_PARAM_MASS_AIR_FLOW;
   assert(calcdata_resolve(&ctx, 0, &ref, &first) == E_OK);
   ref.address = CALCDATA_ADDRESS_BANK;
-  ref.bank = (ecu_core_calcdata_bank_ref_t){ .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_MANIFOLD };
+  ref.bank = (ecu_core_calcdata_bank_ref_t){
+      .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_MANIFOLD
+  };
   assert(calcdata_resolve(&ctx, 0, &ref, &second) == E_OK && second.id.id != first.id.id);
   ref.bank.instance = ECU_BANK_MAX;
   assert(calcdata_resolve(&ctx, 0, &ref, &second) == E_PARAM);
 }
 
-static ecu_core_calcdata_scheduler_t scheduler;
-
 static void noop(ecu_core_ctx_t *context, const void *userdata)
 {
+}
+
+static error_t build_graph(const ecu_core_calcdata_node_t * const *roots, uint32_t count)
+{
+  error_t err = E_OK;
+
+  do {
+    memset(&scheduler, 0, sizeof(scheduler));
+    err = calcdata_nodes_register(&scheduler.registry, roots, count, ctx.calibration->cylinders.banks_count);
+    BREAK_IF(err != E_OK);
+    err = calcdata_scheduler_build(&ctx, &scheduler);
+  } while(0);
+
+  return err;
 }
 
 static void test_graph(void)
 {
   ecu_core_calcdata_parameter_ref_t outputs[] = {
-      { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_MASS_AIR_FLOW },
-      { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_BAROMETRIC_PRESSURE }
+      {
+          .address = CALCDATA_ADDRESS_GLOBAL,
+          .global = ECU_CALCDATA_GLOBAL_READ_PARAM_MASS_AIR_FLOW
+      },
+      {
+          .address = CALCDATA_ADDRESS_GLOBAL,
+          .global = ECU_CALCDATA_GLOBAL_READ_PARAM_BAROMETRIC_PRESSURE
+      }
   };
   ecu_core_calcdata_dependency_t inputs[] = {
-      { .parameter = outputs[1], .time = CALCDATA_DEPENDENCY_CURRENT },
-      { .parameter = outputs[0], .time = CALCDATA_DEPENDENCY_PREVIOUS }
+      {
+          .parameter = outputs[1],
+          .time = CALCDATA_DEPENDENCY_CURRENT
+      },
+      {
+          .parameter = outputs[0],
+          .time = CALCDATA_DEPENDENCY_PREVIOUS
+      }
   };
   ecu_core_calcdata_step_t steps[] = {
-      { .id = 0, .process = noop, .dependencies = inputs, .dependencies_count = 1, .outputs = outputs, .outputs_count = 1 },
-      { .id = 1, .process = noop, .dependencies = inputs + 1, .dependencies_count = 1, .outputs = outputs + 1, .outputs_count = 1 }
+      {
+          .id = 0,
+          .process = noop,
+          .dependencies = inputs,
+          .dependencies_count = 1,
+          .outputs = outputs,
+          .outputs_count = 1
+      },
+      {
+          .id = 1,
+          .process = noop,
+          .dependencies = inputs + 1,
+          .dependencies_count = 1,
+          .outputs = outputs + 1,
+          .outputs_count = 1
+      }
   };
-  ecu_core_calcdata_node_t node = { .id = CALCDATA_NODE_AIR, .steps = steps, .steps_count = 2 };
+  ecu_core_calcdata_node_t node = {
+      .id = CALCDATA_NODE_AIR,
+      .steps = steps,
+      .steps_count = 2
+  };
   const ecu_core_calcdata_node_t *children[] = { &node };
-  ecu_core_calcdata_node_t root = { .id = CALCDATA_NODE_ENGINE_STATE, .children = children, .children_count = 1 };
+  ecu_core_calcdata_node_t root = {
+      .id = CALCDATA_NODE_ENGINE_STATE,
+      .children = children,
+      .children_count = 1
+  };
   const ecu_core_calcdata_node_t *roots[] = { &root, &node };
 
   initialize(1);
-  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_OK);
+  assert(build_graph(roots, 1) == E_OK);
   assert(scheduler.plan.count == 2 && scheduler.items[0].userdata == &scheduler.registry.instances[1]);
-  assert(scheduler.history_count == 1 && !scheduler.inputs[1].value->valid);
+  assert(scheduler.previous_count == 1 && !scheduler.inputs[1].value->valid);
   ctx.runtime.global.parameters.calcdata[0][0].params[0][0].valid = true;
   assert(!scheduler.inputs[1].value->valid);
   calcdata_scheduler_commit(&scheduler);
@@ -237,17 +289,17 @@ static void test_graph(void)
   calcdata_scheduler_commit(&scheduler);
   assert(!scheduler.inputs[1].value->valid);
   inputs[1].time = CALCDATA_DEPENDENCY_CURRENT;
-  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_INVALACT);
+  assert(build_graph(roots, 1) == E_INVALACT);
   assert(scheduler.diagnostic.cycle_count == 3 && !scheduler.plan.count);
-  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 2) == E_EXISTS);
+  assert(build_graph(roots, 2) == E_EXISTS);
   steps[1].outputs = outputs;
-  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_EXISTS);
+  assert(build_graph(roots, 1) == E_EXISTS);
   steps[1].outputs_count = 0;
-  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_NOTRDY);
+  assert(build_graph(roots, 1) == E_NOTRDY);
   children[0] = &root;
-  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_INVALACT);
+  assert(build_graph(roots, 1) == E_INVALACT);
   root.children_count = 0;
-  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_OK && !scheduler.plan.count);
+  assert(build_graph(roots, 1) == E_OK && !scheduler.plan.count);
 }
 
 static void process(void)
@@ -301,57 +353,63 @@ static void test_maps(void)
   assert(calcdata_plan_configure(&ctx) == E_PARAM);
 }
 
-static void test_flags(void)
+static void test_child_ids(void)
 {
-  const ecu_core_calcdata_scheduler_t *plan = calcdata_plan_get();
+  ecu_core_calcdata_node_t children[2] = {0};
+  const ecu_core_calcdata_node_t *refs[] = { &children[0], &children[1] };
+  ecu_core_calcdata_node_t parents[] = {
+      {
+          .id = CALCDATA_NODE_ENGINE_STATE,
+          .children = &refs[0],
+          .children_count = 1
+      },
+      {
+          .id = CALCDATA_NODE_AIR,
+          .children = &refs[1],
+          .children_count = 1
+      }
+  };
+  const ecu_core_calcdata_node_t *roots[] = { &parents[0], &parents[1] };
 
-  initialize(2);
-  for(uint32_t mask = 0; mask < 512; mask++) {
-    ecu_config_calcdata_processing_flags_t flags = {
-        .disable_engine = mask & 1,
-        .disable_air = mask & 2,
-        .disable_idle = mask & 4,
-        .disable_ignition = mask & 8,
-        .disable_injection = mask & 16,
-        .disable_etc = mask & 32,
-        .disable_stepper = mask & 64,
-        .disable_knockwindow = mask & 128,
-        .disable_startup = mask & 256
-    };
-    bool seen[CALCDATA_NODE_MAX] = {0};
-
-    engine.calibration.calcdata.processing_flags = flags;
-    assert(calcdata_plan_configure(&ctx) == E_OK);
-    assert((plan->plan.count == 0) == flags.disable_engine);
-    for(uint32_t i = 0; i < plan->plan.count; i++) {
-      const ecu_core_calcdata_instance_t *step = plan->items[i].userdata;
-      seen[step->location.node] = true;
-    }
-    if(!flags.disable_engine) {
-      assert(seen[CALCDATA_NODE_AIR] == !flags.disable_air);
-      assert(seen[CALCDATA_NODE_TPS] == !flags.disable_idle);
-      assert(seen[CALCDATA_NODE_IGNITION] == !flags.disable_ignition);
-      assert(seen[CALCDATA_NODE_INJECTION] == !flags.disable_injection);
-      assert(seen[CALCDATA_NODE_ETC] == !flags.disable_etc);
-      assert(seen[CALCDATA_NODE_STEPPER] == !flags.disable_stepper);
-      assert(seen[CALCDATA_NODE_KNOCK_WINDOW] == !flags.disable_knockwindow);
-      assert(seen[CALCDATA_NODE_ENGINE_STATE]);
-    }
-    process();
-  }
+  initialize(1);
+  assert(build_graph(roots, 2) == E_OK);
+  parents[0].children_count = 2;
+  assert(build_graph(roots, 1) == E_EXISTS);
 }
 
-static void sample(uint32_t type, uint32_t instance, uint32_t param, float value)
+static void test_nodes(void)
 {
-  ecu_core_runtime_value_ctx_t *dest = ctx.runtime.global.parameters.sensors[type][instance].params[ECU_COMMON_READ];
-  dest[param].valid = true;
-  dest[param].value = value;
+  const ecu_core_calcdata_node_t *engine_node;
+  const ecu_core_calcdata_scheduler_t *plan;
+
+  initialize(2);
+  assert(calcdata_plan_get(NULL) == E_PARAM);
+  assert(calcdata_plan_get(&plan) == E_OK);
+  assert(calcdata_engine_state_get_node(NULL) == E_PARAM);
+  assert(calcdata_engine_state_get_node(&engine_node) == E_OK);
+  assert(engine_node->id == CALCDATA_NODE_ENGINE_STATE && engine_node->children_count == 3);
+  for(uint32_t i = 0; i < engine_node->children_count; i++) {
+    uint32_t matches = 0;
+    for(uint32_t j = 0; j < plan->registry.nodes_count; j++) {
+      if(plan->registry.nodes[j] == engine_node->children[i]) {
+        assert(plan->registry.nodes[plan->registry.parent[j]] == engine_node);
+        matches++;
+      }
+    }
+    assert(matches == 1);
+  }
+  assert(plan->registry.count == plan->plan.count);
+  for(uint32_t i = 0; i < plan->registry.count; i++) {
+    uint32_t matches = 0;
+    for(uint32_t j = 0; j < plan->plan.count; j++) {
+      matches += plan->items[j].userdata == &plan->registry.instances[i];
+    }
+    assert(matches == 1);
+  }
 }
 
 static void test_limits(void)
 {
-  static ecu_core_calcdata_dependency_t inputs[CALCDATA_INPUTS_MAX + 1];
-  static ecu_core_calcdata_step_t steps[CALCDATA_STEPS_MAX + 1];
   ecu_core_calcdata_node_t nodes[CALCDATA_DEPTH_MAX + 1] = {0};
   const ecu_core_calcdata_node_t *roots[CALCDATA_DEPTH_MAX + 1];
   ecu_core_calcdata_parameter_ref_t ref = {
@@ -373,41 +431,41 @@ static void test_limits(void)
       nodes[i].children_count = 1;
     }
   }
-  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_OVERFLOW);
+  assert(build_graph(roots, 1) == E_OVERFLOW);
   nodes[0].children_count = 0;
-  nodes[0].steps = steps;
-  for(uint32_t i = 0; i < ITEMSOF(steps); i++) {
-    steps[i].process = noop;
-    steps[i].id = i;
+  nodes[0].steps = limit_steps;
+  for(uint32_t i = 0; i < ITEMSOF(limit_steps); i++) {
+    limit_steps[i].process = noop;
+    limit_steps[i].id = i;
   }
   nodes[0].steps_count = CALCDATA_STEPS_MAX;
-  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_OK);
+  assert(build_graph(roots, 1) == E_OK);
   nodes[0].steps_count++;
-  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_OVERFLOW);
+  assert(build_graph(roots, 1) == E_OVERFLOW);
   nodes[0].steps_count = 1;
-  steps[0].dependencies = inputs;
-  steps[0].dependencies_count = CALCDATA_INPUTS_MAX;
-  for(uint32_t i = 0; i < ITEMSOF(inputs); i++) {
-    inputs[i].parameter = ref;
+  limit_steps[0].dependencies = limit_inputs;
+  limit_steps[0].dependencies_count = CALCDATA_INPUTS_MAX;
+  for(uint32_t i = 0; i < ITEMSOF(limit_inputs); i++) {
+    limit_inputs[i].parameter = ref;
   }
-  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_OK);
-  steps[0].dependencies_count++;
-  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_OVERFLOW);
+  assert(build_graph(roots, 1) == E_OK);
+  limit_steps[0].dependencies_count++;
+  assert(build_graph(roots, 1) == E_OVERFLOW);
   assert(scheduler.diagnostic.required == CALCDATA_INPUTS_MAX + 1);
-  for(uint32_t i = 0; i <= CALCDATA_HISTORY_MAX; i++) {
-    inputs[i].time = CALCDATA_DEPENDENCY_PREVIOUS;
-    inputs[i].parameter.direct.bitfield.parameter = i;
+  for(uint32_t i = 0; i <= CALCDATA_PREVIOUS_MAX; i++) {
+    limit_inputs[i].time = CALCDATA_DEPENDENCY_PREVIOUS;
+    limit_inputs[i].parameter.direct.bitfield.parameter = i;
   }
-  steps[0].dependencies_count = CALCDATA_HISTORY_MAX + 1;
-  assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 1) == E_OVERFLOW);
-  assert(scheduler.diagnostic.required == CALCDATA_HISTORY_MAX + 1);
+  limit_steps[0].dependencies_count = CALCDATA_PREVIOUS_MAX + 1;
+  assert(build_graph(roots, 1) == E_OVERFLOW);
+  assert(scheduler.diagnostic.required == CALCDATA_PREVIOUS_MAX + 1);
 
-  steps[0].dependencies_count = 0;
+  limit_steps[0].dependencies_count = 0;
   nodes[1].children_count = 0;
-  nodes[1].steps = &steps[1];
+  nodes[1].steps = &limit_steps[1];
   nodes[1].steps_count = 1;
   for(uint32_t i = 0; i < 2; i++) {
-    assert(calcdata_scheduler_build(&ctx, &scheduler, roots, 2) == E_OK);
+    assert(build_graph(roots, 2) == E_OK);
     const ecu_core_calcdata_instance_t *first = scheduler.items[0].userdata;
     assert(first->location.node == nodes[0].id);
     roots[0] = &nodes[1];
@@ -417,11 +475,12 @@ static void test_limits(void)
 
 static void test_defaults(void)
 {
-  const ecu_core_calcdata_scheduler_t *plan = calcdata_plan_get();
+  const ecu_core_calcdata_scheduler_t *plan;
   uint32_t inputs = 0;
   uint32_t outputs = 0;
 
   initialize(2);
+  assert(calcdata_plan_get(&plan) == E_OK);
   assert(ecu_calibration_io_get_default_config(0, &engine.calibration.io) == E_OK);
   assert(ecu_calibration_cylinders_get_default_config(0, &engine.calibration.cylinders) == E_OK);
   assert(calcdata_plan_configure(&ctx) == E_OK);
@@ -429,8 +488,8 @@ static void test_defaults(void)
     inputs += plan->registry.instances[i].inputs_count;
     outputs += plan->registry.instances[i].outputs_count;
   }
-  fprintf(stderr, "Default plan: %u/%u steps, %u edges, %u inputs, %u outputs, %u axes, %u history slots\n",
-      plan->plan.count, plan->registry.count, plan->edges_count, inputs, outputs, calcdata_tables_axes_count(), plan->history_count);
+  fprintf(stderr, "Default plan: %u/%u steps, %u edges, %u inputs, %u outputs, %u axes, %u previous slots\n",
+      plan->plan.count, plan->registry.count, plan->edges_count, inputs, outputs, calcdata_tables_axes_count(), plan->previous_count);
   process();
   engine.calibration.calcdata.tables[CALCDATA_TABLE_IAT_ALPHA_CHARGE].axis_y.time = CALCDATA_DEPENDENCY_CURRENT;
   assert(calcdata_plan_configure(&ctx) == E_INVALACT);
@@ -438,10 +497,18 @@ static void test_defaults(void)
   for(uint32_t i = 0; i < ECU_CONFIG_IO_IAT_MAX; i++) {
     engine.calibration.calcdata.setup.iat_model.sensors[i].alpha_blending.model = CALCDATA_IAT_MODEL_MAF;
   }
+  engine.calibration.calcdata.tables[CALCDATA_TABLE_IAT_ALPHA_CHARGE].axis_y.time = CALCDATA_DEPENDENCY_PREVIOUS;
   assert(calcdata_plan_configure(&ctx) == E_OK);
   engine.calibration.calcdata.tables[CALCDATA_TABLE_IAT_ALPHA_MAF].axis_x.time = CALCDATA_DEPENDENCY_CURRENT;
   assert(calcdata_plan_configure(&ctx) == E_INVALACT);
   assert(plan->diagnostic.cycle_count >= 6);
+}
+
+static void sample(uint32_t type, uint32_t instance, uint32_t param, float value)
+{
+  ecu_core_runtime_value_ctx_t *dest = ctx.runtime.global.parameters.sensors[type][instance].params[ECU_COMMON_READ];
+  dest[param].valid = true;
+  dest[param].value = value;
 }
 
 static void test_air(void)
@@ -486,7 +553,10 @@ static void test_air(void)
   assert(first[ECU_CALCDATA_BANK_READ_PARAM_IAT_TRUSTED].value == 0);
   sample(ECU_SENSOR_TYPE_PRESSURE, 0, ECU_SENSOR_PRESSURE_READ_PARAM_TRUSTED, 1);
   uint32_t maf = ECU_CALCDATA_BANK_READ_PARAM_MASS_AIR_FLOW;
-  external[maf] = (ecu_core_runtime_value_ctx_t){ .value = 111, .valid = true };
+  external[maf] = (ecu_core_runtime_value_ctx_t){
+      .value = 111,
+      .valid = true
+  };
   *policy = CALCDATA_SOURCE_EXTERNAL_PREFERRED;
   process();
   assert(first[maf].value == 111 && second[maf].valid);
@@ -500,10 +570,16 @@ static void test_air(void)
   *policy = CALCDATA_SOURCE_EXTERNAL_ONLY;
   process();
   assert(first[maf].value == 111);
-  diag[maf] = (ecu_core_runtime_value_ctx_t){ .value = 222, .valid = true };
+  diag[maf] = (ecu_core_runtime_value_ctx_t){
+      .value = 222,
+      .valid = true
+  };
   process();
   assert(first[maf].value == 222);
-  simulated[maf] = (ecu_core_runtime_value_ctx_t){ .value = 333, .valid = true };
+  simulated[maf] = (ecu_core_runtime_value_ctx_t){
+      .value = 333,
+      .valid = true
+  };
   process();
   assert(first[maf].value == 333);
   *policy = CALCDATA_SOURCE_INTERNAL_ONLY;
@@ -589,7 +665,8 @@ int main(int argc, char **argv)
   if(argc == 1) {
     test_resolver();
     test_graph();
-    test_flags();
+    test_nodes();
+    test_child_ids();
     test_maps();
     test_limits();
     test_defaults();

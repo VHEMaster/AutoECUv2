@@ -27,13 +27,20 @@ TIME_MSMT_TYPE time_calcdata = {0};
 
 error_t core_calcdata_init(ecu_core_ctx_t *ctx)
 {
-  RETURN_IF(ctx == NULL, E_PARAM);
-  return E_OK;
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+  } while(0);
+
+  return err;
 }
 
 void core_calcdata_loop_slow(ecu_core_ctx_t *ctx)
 {
-  if(calcdata_plan_get()->plan.items == NULL) {
+  const ecu_core_calcdata_scheduler_t *plan;
+
+  if(calcdata_plan_get(&plan) != E_OK || plan->plan.items == NULL) {
     return;
   }
   ecu_config_common_external_read();

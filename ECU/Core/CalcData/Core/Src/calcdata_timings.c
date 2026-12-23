@@ -8,23 +8,9 @@
 #include "calcdata_timings.h"
 #include "config_global.h"
 
+static void calcdata_timing_read_base(ecu_core_ctx_t *ctx, void *userdata);
+
 #define CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx) ((ctx)->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL])
-
-static void calcdata_timing_read_base(ecu_core_ctx_t *ctx, void *userdata)
-{
-  timing_base_data_crankshaft_t data = {0};
-  ecu_core_runtime_value_ctx_t *params = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx)
-      .timings[ECU_TIMING_TYPE_BASE][ECU_TIMING_BASE_1].params[ECU_COMMON_READ];
-  bool ready = ecu_timings_base_get_crankshaft_data(ECU_TIMING_BASE_1, &data) == E_OK;
-  bool valid = ready && data.sensor_data.validity >= CKP_DATA_VALID;
-
-  params[ECU_TIMING_BASE_READ_PARAM_RPM].value = data.sensor_data.rpm;
-  params[ECU_TIMING_BASE_READ_PARAM_RPM].valid = valid;
-  params[ECU_TIMING_BASE_READ_PARAM_PERIOD].value = data.sensor_data.period;
-  params[ECU_TIMING_BASE_READ_PARAM_PERIOD].valid = valid && data.sensor_data.period > 0;
-  params[ECU_TIMING_BASE_READ_PARAM_REVS_COUNT].value = data.sensor_data.revs_count;
-  params[ECU_TIMING_BASE_READ_PARAM_REVS_COUNT].valid = ready;
-}
 
 static void calcdata_timing_read_ignition(ecu_core_ctx_t *ctx, void *userdata);
 static void calcdata_timing_read_injection(ecu_core_ctx_t *ctx, void *userdata);
@@ -35,7 +21,6 @@ static void calcdata_timing_write_ignition(ecu_core_ctx_t *ctx, void *userdata);
 static void calcdata_timing_write_injection(ecu_core_ctx_t *ctx, void *userdata);
 static void calcdata_timing_write_cybalance(ecu_core_ctx_t *ctx, void *userdata);
 static void calcdata_timing_write_knockwindow(ecu_core_ctx_t *ctx, void *userdata);
-
 
 static const ecu_core_calcdata_timings_ctx_t ecu_core_calcdata_timings_ctx = {
     .timings = {
@@ -64,6 +49,22 @@ static const ecu_core_calcdata_timings_ctx_t ecu_core_calcdata_timings_ctx = {
         },
     },
 };
+
+static void calcdata_timing_read_base(ecu_core_ctx_t *ctx, void *userdata)
+{
+  timing_base_data_crankshaft_t data = {0};
+  ecu_core_runtime_value_ctx_t *params = CALCDATA_GLOBAL_PARAMETERS_VIRTUAL_INTERNAL(ctx)
+      .timings[ECU_TIMING_TYPE_BASE][ECU_TIMING_BASE_1].params[ECU_COMMON_READ];
+  bool ready = ecu_timings_base_get_crankshaft_data(ECU_TIMING_BASE_1, &data) == E_OK;
+  bool valid = ready && data.sensor_data.validity >= CKP_DATA_VALID;
+
+  params[ECU_TIMING_BASE_READ_PARAM_RPM].value = data.sensor_data.rpm;
+  params[ECU_TIMING_BASE_READ_PARAM_RPM].valid = valid;
+  params[ECU_TIMING_BASE_READ_PARAM_PERIOD].value = data.sensor_data.period;
+  params[ECU_TIMING_BASE_READ_PARAM_PERIOD].valid = valid && data.sensor_data.period > 0;
+  params[ECU_TIMING_BASE_READ_PARAM_REVS_COUNT].value = data.sensor_data.revs_count;
+  params[ECU_TIMING_BASE_READ_PARAM_REVS_COUNT].valid = ready;
+}
 
 void core_calcdata_timings_read(ecu_core_ctx_t *ctx)
 {

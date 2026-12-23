@@ -170,19 +170,6 @@ typedef struct {
     ecu_config_calcdata_source_policy_t instances[ECU_COMMON_ENTITY_MAX][ECU_ENTITY_TYPE_MAX][ECU_ENTITY_INSTANCE_MAX][ECU_COMMON_READ_WRITE_MAX];
 }ecu_config_calcdata_source_policies_t;
 
-typedef struct {
-    bool disable_engine;
-
-    bool disable_air;
-    bool disable_idle;
-    bool disable_ignition;
-    bool disable_injection;
-    bool disable_etc;
-    bool disable_stepper;
-    bool disable_knockwindow;
-    bool disable_startup;
-}ecu_config_calcdata_processing_flags_t;
-
 #define CALCDATA_MAPS_MAX 3
 #define CALCDATA_MAP_OVERRIDES_MAX 16
 
@@ -192,7 +179,6 @@ typedef struct {
 }ecu_config_calcdata_map_t;
 
 typedef struct {
-    ecu_config_calcdata_processing_flags_t processing_flags;
     ecu_config_calcdata_source_policies_t source_policies;
     ecu_config_calcdata_table_t tables[CALCDATA_TABLE_MAX];
     ecu_config_calcdata_setup_t setup;

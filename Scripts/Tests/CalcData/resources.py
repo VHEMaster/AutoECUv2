@@ -13,7 +13,7 @@ def main():
     parser.add_argument("--readelf", default="arm-none-eabi-readelf")
     args = parser.parse_args()
     symbols = subprocess.check_output([args.readelf, "-sW", args.elf], text=True)
-    pools = {"scheduler", "workspace", "bindings", "axes", "map_data"}
+    pools = {"scheduler", "workspace", "bindings", "axes", "map_data", "table_sizes"}
     for line in symbols.splitlines():
         fields = line.split()
         if len(fields) != 8 or fields[3] != "OBJECT" or fields[-1] not in pools:

@@ -6,8 +6,9 @@
  */
 
 #include "config_global.h"
+#include "config_calcdata.h"
 
-const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX] = {
+static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX] = {
     [CALCDATA_TABLE_IAT_ALPHA_CHARGE] = {
         .type = CALCDATA_OUTPUT_TYPE_2D,
         .table_index = ECU_CONFIG_TABLE_2D_16X16_2,
@@ -935,3 +936,15 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         },
     },
 };
+
+error_t ecu_calibration_calcdata_tables_get_default_config(const ecu_config_calcdata_table_t **tables)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(tables == NULL, err = E_PARAM);
+    *tables = ecu_calcdata_default_tables;
+  } while(0);
+
+  return err;
+}

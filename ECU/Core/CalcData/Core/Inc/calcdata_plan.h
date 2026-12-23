@@ -11,7 +11,7 @@
 #include "calcdata_scheduler.h"
 
 error_t calcdata_plan_configure(ecu_core_ctx_t *ctx);
-const ecu_core_calcdata_scheduler_t *calcdata_plan_get(void);
+error_t calcdata_plan_get(const ecu_core_calcdata_scheduler_t **plan);
 void calcdata_plan_process(ecu_core_ctx_t *ctx);
 void calcdata_plan_commit(void);
 

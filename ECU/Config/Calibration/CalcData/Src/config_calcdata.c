@@ -14,7 +14,6 @@
 #include "flash_memory_layout.h"
 #include "config_calcdata_setup.h"
 #include "config_calcdata_source_policies.h"
-#include "config_calcdata_processing_flags.h"
 
 _Static_assert(sizeof(ecu_config_calcdata_t) + ECU_FLASH_SECTION_HEADER_LENGTH <= ECU_FLASH_SECTOR_SIZE, "CalcData flash capacity");
 _Static_assert(sizeof(ecu_config_parameter_id_t) == 4, "Parameter ID layout");
@@ -27,16 +26,21 @@ error_t ecu_calibration_calcdata_get_default_config(ecu_calibration_instance_t i
 {
   error_t err = E_OK;
 
+  const ecu_config_calcdata_table_t *tables;
+
   do {
-    (void)instance;
+    BREAK_IF_ACTION(config == NULL, err = E_PARAM);
+    err = ecu_calibration_calcdata_tables_get_default_config(&tables);
+    BREAK_IF(err != E_OK);
 
     config->maps_count = 0;
     memset(config->maps, 0, sizeof(config->maps));
-    memcpy(config->tables, ecu_calcdata_default_tables, sizeof(config->tables));
-    ecu_calibration_calcdata_setup_get_default_config(instance, &config->setup);
-    ecu_calibration_calcdata_source_policies_get_default_config(instance, &config->source_policies);
-    ecu_calibration_calcdata_processing_flags_get_default_config(instance, &config->processing_flags);
+    memcpy(config->tables, tables, sizeof(config->tables));
 
+    err = ecu_calibration_calcdata_setup_get_default_config(instance, &config->setup);
+    BREAK_IF(err != E_OK);
+    err = ecu_calibration_calcdata_source_policies_get_default_config(instance, &config->source_policies);
+    BREAK_IF(err != E_OK);
   } while(0);
 
   return err;

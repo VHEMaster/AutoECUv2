@@ -11,200 +11,40 @@
 #include "calcdata_flags.h"
 #include "powermoding.h"
 
-static const ecu_core_runtime_value_ctx_t *engine_previous(const ecu_core_ctx_t *ctx)
-{
-  return ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL]
-      .calcdata[ECU_CALCDATA_TYPE_GLOBAL][0].params[ECU_COMMON_READ];
-}
-
-static void engine_rotation(ecu_core_ctx_t *ctx, const void *userdata)
-{
-  const ecu_core_calcdata_instance_t *step = userdata;
-  const ecu_core_runtime_value_ctx_t *rpm = step->inputs[0].value;
-  const ecu_core_runtime_value_ctx_t *state = engine_previous(ctx);
-  const ecu_config_calcdata_setup_t *setup = &ctx->calibration->calcdata.setup;
-  bool runup = state[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
-  bool rundown = state[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNDOWN_FLAG].value != ECU_RUNTIME_PARAMETER_FALSE;
-  ecu_powermoding_mode_t mode;
-
-  if(!rpm->valid || rpm->value < setup->runup_rpm_threshold_low) {
-    runup = false;
-  } else if(rpm->value > setup->runup_rpm_threshold_high) {
-    runup = true;
-  }
-  if(powermoding_mode_get(&mode) == E_OK) {
-    if(mode > POWERMODING_MODE_IGN_RUNDOWN) {
-      rundown = false;
-    } else if(rpm->valid || runup) {
-      rundown = true;
-    }
-  }
-  (void)calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = rpm->valid, .valid = true });
-  (void)calcdata_step_publish(ctx, step, 1, (ecu_core_runtime_value_ctx_t){ .value = runup, .valid = true });
-  (void)calcdata_step_publish(ctx, step, 2, (ecu_core_runtime_value_ctx_t){ .value = rundown, .valid = true });
-}
-
-static void engine_time(ecu_core_ctx_t *ctx, const void *userdata)
-{
-  const ecu_core_calcdata_instance_t *step = userdata;
-  const ecu_core_runtime_value_ctx_t *runup = step->inputs[0].value;
-  const ecu_core_runtime_value_ctx_t *state = engine_previous(ctx);
-  float total = state[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL].value;
-  float current = state[ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT].value;
-  time_us_t now = ctx->runtime.global.misc.calc_tick;
-  float delta = time_diff(now, ctx->runtime.global.misc.calc_tick_last) * TIME_S_IN_US;
-
-  ctx->runtime.global.misc.calc_tick_last = now;
-  if(ecu_get_value_safe(runup, 0)) {
-    current += delta;
-    total += delta;
-  } else {
-    current = 0.0f;
-  }
-  (void)calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = current, .valid = true });
-  (void)calcdata_step_publish(ctx, step, 1, (ecu_core_runtime_value_ctx_t){ .value = total, .valid = true });
-}
-
-static error_t deviation_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
-{
-  builder->disabled = ctx->calibration->calcdata.processing_flags.disable_idle;
-  builder->virtual_outputs = true;
-  return E_OK;
-}
-
-static void engine_deviation(ecu_core_ctx_t *ctx, const void *userdata)
-{
-  const ecu_core_calcdata_instance_t *step = userdata;
-  const ecu_core_runtime_value_ctx_t *rpm = step->inputs[0].value;
-  const ecu_core_runtime_value_ctx_t *target = step->inputs[1].value;
-  float value = 1.0f;
-
-  if(rpm->valid && target->valid && target->value != 0.0f) {
-    value = rpm->value / target->value;
-  }
-  (void)calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = value, .valid = true });
-}
-
-static error_t position_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
-{
-  ecu_core_calcdata_dependency_t input = {
-      .parameter = {
-          .address = CALCDATA_ADDRESS_BANK,
-          .bank.instance_mode = CALCDATA_INSTANCE_FIXED
-      },
-      .time = CALCDATA_DEPENDENCY_CURRENT
-  };
-  error_t err;
-
-  switch(ctx->calibration->calcdata.setup.idle.pos_flag_mode) {
-    case CALCDATA_IDLE_POS_FLAG_MODE_APS:
-      input.parameter.address = CALCDATA_ADDRESS_GLOBAL;
-      input.parameter.global = ECU_CALCDATA_GLOBAL_READ_PARAM_APS_PEDAL_POSITION;
-      return calcdata_builder_input(builder, &input);
-    case CALCDATA_IDLE_POS_FLAG_MODE_MAP:
-      input.parameter.bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_MAP_PRESSURE;
-      break;
-    case CALCDATA_IDLE_POS_FLAG_MODE_TPS:
-      input.parameter.bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_TPS_THROTTLE_POSITION;
-      break;
-    case CALCDATA_IDLE_POS_FLAG_MODE_MAF:
-      input.parameter.bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_MAF_MASSAIRFLOW;
-      break;
-    case CALCDATA_IDLE_POS_FLAG_MODE_NONE:
-      return E_OK;
-    default:
-      return E_PARAM;
-  }
-  for(ecu_bank_t bank = 0; bank < ctx->calibration->cylinders.banks_count; bank++) {
-    input.parameter.bank.instance = bank;
-    err = calcdata_builder_input(builder, &input);
-    RETURN_IF(err != E_OK, err);
-  }
-  return E_OK;
-}
-
-static error_t rpm_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
-{
-  ecu_core_calcdata_dependency_t inputs[] = {
-      {
-          .parameter = {
-              .address = CALCDATA_ADDRESS_BANK,
-              .bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_L
-          },
-          .time = CALCDATA_DEPENDENCY_CURRENT
-      },
-      {
-          .parameter = {
-              .address = CALCDATA_ADDRESS_BANK,
-              .bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_H
-          },
-          .time = CALCDATA_DEPENDENCY_CURRENT
-      }
-  };
-  error_t err;
-
-  for(ecu_bank_t bank = 0; bank < ctx->calibration->cylinders.banks_count; bank++) {
-    for(uint32_t i = 0; i < ITEMSOF(inputs); i++) {
-      inputs[i].parameter.bank.instance = bank;
-      err = calcdata_builder_input(builder, &inputs[i]);
-      RETURN_IF(err != E_OK, err);
-    }
-  }
-  return E_OK;
-}
-
-static void engine_idle_position(ecu_core_ctx_t *ctx, const void *userdata)
-{
-  const ecu_core_calcdata_instance_t *step = userdata;
-  const ecu_core_runtime_value_ctx_t *state = engine_previous(ctx);
-  const ecu_config_calcdata_setup_idle_t *idle = &ctx->calibration->calcdata.setup.idle;
-  float limit = state[ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG].value ? idle->pos_flag_thr_h : idle->pos_flag_thr_l;
-  bool position = step->inputs_count > 0;
-
-  for(uint32_t i = 0; i < step->inputs_count; i++) {
-    const ecu_core_runtime_value_ctx_t *input = step->inputs[i].value;
-    position &= input->valid && input->value <= limit;
-  }
-  (void)calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = position, .valid = true });
-}
-
-static void engine_idle_rpm(ecu_core_ctx_t *ctx, const void *userdata)
-{
-  const ecu_core_calcdata_instance_t *step = userdata;
-  const ecu_core_runtime_value_ctx_t *state = engine_previous(ctx);
-  const ecu_core_runtime_value_ctx_t *rpm = step->inputs[step->inputs_count - 1].value;
-  bool running = ecu_get_value_safe(step->inputs[step->inputs_count - 2].value, 0);
-  bool high = running && state[ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG].value;
-  bool speed = rpm->valid;
-
-  for(uint32_t i = 0; i < ctx->runtime.global.banks_count; i++) {
-    const ecu_core_runtime_value_ctx_t *threshold = step->inputs[i * 2 + high].value;
-    speed &= threshold->valid && rpm->value <= threshold->value;
-  }
-  (void)calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = speed, .valid = true });
-}
-
-static void engine_idle_flags(ecu_core_ctx_t *ctx, const void *userdata)
-{
-  const ecu_core_calcdata_instance_t *step = userdata;
-  const ecu_core_runtime_value_ctx_t *runup = step->inputs[0].value;
-  const ecu_core_runtime_value_ctx_t *position = step->inputs[1].value;
-  const ecu_core_runtime_value_ctx_t *speed = step->inputs[2].value;
-  bool idle = ecu_get_value_safe(runup, 0) && ecu_get_value_safe(position, 0);
-  bool low = ecu_get_value_safe(speed, 0);
-
-  (void)calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = idle && low, .valid = true });
-  (void)calcdata_step_publish(ctx, step, 1, (ecu_core_runtime_value_ctx_t){ .value = idle && !low, .valid = true });
-}
-
-static void engine_flags(ecu_core_ctx_t *ctx, const void *userdata)
-{
-  calcdata_flags_update(ctx);
-}
+typedef enum {
+  ENGINE_STATE_ROTATION = 0,
+  ENGINE_STATE_IDLE,
+  ENGINE_STATE_RUNNING_TIME
+}ecu_core_calcdata_engine_state_child_t;
 
 typedef enum {
   CALCDATA_ENGINE_ROTATION_STATE_STEP_ROTATION,
 }ecu_core_calcdata_engine_rotation_state_step_t;
+
+typedef enum {
+  CALCDATA_ENGINE_IDLE_STATE_STEP_DEVIATION,
+  CALCDATA_ENGINE_IDLE_STATE_STEP_POSITION,
+  CALCDATA_ENGINE_IDLE_STATE_STEP_RPM,
+  CALCDATA_ENGINE_IDLE_STATE_STEP_FLAGS,
+}ecu_core_calcdata_engine_idle_state_step_t;
+
+typedef enum {
+  CALCDATA_ENGINE_RUNNING_TIME_STEP_TIME,
+}ecu_core_calcdata_engine_running_time_step_t;
+
+typedef enum {
+  CALCDATA_ENGINE_STATE_STEP_POWERMODING,
+}ecu_core_calcdata_engine_state_step_t;
+
+static void engine_rotation(ecu_core_ctx_t *ctx, const void *userdata);
+static void engine_time(ecu_core_ctx_t *ctx, const void *userdata);
+static void engine_deviation(ecu_core_ctx_t *ctx, const void *userdata);
+static error_t position_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder);
+static error_t rpm_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder);
+static void engine_idle_position(ecu_core_ctx_t *ctx, const void *userdata);
+static void engine_idle_rpm(ecu_core_ctx_t *ctx, const void *userdata);
+static void engine_idle_flags(ecu_core_ctx_t *ctx, const void *userdata);
+static void engine_flags(ecu_core_ctx_t *ctx, const void *userdata);
 
 static const ecu_core_calcdata_dependency_t engine_rotation_state_rotation_dependencies[] = {
     {
@@ -250,17 +90,10 @@ static const ecu_core_calcdata_step_t engine_rotation_state_steps[] = {
 };
 
 static const ecu_core_calcdata_node_t calcdata_node_engine_rotation_state = {
-    .id = CALCDATA_NODE_ENGINE_ROTATION_STATE,
+    .id = ENGINE_STATE_ROTATION,
     .steps = engine_rotation_state_steps,
     .steps_count = ITEMSOF(engine_rotation_state_steps),
 };
-
-typedef enum {
-  CALCDATA_ENGINE_IDLE_STATE_STEP_DEVIATION,
-  CALCDATA_ENGINE_IDLE_STATE_STEP_POSITION,
-  CALCDATA_ENGINE_IDLE_STATE_STEP_RPM,
-  CALCDATA_ENGINE_IDLE_STATE_STEP_FLAGS,
-}ecu_core_calcdata_engine_idle_state_step_t;
 
 static const ecu_core_calcdata_dependency_t engine_idle_state_deviation_dependencies[] = {
     {
@@ -373,7 +206,6 @@ static const ecu_core_calcdata_step_t engine_idle_state_steps[] = {
         .id = CALCDATA_ENGINE_IDLE_STATE_STEP_DEVIATION,
         .scope = CALCDATA_SCOPE_BANK,
         .process = engine_deviation,
-        .configure = deviation_configure,
         .dependencies = engine_idle_state_deviation_dependencies,
         .dependencies_count = ITEMSOF(engine_idle_state_deviation_dependencies),
         .outputs = engine_idle_state_deviation_outputs,
@@ -409,14 +241,10 @@ static const ecu_core_calcdata_step_t engine_idle_state_steps[] = {
 };
 
 static const ecu_core_calcdata_node_t calcdata_node_engine_idle_state = {
-    .id = CALCDATA_NODE_ENGINE_IDLE_STATE,
+    .id = ENGINE_STATE_IDLE,
     .steps = engine_idle_state_steps,
     .steps_count = ITEMSOF(engine_idle_state_steps),
 };
-
-typedef enum {
-  CALCDATA_ENGINE_RUNNING_TIME_STEP_TIME,
-}ecu_core_calcdata_engine_running_time_step_t;
 
 static const ecu_core_calcdata_dependency_t engine_running_time_time_dependencies[] = {
     {
@@ -452,14 +280,10 @@ static const ecu_core_calcdata_step_t engine_running_time_steps[] = {
 };
 
 static const ecu_core_calcdata_node_t calcdata_node_engine_running_time = {
-    .id = CALCDATA_NODE_ENGINE_RUNNING_TIME,
+    .id = ENGINE_STATE_RUNNING_TIME,
     .steps = engine_running_time_steps,
     .steps_count = ITEMSOF(engine_running_time_steps),
 };
-
-typedef enum {
-  CALCDATA_ENGINE_STATE_STEP_POWERMODING,
-}ecu_core_calcdata_engine_state_step_t;
 
 static const ecu_core_calcdata_dependency_t engine_state_powermoding_dependencies[] = {
     {
@@ -543,10 +367,217 @@ static const ecu_core_calcdata_node_t * const engine_state_children[] = {
     &calcdata_node_engine_running_time,
 };
 
-const ecu_core_calcdata_node_t calcdata_node_engine_state = {
+static const ecu_core_calcdata_node_t calcdata_node_engine_state = {
     .id = CALCDATA_NODE_ENGINE_STATE,
     .steps = engine_state_steps,
     .steps_count = ITEMSOF(engine_state_steps),
     .children = engine_state_children,
     .children_count = ITEMSOF(engine_state_children),
 };
+
+STATIC_INLINE float engine_internal(const ecu_core_ctx_t *ctx, ecu_calcdata_global_read_params_t parameter)
+{
+  return ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL]
+      .calcdata[ECU_CALCDATA_TYPE_GLOBAL][0].params[ECU_COMMON_READ][parameter].value;
+}
+
+static void engine_rotation(ecu_core_ctx_t *ctx, const void *userdata)
+{
+  const ecu_core_calcdata_instance_t *step = userdata;
+  const ecu_core_runtime_value_ctx_t *rpm = step->inputs[0].value;
+  const ecu_config_calcdata_setup_t *setup = &ctx->calibration->calcdata.setup;
+  bool runup = engine_internal(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG) != ECU_RUNTIME_PARAMETER_FALSE;
+  bool rundown = engine_internal(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RUNDOWN_FLAG) != ECU_RUNTIME_PARAMETER_FALSE;
+  ecu_powermoding_mode_t mode;
+
+  if(!rpm->valid || rpm->value < setup->runup_rpm_threshold_low) {
+    runup = false;
+  } else if(rpm->value > setup->runup_rpm_threshold_high) {
+    runup = true;
+  }
+  if(powermoding_mode_get(&mode) == E_OK) {
+    if(mode > POWERMODING_MODE_IGN_RUNDOWN) {
+      rundown = false;
+    } else if(rpm->valid || runup) {
+      rundown = true;
+    }
+  }
+  calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = rpm->valid, .valid = true });
+  calcdata_step_publish(ctx, step, 1, (ecu_core_runtime_value_ctx_t){ .value = runup, .valid = true });
+  calcdata_step_publish(ctx, step, 2, (ecu_core_runtime_value_ctx_t){ .value = rundown, .valid = true });
+}
+
+static void engine_time(ecu_core_ctx_t *ctx, const void *userdata)
+{
+  const ecu_core_calcdata_instance_t *step = userdata;
+  const ecu_core_runtime_value_ctx_t *runup = step->inputs[0].value;
+  float total = engine_internal(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL);
+  float current = engine_internal(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT);
+  time_us_t now = ctx->runtime.global.misc.calc_tick;
+  float delta = time_diff(now, ctx->runtime.global.misc.calc_tick_last) * TIME_S_IN_US;
+
+  ctx->runtime.global.misc.calc_tick_last = now;
+  if(ecu_get_value_safe(runup, 0)) {
+    current += delta;
+    total += delta;
+  } else {
+    current = 0.0f;
+  }
+  calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = current, .valid = true });
+  calcdata_step_publish(ctx, step, 1, (ecu_core_runtime_value_ctx_t){ .value = total, .valid = true });
+}
+
+static void engine_deviation(ecu_core_ctx_t *ctx, const void *userdata)
+{
+  const ecu_core_calcdata_instance_t *step = userdata;
+  const ecu_core_runtime_value_ctx_t *rpm = step->inputs[0].value;
+  const ecu_core_runtime_value_ctx_t *target = step->inputs[1].value;
+  float value = 1.0f;
+
+  if(rpm->valid && target->valid && target->value != 0.0f) {
+    value = rpm->value / target->value;
+  }
+  calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = value, .valid = true });
+}
+
+static error_t position_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
+{
+  ecu_core_calcdata_dependency_t input = {
+      .parameter = {
+          .address = CALCDATA_ADDRESS_BANK,
+          .bank.instance_mode = CALCDATA_INSTANCE_FIXED
+      },
+      .time = CALCDATA_DEPENDENCY_CURRENT
+  };
+  error_t err = E_OK;
+  uint32_t count = ctx->calibration->cylinders.banks_count;
+
+  do {
+    switch(ctx->calibration->calcdata.setup.idle.pos_flag_mode) {
+      case CALCDATA_IDLE_POS_FLAG_MODE_APS:
+        input.parameter.address = CALCDATA_ADDRESS_GLOBAL;
+        input.parameter.global = ECU_CALCDATA_GLOBAL_READ_PARAM_APS_PEDAL_POSITION;
+        count = 1;
+        break;
+      case CALCDATA_IDLE_POS_FLAG_MODE_MAP:
+        input.parameter.bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_MAP_PRESSURE;
+        break;
+      case CALCDATA_IDLE_POS_FLAG_MODE_TPS:
+        input.parameter.bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_TPS_THROTTLE_POSITION;
+        break;
+      case CALCDATA_IDLE_POS_FLAG_MODE_MAF:
+        input.parameter.bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_MAF_MASSAIRFLOW;
+        break;
+      case CALCDATA_IDLE_POS_FLAG_MODE_NONE:
+        count = 0;
+        break;
+      default:
+        err = E_PARAM;
+        break;
+    }
+    BREAK_IF(err != E_OK);
+
+    for(ecu_bank_t bank = 0; bank < count; bank++) {
+      if(input.parameter.address == CALCDATA_ADDRESS_BANK) {
+        input.parameter.bank.instance = bank;
+      }
+      err = calcdata_builder_input(builder, &input);
+      BREAK_IF(err != E_OK);
+    }
+  } while(0);
+
+  return err;
+}
+
+static error_t rpm_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
+{
+  ecu_core_calcdata_dependency_t inputs[] = {
+      {
+          .parameter = {
+              .address = CALCDATA_ADDRESS_BANK,
+              .bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_L
+          },
+          .time = CALCDATA_DEPENDENCY_CURRENT
+      },
+      {
+          .parameter = {
+              .address = CALCDATA_ADDRESS_BANK,
+              .bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_H
+          },
+          .time = CALCDATA_DEPENDENCY_CURRENT
+      }
+  };
+  error_t err = E_OK;
+
+  do {
+    for(ecu_bank_t bank = 0; bank < ctx->calibration->cylinders.banks_count; bank++) {
+      for(uint32_t i = 0; i < ITEMSOF(inputs); i++) {
+        inputs[i].parameter.bank.instance = bank;
+        err = calcdata_builder_input(builder, &inputs[i]);
+        BREAK_IF(err != E_OK);
+      }
+      BREAK_IF(err != E_OK);
+    }
+  } while(0);
+
+  return err;
+}
+
+static void engine_idle_position(ecu_core_ctx_t *ctx, const void *userdata)
+{
+  const ecu_core_calcdata_instance_t *step = userdata;
+  const ecu_config_calcdata_setup_idle_t *idle = &ctx->calibration->calcdata.setup.idle;
+  float limit = engine_internal(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG) ? idle->pos_flag_thr_h : idle->pos_flag_thr_l;
+  bool position = step->inputs_count > 0;
+
+  for(uint32_t i = 0; i < step->inputs_count; i++) {
+    const ecu_core_runtime_value_ctx_t *input = step->inputs[i].value;
+    position &= input->valid && input->value <= limit;
+  }
+  calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = position, .valid = true });
+}
+
+static void engine_idle_rpm(ecu_core_ctx_t *ctx, const void *userdata)
+{
+  const ecu_core_calcdata_instance_t *step = userdata;
+  const ecu_core_runtime_value_ctx_t *rpm = step->inputs[step->inputs_count - 1].value;
+  bool running = ecu_get_value_safe(step->inputs[step->inputs_count - 2].value, 0);
+  bool high = running && engine_internal(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG);
+  bool speed = rpm->valid;
+
+  for(uint32_t i = 0; i < ctx->runtime.global.banks_count; i++) {
+    const ecu_core_runtime_value_ctx_t *threshold = step->inputs[i * 2 + high].value;
+    speed &= threshold->valid && rpm->value <= threshold->value;
+  }
+  calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = speed, .valid = true });
+}
+
+static void engine_idle_flags(ecu_core_ctx_t *ctx, const void *userdata)
+{
+  const ecu_core_calcdata_instance_t *step = userdata;
+  const ecu_core_runtime_value_ctx_t *runup = step->inputs[0].value;
+  const ecu_core_runtime_value_ctx_t *position = step->inputs[1].value;
+  const ecu_core_runtime_value_ctx_t *speed = step->inputs[2].value;
+  bool idle = ecu_get_value_safe(runup, 0) && ecu_get_value_safe(position, 0);
+  bool low = ecu_get_value_safe(speed, 0);
+
+  calcdata_step_publish(ctx, step, 0, (ecu_core_runtime_value_ctx_t){ .value = idle && low, .valid = true });
+  calcdata_step_publish(ctx, step, 1, (ecu_core_runtime_value_ctx_t){ .value = idle && !low, .valid = true });
+}
+
+static void engine_flags(ecu_core_ctx_t *ctx, const void *userdata)
+{
+  calcdata_flags_update(ctx);
+}
+
+error_t calcdata_engine_state_get_node(const ecu_core_calcdata_node_t **node)
+{
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(node == NULL, err = E_PARAM);
+    *node = &calcdata_node_engine_state;
+  } while(0);
+
+  return err;
+}

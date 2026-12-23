@@ -11,6 +11,7 @@
 #include "calcdata_resolver.h"
 
 #define CALCDATA_DEPTH_MAX 8
+#define CALCDATA_NODES_MAX 32
 #define CALCDATA_STEPS_MAX 256
 
 typedef enum {
@@ -18,9 +19,6 @@ typedef enum {
   CALCDATA_NODE_TABLES,
   CALCDATA_NODE_AIR,
   CALCDATA_NODE_ENGINE_STATE,
-  CALCDATA_NODE_ENGINE_ROTATION_STATE,
-  CALCDATA_NODE_ENGINE_IDLE_STATE,
-  CALCDATA_NODE_ENGINE_RUNNING_TIME,
   CALCDATA_NODE_ETC,
   CALCDATA_NODE_STEPPER,
   CALCDATA_NODE_TPS,
@@ -32,7 +30,6 @@ typedef enum {
 
 typedef uint16_t ecu_core_calcdata_step_id_t;
 
-typedef struct ecu_core_calcdata_node_tag ecu_core_calcdata_node_t;
 typedef struct ecu_core_calcdata_builder_tag ecu_core_calcdata_builder_t;
 
 typedef enum {
@@ -63,15 +60,15 @@ typedef struct {
     uint32_t outputs_count;
 }ecu_core_calcdata_step_t;
 
-struct ecu_core_calcdata_node_tag {
-    ecu_core_calcdata_node_id_t id;
+typedef struct ecu_core_calcdata_node_tag {
+    uint16_t id;
 
     const ecu_core_calcdata_step_t *steps;
     uint32_t steps_count;
 
-    const ecu_core_calcdata_node_t * const *children;
+    const struct ecu_core_calcdata_node_tag * const *children;
     uint32_t children_count;
-};
+}ecu_core_calcdata_node_t;
 
 typedef struct {
     ecu_core_calcdata_step_process_func_t process;
@@ -85,6 +82,7 @@ typedef struct {
 
 typedef struct {
     ecu_core_calcdata_node_id_t node;
+    uint16_t group;
     ecu_core_calcdata_step_id_t step;
     ecu_bank_t bank;
 }ecu_core_calcdata_location_t;
@@ -102,14 +100,24 @@ typedef struct {
 typedef struct {
     ecu_core_calcdata_instance_t instances[CALCDATA_STEPS_MAX];
     uint32_t count;
-    ecu_core_calcdata_node_id_t path[CALCDATA_DEPTH_MAX];
-    uint32_t depth;
-    bool seen[CALCDATA_NODE_MAX];
-    ecu_core_calcdata_node_id_t parent[CALCDATA_NODE_MAX];
+    const ecu_core_calcdata_node_t *nodes[CALCDATA_NODES_MAX];
+    uint16_t parent[CALCDATA_NODES_MAX];
+    uint16_t nodes_count;
     uint32_t required;
     uint32_t capacity;
     ecu_core_calcdata_location_t current;
 }ecu_core_calcdata_registry_t;
+
+error_t calcdata_sensors_get_node(const ecu_core_calcdata_node_t **node);
+error_t calcdata_air_get_node(const ecu_core_calcdata_node_t **node);
+error_t calcdata_engine_state_get_node(const ecu_core_calcdata_node_t **node);
+error_t calcdata_etc_get_node(const ecu_core_calcdata_node_t **node);
+error_t calcdata_stepper_get_node(const ecu_core_calcdata_node_t **node);
+error_t calcdata_tps_get_node(const ecu_core_calcdata_node_t **node);
+error_t calcdata_ignition_get_node(const ecu_core_calcdata_node_t **node);
+error_t calcdata_knock_window_get_node(const ecu_core_calcdata_node_t **node);
+error_t calcdata_injection_get_node(const ecu_core_calcdata_node_t **node);
+error_t calcdata_tables_get_node(const ecu_core_calcdata_node_t **node);
 
 error_t calcdata_nodes_register(ecu_core_calcdata_registry_t *registry,
     const ecu_core_calcdata_node_t * const *roots, uint32_t count, ecu_bank_t banks);
