@@ -153,7 +153,10 @@ error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
 static error_t table_axis(ecu_core_calcdata_builder_t *builder, const ecu_config_calcdata_axis_t *axis,
     uint32_t size, ecu_core_calcdata_axis_t **result)
 {
-  ecu_core_calcdata_dependency_t dependency = { .parameter = axis->parameter, .time = axis->time };
+  ecu_core_calcdata_dependency_t dependency = {
+      .parameter = axis->parameter,
+      .time = axis->time
+  };
   const ecu_core_runtime_value_ctx_t *source;
   const float *points;
   uint32_t length;
@@ -400,61 +403,391 @@ static void table_process(ecu_core_ctx_t *ctx, const void *userdata)
 }
 
 static const ecu_core_calcdata_parameter_ref_t table_outputs[CALCDATA_TABLE_MAX] = {
-    [CALCDATA_TABLE_IAT_ALPHA_CHARGE] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_ALPHA_CHARGE } },
-    [CALCDATA_TABLE_IAT_ALPHA_MAF] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_ALPHA_MAF } },
-    [CALCDATA_TABLE_IAT_DIRECT_INFLUENCE] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_DIRECT_INFLUENCE } },
-    [CALCDATA_TABLE_VE_MAP] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_VE_MAP } },
-    [CALCDATA_TABLE_VE_TPS] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_VE_TPS } },
-    [CALCDATA_TABLE_IGNITION_ADVANCE] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IGNITION_ADVANCE } },
-    [CALCDATA_TABLE_AIR_TO_FUEL_RATIO] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_AIR_TO_FUEL_RATIO } },
-    [CALCDATA_TABLE_INJECTION_PHASE] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_PHASE } },
-    [CALCDATA_TABLE_STARTUP_IGNITION_ADVANCE] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_IGNITION_ADVANCE } },
-    [CALCDATA_TABLE_STARTUP_INJECTION_PHASE] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_INJECTION_PHASE } },
-    [CALCDATA_TABLE_STARTUP_POS_INJ_INFLUENCE] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_POS_INJ_INFLUENCE } },
-    [CALCDATA_TABLE_STARTUP_LARGE_INJ_CHARGE] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_LARGE_INJ_CHARGE } },
-    [CALCDATA_TABLE_STARTUP_SMALL_INJ_CHARGE] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_SMALL_INJ_CHARGE } },
-    [CALCDATA_TABLE_STARTUP_RUNUP_INJ_DURATION] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_RUNUP_INJ_DURATION } },
-    [CALCDATA_TABLE_STARTUP_RUNUP_IGN_DURATION] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_RUNUP_IGN_DURATION } },
-    [CALCDATA_TABLE_STARTUP_RUNUP_IGN_ADVANCE] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_RUNUP_IGN_ADVANCE } },
-    [CALCDATA_TABLE_STARTUP_COLD_INJ_CORR] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_COLD_INJ_CORR } },
-    [CALCDATA_TABLE_STARTUP_COLD_INJ_TIME] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_COLD_INJ_TIME } },
-    [CALCDATA_TABLE_STARTUP_ECON_BYPASS_TIME] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_ECON_BYPASS_TIME } },
-    [CALCDATA_TABLE_WARMUP_IDLE_INJ_CORR] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_WARMUP_IDLE_INJ_CORR } },
-    [CALCDATA_TABLE_IDLE_RPM_THR_FLAG_L] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_L } },
-    [CALCDATA_TABLE_IDLE_RPM_THR_FLAG_H] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_H } },
-    [CALCDATA_TABLE_IDLE_TARGET_RPM] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM } },
-    [CALCDATA_TABLE_IDLE_TARGET_IGNITION_ADVANCE] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_IGNITION_ADVANCE } },
-    [CALCDATA_TABLE_IDLE_TARGET_MASS_AIR_FLOW] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_MASS_AIR_FLOW } },
-    [CALCDATA_TABLE_IDLE_INITIAL_IGNITION_ADVANCE] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_INITIAL_IGNITION_ADVANCE } },
-    [CALCDATA_TABLE_IDLE_TPS_IGNITION_CTRL] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TPS_IGNITION_CTRL } },
-    [CALCDATA_TABLE_IDLE_REG_STEPPER_PID_RPM_P] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_RPM_P } },
-    [CALCDATA_TABLE_IDLE_REG_STEPPER_PID_RPM_I] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_RPM_I } },
-    [CALCDATA_TABLE_IDLE_REG_STEPPER_PID_RPM_D] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_RPM_D } },
-    [CALCDATA_TABLE_IDLE_REG_STEPPER_PID_MAF_P] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_MAF_P } },
-    [CALCDATA_TABLE_IDLE_REG_STEPPER_PID_MAF_I] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_MAF_I } },
-    [CALCDATA_TABLE_IDLE_REG_STEPPER_PID_MAF_D] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_MAF_D } },
-    [CALCDATA_TABLE_IDLE_REG_ETC_PID_RPM_P] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_RPM_P } },
-    [CALCDATA_TABLE_IDLE_REG_ETC_PID_RPM_I] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_RPM_I } },
-    [CALCDATA_TABLE_IDLE_REG_ETC_PID_RPM_D] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_RPM_D } },
-    [CALCDATA_TABLE_IDLE_REG_ETC_PID_MAF_P] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_MAF_P } },
-    [CALCDATA_TABLE_IDLE_REG_ETC_PID_MAF_I] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_MAF_I } },
-    [CALCDATA_TABLE_IDLE_REG_ETC_PID_MAF_D] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_MAF_D } },
-    [CALCDATA_TABLE_IDLE_IGN_ADV_PID_RPM_P] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_IGN_ADV_PID_RPM_P } },
-    [CALCDATA_TABLE_IDLE_IGN_ADV_PID_RPM_I] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_IGN_ADV_PID_RPM_I } },
-    [CALCDATA_TABLE_IDLE_IGN_ADV_PID_RPM_D] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_IGN_ADV_PID_RPM_D } },
-    [CALCDATA_TABLE_ETC_STOPPED_POS] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_STOPPED_POS } },
-    [CALCDATA_TABLE_ETC_RUNDOWN_POS] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_RUNDOWN_POS } },
-    [CALCDATA_TABLE_ETC_STARTUP_POS] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_STARTUP_POS } },
-    [CALCDATA_TABLE_ETC_IDLE_TARGET_POS] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_IDLE_TARGET_POS } },
-    [CALCDATA_TABLE_ETC_RUNNING_POS] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_RUNNING_POS } },
-    [CALCDATA_TABLE_ETC_RUNUP_MOVE_TIME] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_RUNUP_MOVE_TIME } },
-    [CALCDATA_TABLE_ETC_APS_IGNITION_CTRL] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_APS_IGNITION_CTRL } },
-    [CALCDATA_TABLE_STEPPER_IDLEVALVE_RUNDOWN_POS] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_IDLEVALVE_RUNDOWN_POS } },
-    [CALCDATA_TABLE_STEPPER_IDLEVALVE_STARTUP_POS] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_IDLEVALVE_STARTUP_POS } },
-    [CALCDATA_TABLE_STEPPER_IDLEVALVE_IDLE_TARGET_POS] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_IDLEVALVE_IDLE_TARGET_POS } },
-    [CALCDATA_TABLE_STEPPER_IDLEVALVE_RUNUP_MOVE_TIME] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_IDLEVALVE_RUNUP_MOVE_TIME } },
-    [CALCDATA_TABLE_KNOCK_WINDOW_START] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_START } },
-    [CALCDATA_TABLE_KNOCK_WINDOW_END] = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_END } },
+    [CALCDATA_TABLE_IAT_ALPHA_CHARGE] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_ALPHA_CHARGE
+        }
+    },
+    [CALCDATA_TABLE_IAT_ALPHA_MAF] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_ALPHA_MAF
+        }
+    },
+    [CALCDATA_TABLE_IAT_DIRECT_INFLUENCE] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_DIRECT_INFLUENCE
+        }
+    },
+    [CALCDATA_TABLE_VE_MAP] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_VE_MAP
+        }
+    },
+    [CALCDATA_TABLE_VE_TPS] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_VE_TPS
+        }
+    },
+    [CALCDATA_TABLE_IGNITION_ADVANCE] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IGNITION_ADVANCE
+        }
+    },
+    [CALCDATA_TABLE_AIR_TO_FUEL_RATIO] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_AIR_TO_FUEL_RATIO
+        }
+    },
+    [CALCDATA_TABLE_INJECTION_PHASE] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_PHASE
+        }
+    },
+    [CALCDATA_TABLE_STARTUP_IGNITION_ADVANCE] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_IGNITION_ADVANCE
+        }
+    },
+    [CALCDATA_TABLE_STARTUP_INJECTION_PHASE] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_INJECTION_PHASE
+        }
+    },
+    [CALCDATA_TABLE_STARTUP_POS_INJ_INFLUENCE] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_POS_INJ_INFLUENCE
+        }
+    },
+    [CALCDATA_TABLE_STARTUP_LARGE_INJ_CHARGE] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_LARGE_INJ_CHARGE
+        }
+    },
+    [CALCDATA_TABLE_STARTUP_SMALL_INJ_CHARGE] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_SMALL_INJ_CHARGE
+        }
+    },
+    [CALCDATA_TABLE_STARTUP_RUNUP_INJ_DURATION] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_RUNUP_INJ_DURATION
+        }
+    },
+    [CALCDATA_TABLE_STARTUP_RUNUP_IGN_DURATION] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_RUNUP_IGN_DURATION
+        }
+    },
+    [CALCDATA_TABLE_STARTUP_RUNUP_IGN_ADVANCE] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_RUNUP_IGN_ADVANCE
+        }
+    },
+    [CALCDATA_TABLE_STARTUP_COLD_INJ_CORR] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_COLD_INJ_CORR
+        }
+    },
+    [CALCDATA_TABLE_STARTUP_COLD_INJ_TIME] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_COLD_INJ_TIME
+        }
+    },
+    [CALCDATA_TABLE_STARTUP_ECON_BYPASS_TIME] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_ECON_BYPASS_TIME
+        }
+    },
+    [CALCDATA_TABLE_WARMUP_IDLE_INJ_CORR] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_WARMUP_IDLE_INJ_CORR
+        }
+    },
+    [CALCDATA_TABLE_IDLE_RPM_THR_FLAG_L] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_L
+        }
+    },
+    [CALCDATA_TABLE_IDLE_RPM_THR_FLAG_H] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_H
+        }
+    },
+    [CALCDATA_TABLE_IDLE_TARGET_RPM] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM
+        }
+    },
+    [CALCDATA_TABLE_IDLE_TARGET_IGNITION_ADVANCE] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_IGNITION_ADVANCE
+        }
+    },
+    [CALCDATA_TABLE_IDLE_TARGET_MASS_AIR_FLOW] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_MASS_AIR_FLOW
+        }
+    },
+    [CALCDATA_TABLE_IDLE_INITIAL_IGNITION_ADVANCE] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_INITIAL_IGNITION_ADVANCE
+        }
+    },
+    [CALCDATA_TABLE_IDLE_TPS_IGNITION_CTRL] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TPS_IGNITION_CTRL
+        }
+    },
+    [CALCDATA_TABLE_IDLE_REG_STEPPER_PID_RPM_P] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_RPM_P
+        }
+    },
+    [CALCDATA_TABLE_IDLE_REG_STEPPER_PID_RPM_I] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_RPM_I
+        }
+    },
+    [CALCDATA_TABLE_IDLE_REG_STEPPER_PID_RPM_D] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_RPM_D
+        }
+    },
+    [CALCDATA_TABLE_IDLE_REG_STEPPER_PID_MAF_P] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_MAF_P
+        }
+    },
+    [CALCDATA_TABLE_IDLE_REG_STEPPER_PID_MAF_I] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_MAF_I
+        }
+    },
+    [CALCDATA_TABLE_IDLE_REG_STEPPER_PID_MAF_D] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_STEPPER_PID_MAF_D
+        }
+    },
+    [CALCDATA_TABLE_IDLE_REG_ETC_PID_RPM_P] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_RPM_P
+        }
+    },
+    [CALCDATA_TABLE_IDLE_REG_ETC_PID_RPM_I] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_RPM_I
+        }
+    },
+    [CALCDATA_TABLE_IDLE_REG_ETC_PID_RPM_D] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_RPM_D
+        }
+    },
+    [CALCDATA_TABLE_IDLE_REG_ETC_PID_MAF_P] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_MAF_P
+        }
+    },
+    [CALCDATA_TABLE_IDLE_REG_ETC_PID_MAF_I] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_MAF_I
+        }
+    },
+    [CALCDATA_TABLE_IDLE_REG_ETC_PID_MAF_D] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_REG_ETC_PID_MAF_D
+        }
+    },
+    [CALCDATA_TABLE_IDLE_IGN_ADV_PID_RPM_P] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_IGN_ADV_PID_RPM_P
+        }
+    },
+    [CALCDATA_TABLE_IDLE_IGN_ADV_PID_RPM_I] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_IGN_ADV_PID_RPM_I
+        }
+    },
+    [CALCDATA_TABLE_IDLE_IGN_ADV_PID_RPM_D] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_IGN_ADV_PID_RPM_D
+        }
+    },
+    [CALCDATA_TABLE_ETC_STOPPED_POS] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_STOPPED_POS
+        }
+    },
+    [CALCDATA_TABLE_ETC_RUNDOWN_POS] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_RUNDOWN_POS
+        }
+    },
+    [CALCDATA_TABLE_ETC_STARTUP_POS] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_STARTUP_POS
+        }
+    },
+    [CALCDATA_TABLE_ETC_IDLE_TARGET_POS] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_IDLE_TARGET_POS
+        }
+    },
+    [CALCDATA_TABLE_ETC_RUNNING_POS] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_RUNNING_POS
+        }
+    },
+    [CALCDATA_TABLE_ETC_RUNUP_MOVE_TIME] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_RUNUP_MOVE_TIME
+        }
+    },
+    [CALCDATA_TABLE_ETC_APS_IGNITION_CTRL] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_ETC_APS_IGNITION_CTRL
+        }
+    },
+    [CALCDATA_TABLE_STEPPER_IDLEVALVE_RUNDOWN_POS] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_IDLEVALVE_RUNDOWN_POS
+        }
+    },
+    [CALCDATA_TABLE_STEPPER_IDLEVALVE_STARTUP_POS] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_IDLEVALVE_STARTUP_POS
+        }
+    },
+    [CALCDATA_TABLE_STEPPER_IDLEVALVE_IDLE_TARGET_POS] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_IDLEVALVE_IDLE_TARGET_POS
+        }
+    },
+    [CALCDATA_TABLE_STEPPER_IDLEVALVE_RUNUP_MOVE_TIME] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_STEPPER_IDLEVALVE_RUNUP_MOVE_TIME
+        }
+    },
+    [CALCDATA_TABLE_KNOCK_WINDOW_START] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_START
+        }
+    },
+    [CALCDATA_TABLE_KNOCK_WINDOW_END] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_END
+        }
+    },
 };
 
 static const ecu_core_calcdata_step_t table_steps[] = {

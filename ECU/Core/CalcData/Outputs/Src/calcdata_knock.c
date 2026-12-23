@@ -51,10 +51,26 @@ typedef enum {
 }ecu_core_calcdata_knock_window_step_t;
 
 static const ecu_core_calcdata_dependency_t knock_window_write_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_START } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_END } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_START
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_END
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_step_t knock_window_steps[] = {

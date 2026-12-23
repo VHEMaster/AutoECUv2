@@ -199,133 +199,449 @@ typedef enum {
 }ecu_core_calcdata_injection_step_t;
 
 static const ecu_core_calcdata_dependency_t injection_counter_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_DIRECT, .direct.bitfield = { .entity = ECU_COMMON_ENTITY_TIMING, .type = ECU_TIMING_TYPE_BASE, .instance = ECU_TIMING_BASE_1, .read_write = ECU_COMMON_READ, .parameter = ECU_TIMING_BASE_READ_PARAM_RPM } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_DIRECT, .direct.bitfield = { .entity = ECU_COMMON_ENTITY_TIMING, .type = ECU_TIMING_TYPE_BASE, .instance = ECU_TIMING_BASE_1, .read_write = ECU_COMMON_READ, .parameter = ECU_TIMING_BASE_READ_PARAM_REVS_COUNT } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_DIRECT,
+            .direct.bitfield = {
+                .entity = ECU_COMMON_ENTITY_TIMING,
+                .type = ECU_TIMING_TYPE_BASE,
+                .instance = ECU_TIMING_BASE_1,
+                .read_write = ECU_COMMON_READ,
+                .parameter = ECU_TIMING_BASE_READ_PARAM_RPM
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_DIRECT,
+            .direct.bitfield = {
+                .entity = ECU_COMMON_ENTITY_TIMING,
+                .type = ECU_TIMING_TYPE_BASE,
+                .instance = ECU_TIMING_BASE_1,
+                .read_write = ECU_COMMON_READ,
+                .parameter = ECU_TIMING_BASE_READ_PARAM_REVS_COUNT
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t injection_counter_outputs[] = {
-    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_STARTUP_REVS },
+    {
+        .address = CALCDATA_ADDRESS_GLOBAL,
+        .global = ECU_CALCDATA_GLOBAL_READ_PARAM_STARTUP_REVS
+    },
 };
 
 static const ecu_core_calcdata_dependency_t injection_startup_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_STARTUP_REVS },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_LARGE_INJ_CHARGE } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_SMALL_INJ_CHARGE } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_POS_INJ_INFLUENCE } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_STARTUP_REVS
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_LARGE_INJ_CHARGE
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_SMALL_INJ_CHARGE
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_POS_INJ_INFLUENCE
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t injection_startup_outputs[] = {
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_STARTUP_MASS } },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_STARTUP_MASS
+        }
+    },
 };
 
 static const ecu_core_calcdata_dependency_t injection_base_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_AIR_TO_FUEL_RATIO } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_AIR_TO_FUEL_RATIO
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t injection_base_outputs[] = {
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_BASE_MASS } },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_BASE_MASS
+        }
+    },
 };
 
 static const ecu_core_calcdata_dependency_t injection_afterstart_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_COLD_INJ_TIME } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_COLD_INJ_CORR } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_COLD_INJ_TIME
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_COLD_INJ_CORR
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t injection_afterstart_outputs[] = {
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_AFTERSTART } },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_AFTERSTART
+        }
+    },
 };
 
 static const ecu_core_calcdata_dependency_t injection_warmup_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_IDLE_FLAG },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_WARMUP_IDLE_INJ_CORR } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_IDLE_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_WARMUP_IDLE_INJ_CORR
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t injection_warmup_outputs[] = {
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_WARMUP } },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_WARMUP
+        }
+    },
 };
 
 static const ecu_core_calcdata_dependency_t injection_mass_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_STARTUP_MASS } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_BASE_MASS } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_AFTERSTART } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_WARMUP } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_SMALL_INJ_CHARGE } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_RUNUP_INJ_DURATION } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_STARTUP_MASS
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_BASE_MASS
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_AFTERSTART
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_WARMUP
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_SMALL_INJ_CHARGE
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_RUNUP_INJ_DURATION
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t injection_mass_outputs[] = {
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_MASS } },
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_RUNUP_FACTOR } },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_MASS
+        }
+    },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_RUNUP_FACTOR
+        }
+    },
 };
 
 static const ecu_core_calcdata_dependency_t injection_phase_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_RUNUP_FACTOR } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_INJECTION_PHASE } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_PHASE } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_RUNUP_FACTOR
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_STARTUP_INJECTION_PHASE
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_PHASE
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t injection_phase_outputs[] = {
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_FINAL_PHASE } },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_FINAL_PHASE
+        }
+    },
 };
 
 static const ecu_core_calcdata_dependency_t injection_allowed_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_MASS } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_FINAL_PHASE } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_MASS
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_FINAL_PHASE
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t injection_allowed_outputs[] = {
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_ALLOWED } },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_ALLOWED
+        }
+    },
 };
 
 static const ecu_core_calcdata_dependency_t injection_write_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_ALLOWED } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_MASS } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_FINAL_PHASE } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_FPS_PRESSURE } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_BAROMETRIC_PRESSURE },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_THROTTLE_PRESSURE } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_MAP_PRESSURE } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_FTS_TEMPERATURE } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_ALLOWED
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_MASS
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_FINAL_PHASE
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_FPS_PRESSURE
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_BAROMETRIC_PRESSURE
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_THROTTLE_PRESSURE
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_MAP_PRESSURE
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_FTS_TEMPERATURE
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_step_t injection_steps[] = {

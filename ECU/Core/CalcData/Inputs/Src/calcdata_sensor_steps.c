@@ -253,50 +253,115 @@ typedef enum {
 }ecu_core_calcdata_sensors_step_t;
 
 static const ecu_core_calcdata_parameter_ref_t sensors_ect_outputs[] = {
-    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+    {
+        .address = CALCDATA_ADDRESS_GLOBAL,
+        .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t sensors_iat_outputs[] = {
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_TEMPERATURE } },
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_TYPE } },
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_TRUSTED } },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_TEMPERATURE
+        }
+    },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_TYPE
+        }
+    },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_TRUSTED
+        }
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t sensors_bps_outputs[] = {
-    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_BPS_PRESSURE },
+    {
+        .address = CALCDATA_ADDRESS_GLOBAL,
+        .global = ECU_CALCDATA_GLOBAL_READ_PARAM_BPS_PRESSURE
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t sensors_aps_outputs[] = {
-    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_APS_PEDAL_POSITION },
+    {
+        .address = CALCDATA_ADDRESS_GLOBAL,
+        .global = ECU_CALCDATA_GLOBAL_READ_PARAM_APS_PEDAL_POSITION
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t sensors_map_outputs[] = {
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_MAP_PRESSURE } },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_MAP_PRESSURE
+        }
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t sensors_tps_outputs[] = {
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_TPS_THROTTLE_POSITION } },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_TPS_THROTTLE_POSITION
+        }
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t sensors_maf_outputs[] = {
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_MAF_MASSAIRFLOW } },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_MAF_MASSAIRFLOW
+        }
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t sensors_fps_outputs[] = {
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_FPS_PRESSURE } },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_FPS_PRESSURE
+        }
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t sensors_fts_outputs[] = {
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_FTS_TEMPERATURE } },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_FTS_TEMPERATURE
+        }
+    },
 };
 
 static const ecu_core_calcdata_dependency_t sensors_barometric_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_BPS_PRESSURE },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_BPS_PRESSURE
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t sensors_barometric_outputs[] = {
-    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_BAROMETRIC_PRESSURE },
+    {
+        .address = CALCDATA_ADDRESS_GLOBAL,
+        .global = ECU_CALCDATA_GLOBAL_READ_PARAM_BAROMETRIC_PRESSURE
+    },
 };
 
 static const ecu_core_calcdata_sensor_binding_t sensor_throttle_binding = {
@@ -307,7 +372,13 @@ static const ecu_core_calcdata_sensor_binding_t sensor_throttle_binding = {
 };
 
 static const ecu_core_calcdata_parameter_ref_t sensors_throttle_outputs[] = {
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_THROTTLE_PRESSURE } },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_THROTTLE_PRESSURE
+        }
+    },
 };
 
 static const ecu_core_calcdata_step_t sensors_steps[] = {

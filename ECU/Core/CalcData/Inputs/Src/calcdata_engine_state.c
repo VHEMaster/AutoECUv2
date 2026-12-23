@@ -88,7 +88,10 @@ static void engine_deviation(ecu_core_ctx_t *ctx, const void *userdata)
 static error_t position_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
 {
   ecu_core_calcdata_dependency_t input = {
-      .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank.instance_mode = CALCDATA_INSTANCE_FIXED },
+      .parameter = {
+          .address = CALCDATA_ADDRESS_BANK,
+          .bank.instance_mode = CALCDATA_INSTANCE_FIXED
+      },
       .time = CALCDATA_DEPENDENCY_CURRENT
   };
   error_t err;
@@ -123,10 +126,20 @@ static error_t position_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_b
 static error_t rpm_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
 {
   ecu_core_calcdata_dependency_t inputs[] = {
-      { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_L },
-        .time = CALCDATA_DEPENDENCY_CURRENT },
-      { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_H },
-        .time = CALCDATA_DEPENDENCY_CURRENT }
+      {
+          .parameter = {
+              .address = CALCDATA_ADDRESS_BANK,
+              .bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_L
+          },
+          .time = CALCDATA_DEPENDENCY_CURRENT
+      },
+      {
+          .parameter = {
+              .address = CALCDATA_ADDRESS_BANK,
+              .bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_RPM_THR_FLAG_H
+          },
+          .time = CALCDATA_DEPENDENCY_CURRENT
+      }
   };
   error_t err;
 
@@ -194,14 +207,34 @@ typedef enum {
 }ecu_core_calcdata_engine_rotation_state_step_t;
 
 static const ecu_core_calcdata_dependency_t engine_rotation_state_rotation_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_DIRECT, .direct.bitfield = { .entity = ECU_COMMON_ENTITY_TIMING, .type = ECU_TIMING_TYPE_BASE, .instance = ECU_TIMING_BASE_1, .read_write = ECU_COMMON_READ, .parameter = ECU_TIMING_BASE_READ_PARAM_RPM } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_DIRECT,
+            .direct.bitfield = {
+                .entity = ECU_COMMON_ENTITY_TIMING,
+                .type = ECU_TIMING_TYPE_BASE,
+                .instance = ECU_TIMING_BASE_1,
+                .read_write = ECU_COMMON_READ,
+                .parameter = ECU_TIMING_BASE_READ_PARAM_RPM
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t engine_rotation_state_rotation_outputs[] = {
-    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ROTATES_FLAG },
-    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG },
-    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNDOWN_FLAG },
+    {
+        .address = CALCDATA_ADDRESS_GLOBAL,
+        .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ROTATES_FLAG
+    },
+    {
+        .address = CALCDATA_ADDRESS_GLOBAL,
+        .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG
+    },
+    {
+        .address = CALCDATA_ADDRESS_GLOBAL,
+        .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNDOWN_FLAG
+    },
 };
 
 static const ecu_core_calcdata_step_t engine_rotation_state_steps[] = {
@@ -230,43 +263,109 @@ typedef enum {
 }ecu_core_calcdata_engine_idle_state_step_t;
 
 static const ecu_core_calcdata_dependency_t engine_idle_state_deviation_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_IO, .io = { .role = CALCDATA_IO_ROLE_CKP, .slot = ECU_CONFIG_IO_CKP_PRIMARY, .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_IO,
+            .io = {
+                .role = CALCDATA_IO_ROLE_CKP,
+                .slot = ECU_CONFIG_IO_CKP_PRIMARY,
+                .read_write = ECU_COMMON_READ,
+                .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t engine_idle_state_deviation_outputs[] = {
-    { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+    {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+        }
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t engine_idle_state_position_outputs[] = {
-    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG },
+    {
+        .address = CALCDATA_ADDRESS_GLOBAL,
+        .global = ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG
+    },
 };
 
 static const ecu_core_calcdata_dependency_t engine_idle_state_rpm_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_IO, .io = { .role = CALCDATA_IO_ROLE_CKP, .slot = ECU_CONFIG_IO_CKP_PRIMARY, .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM } },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_IO,
+            .io = {
+                .role = CALCDATA_IO_ROLE_CKP,
+                .slot = ECU_CONFIG_IO_CKP_PRIMARY,
+                .read_write = ECU_COMMON_READ,
+                .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t engine_idle_state_rpm_outputs[] = {
-    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG },
+    {
+        .address = CALCDATA_ADDRESS_GLOBAL,
+        .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG
+    },
 };
 
 static const ecu_core_calcdata_dependency_t engine_idle_state_flags_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t engine_idle_state_flags_outputs[] = {
-    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_IDLE_FLAG },
-    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECON_IDLE_FLAG },
+    {
+        .address = CALCDATA_ADDRESS_GLOBAL,
+        .global = ECU_CALCDATA_GLOBAL_READ_PARAM_IDLE_FLAG
+    },
+    {
+        .address = CALCDATA_ADDRESS_GLOBAL,
+        .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECON_IDLE_FLAG
+    },
 };
 
 static const ecu_core_calcdata_step_t engine_idle_state_steps[] = {
@@ -320,13 +419,24 @@ typedef enum {
 }ecu_core_calcdata_engine_running_time_step_t;
 
 static const ecu_core_calcdata_dependency_t engine_running_time_time_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_parameter_ref_t engine_running_time_time_outputs[] = {
-    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT },
-    { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL },
+    {
+        .address = CALCDATA_ADDRESS_GLOBAL,
+        .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT
+    },
+    {
+        .address = CALCDATA_ADDRESS_GLOBAL,
+        .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL
+    },
 };
 
 static const ecu_core_calcdata_step_t engine_running_time_steps[] = {
@@ -352,24 +462,69 @@ typedef enum {
 }ecu_core_calcdata_engine_state_step_t;
 
 static const ecu_core_calcdata_dependency_t engine_state_powermoding_dependencies[] = {
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ROTATES_FLAG },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNDOWN_FLAG },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_IDLE_FLAG },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECON_IDLE_FLAG },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
-    { .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL },
-      .time = CALCDATA_DEPENDENCY_CURRENT },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ROTATES_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNDOWN_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_IDLE_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECON_IDLE_FLAG
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_GLOBAL,
+            .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
 static const ecu_core_calcdata_step_t engine_state_steps[] = {

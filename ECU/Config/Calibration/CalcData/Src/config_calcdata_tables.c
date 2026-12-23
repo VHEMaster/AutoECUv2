@@ -14,12 +14,26 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 1.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_IO, .io = { .role = CALCDATA_IO_ROLE_CKP, .slot = ECU_CONFIG_IO_CKP_PRIMARY, .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_IO,
+                .io = {
+                    .role = CALCDATA_IO_ROLE_CKP,
+                    .slot = ECU_CONFIG_IO_CKP_PRIMARY,
+                    .read_write = ECU_COMMON_READ,
+                    .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_1,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
         .axis_y = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_11,
             .time = CALCDATA_DEPENDENCY_PREVIOUS
         },
@@ -30,7 +44,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 1.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_MASS_AIR_FLOW } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_MASS_AIR_FLOW
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_5,
             .time = CALCDATA_DEPENDENCY_PREVIOUS
         },
@@ -41,7 +61,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 1.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_MANIFOLD } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IAT_MANIFOLD
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_4,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -52,12 +78,26 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_IO, .io = { .role = CALCDATA_IO_ROLE_CKP, .slot = ECU_CONFIG_IO_CKP_PRIMARY, .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_IO,
+                .io = {
+                    .role = CALCDATA_IO_ROLE_CKP,
+                    .slot = ECU_CONFIG_IO_CKP_PRIMARY,
+                    .read_write = ECU_COMMON_READ,
+                    .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_32_1,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
         .axis_y = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_MAP_PRESSURE } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_MAP_PRESSURE
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_32_3,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -68,12 +108,26 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_IO, .io = { .role = CALCDATA_IO_ROLE_CKP, .slot = ECU_CONFIG_IO_CKP_PRIMARY, .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_IO,
+                .io = {
+                    .role = CALCDATA_IO_ROLE_CKP,
+                    .slot = ECU_CONFIG_IO_CKP_PRIMARY,
+                    .read_write = ECU_COMMON_READ,
+                    .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_32_1,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
         .axis_y = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_TPS_THROTTLE_POSITION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_TPS_THROTTLE_POSITION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_32_4,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -84,12 +138,26 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 10.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_IO, .io = { .role = CALCDATA_IO_ROLE_CKP, .slot = ECU_CONFIG_IO_CKP_PRIMARY, .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_IO,
+                .io = {
+                    .role = CALCDATA_IO_ROLE_CKP,
+                    .slot = ECU_CONFIG_IO_CKP_PRIMARY,
+                    .read_write = ECU_COMMON_READ,
+                    .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_32_1,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
         .axis_y = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_32_5,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -100,12 +168,26 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 12.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_IO, .io = { .role = CALCDATA_IO_ROLE_CKP, .slot = ECU_CONFIG_IO_CKP_PRIMARY, .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_IO,
+                .io = {
+                    .role = CALCDATA_IO_ROLE_CKP,
+                    .slot = ECU_CONFIG_IO_CKP_PRIMARY,
+                    .read_write = ECU_COMMON_READ,
+                    .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_1,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
         .axis_y = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_11,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -116,12 +198,26 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 360.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_IO, .io = { .role = CALCDATA_IO_ROLE_CKP, .slot = ECU_CONFIG_IO_CKP_PRIMARY, .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_IO,
+                .io = {
+                    .role = CALCDATA_IO_ROLE_CKP,
+                    .slot = ECU_CONFIG_IO_CKP_PRIMARY,
+                    .read_write = ECU_COMMON_READ,
+                    .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_1,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
         .axis_y = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_CYCLE_CHARGE
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_11,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -132,7 +228,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 10.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -143,7 +242,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 100.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -154,7 +256,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 1.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_APS_PEDAL_POSITION },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_APS_PEDAL_POSITION
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_0,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -165,7 +270,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 130.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -176,7 +284,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 20.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -187,7 +298,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.5f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -198,7 +312,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.5f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -209,7 +326,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.5f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -220,7 +340,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 1.20f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -231,7 +354,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 1.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -242,7 +368,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 5.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -253,7 +382,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -264,7 +396,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -275,7 +410,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -286,7 +424,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 1000.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -297,7 +438,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 10.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -308,7 +452,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 20.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -319,7 +466,15 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = false,
         .failsafe = 10.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_IO, .io = { .role = CALCDATA_IO_ROLE_CKP, .slot = ECU_CONFIG_IO_CKP_PRIMARY, .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_IO,
+                .io = {
+                    .role = CALCDATA_IO_ROLE_CKP,
+                    .slot = ECU_CONFIG_IO_CKP_PRIMARY,
+                    .read_write = ECU_COMMON_READ,
+                    .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_31,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -330,7 +485,15 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_IO, .io = { .role = CALCDATA_IO_ROLE_CKP, .slot = ECU_CONFIG_IO_CKP_PRIMARY, .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_IO,
+                .io = {
+                    .role = CALCDATA_IO_ROLE_CKP,
+                    .slot = ECU_CONFIG_IO_CKP_PRIMARY,
+                    .read_write = ECU_COMMON_READ,
+                    .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_1,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -341,7 +504,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_32,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -352,7 +521,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_32,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -363,7 +538,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_32,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -374,7 +555,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_32,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -385,7 +572,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_32,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -396,7 +589,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_32,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -407,7 +606,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_32,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -418,7 +623,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_32,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -429,7 +640,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_32,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -440,7 +657,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_32,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -451,7 +674,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_32,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -462,7 +691,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_32,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -473,7 +708,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_32,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -484,7 +725,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_32,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -495,7 +742,13 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_BANK, .bank = { .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK, .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_32,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -506,7 +759,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_APS_PEDAL_POSITION },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_APS_PEDAL_POSITION
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_0,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -523,7 +779,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -534,7 +793,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -545,7 +807,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_APS_PEDAL_POSITION },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_APS_PEDAL_POSITION
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_0,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -556,7 +821,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -567,7 +835,15 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_IO, .io = { .role = CALCDATA_IO_ROLE_CKP, .slot = ECU_CONFIG_IO_CKP_PRIMARY, .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_IO,
+                .io = {
+                    .role = CALCDATA_IO_ROLE_CKP,
+                    .slot = ECU_CONFIG_IO_CKP_PRIMARY,
+                    .read_write = ECU_COMMON_READ,
+                    .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_1,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -584,7 +860,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -595,7 +874,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -606,7 +888,10 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = 0.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_GLOBAL, .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_GLOBAL,
+                .global = ECU_CALCDATA_GLOBAL_READ_PARAM_ECT_TEMPERATURE
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_2,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -617,7 +902,15 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = -10.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_IO, .io = { .role = CALCDATA_IO_ROLE_CKP, .slot = ECU_CONFIG_IO_CKP_PRIMARY, .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_IO,
+                .io = {
+                    .role = CALCDATA_IO_ROLE_CKP,
+                    .slot = ECU_CONFIG_IO_CKP_PRIMARY,
+                    .read_write = ECU_COMMON_READ,
+                    .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_1,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
@@ -628,7 +921,15 @@ const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TABLE_MAX
         .interpolation_limit = true,
         .failsafe = -50.0f,
         .axis_x = {
-            .parameter = { .address = CALCDATA_ADDRESS_IO, .io = { .role = CALCDATA_IO_ROLE_CKP, .slot = ECU_CONFIG_IO_CKP_PRIMARY, .read_write = ECU_COMMON_READ, .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM } },
+            .parameter = {
+                .address = CALCDATA_ADDRESS_IO,
+                .io = {
+                    .role = CALCDATA_IO_ROLE_CKP,
+                    .slot = ECU_CONFIG_IO_CKP_PRIMARY,
+                    .read_write = ECU_COMMON_READ,
+                    .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
+                }
+            },
             .table_index = ECU_CONFIG_TABLE_1D_16_1,
             .time = CALCDATA_DEPENDENCY_CURRENT
         },
