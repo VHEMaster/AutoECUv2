@@ -58,11 +58,10 @@ static void calcdata_virtual_read_parameters(ecu_core_runtime_value_ctx_t *dest,
 {
   const ecu_core_runtime_value_ctx_t *value;
   const ecu_core_runtime_value_ctx_t *primary, *secondary;
-  ecu_runtime_param_index_t p;
 
   calcdata_virtual_select_sources(&primary, &secondary, external, internal, policy);
 
-  for(p = 0; p < count; p++) {
+  for(ecu_runtime_param_index_t p = 0; p < count; p++) {
     if(simulated[p].valid) {
       dest[p].value = simulated[p].value;
       dest[p].valid = simulated[p].valid;
@@ -78,9 +77,9 @@ static void calcdata_virtual_read_parameters(ecu_core_runtime_value_ctx_t *dest,
   }
 }
 
-#define CALCDATA_VIRTUAL_READ(ctx, global, i, TYPEUPPERCASE, typelowercase, INSTUPPERCASE, instlowercase) \
+#define CALCDATA_VIRTUAL_READ(ctx, global, TYPEUPPERCASE, typelowercase, INSTUPPERCASE, instlowercase) \
 { \
-  for(i = 0; ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_READ_PARAM_MAX > 0 && i < ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_MAX; i++) { \
+  for(ecu_##typelowercase##_##instlowercase##_t i = 0; ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_READ_PARAM_MAX > 0 && i < ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_MAX; i++) { \
     calcdata_virtual_read_parameters( \
         global->parameters.typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_READ], \
         global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_SIMULATED].typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_READ], \
@@ -99,11 +98,10 @@ static void calcdata_virtual_write_parameters(ecu_core_runtime_value_ctx_t *dest
 {
   const ecu_core_runtime_value_ctx_t *value;
   const ecu_core_runtime_value_ctx_t *primary, *secondary;
-  ecu_runtime_param_index_t p;
 
   calcdata_virtual_select_sources(&primary, &secondary, external, internal, policy);
 
-  for(p = 0; p < count; p++) {
+  for(ecu_runtime_param_index_t p = 0; p < count; p++) {
     if(simulated[p].valid) {
       dest[p].value = simulated[p].value;
       dest[p].valid = simulated[p].valid;
@@ -117,9 +115,9 @@ static void calcdata_virtual_write_parameters(ecu_core_runtime_value_ctx_t *dest
   }
 }
 
-#define CALCDATA_VIRTUAL_WRITE(ctx, global, i, TYPEUPPERCASE, typelowercase, INSTUPPERCASE, instlowercase) \
+#define CALCDATA_VIRTUAL_WRITE(ctx, global, TYPEUPPERCASE, typelowercase, INSTUPPERCASE, instlowercase) \
 { \
-  for(i = 0; ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_WRITE_PARAM_MAX > 0 && i < ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_MAX; i++) { \
+  for(ecu_##typelowercase##_##instlowercase##_t i = 0; ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_WRITE_PARAM_MAX > 0 && i < ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_MAX; i++) { \
     calcdata_virtual_write_parameters( \
         global->parameters.typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_WRITE], \
         global->parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_SIMULATED].typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_WRITE], \
@@ -183,11 +181,11 @@ void calcdata_virtual_read(ecu_core_ctx_t *ctx)
   calcdata_virtual_read_timings(ctx);
 }
 
-#define CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, i, p, TYPEUPPERCASE, typelowercase, INSTUPPERCASE, instlowercase) \
+#define CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, TYPEUPPERCASE, typelowercase, INSTUPPERCASE, instlowercase) \
 { \
-  for(i = 0; ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_WRITE_PARAM_MAX > 0 && i < ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_MAX; i++) { \
+  for(ecu_##typelowercase##_##instlowercase##_t i = 0; ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_WRITE_PARAM_MAX > 0 && i < ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_MAX; i++) { \
     params = internal->typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_WRITE]; \
-    for(p = 0; p < ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_WRITE_PARAM_MAX; p++) { \
+    for(ecu_runtime_param_index_t p = 0; p < ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_WRITE_PARAM_MAX; p++) { \
       params[p].valid = false; \
     } \
   } \
@@ -197,24 +195,22 @@ void calcdata_virtual_prepare_write(ecu_core_ctx_t *ctx)
 {
   ecu_core_runtime_global_parameters_ctx_t *internal = &ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL];
   ecu_core_runtime_value_ctx_t *params;
-  ecu_config_common_entity_instance_t i;
-  ecu_runtime_param_index_t p;
 
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, i, p, DEVICE, device, WBO2, wbo2);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, i, p, DEVICE, device, STEPPER, stepper);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, DEVICE, device, WBO2, wbo2);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, DEVICE, device, STEPPER, stepper);
 
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, i, p, MODULE, module, ETC, etc);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, i, p, MODULE, module, VVT, vvt);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, i, p, MODULE, module, COOLINGFAN, coolingfan);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, i, p, MODULE, module, IGNPOWER, ignpower);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, i, p, MODULE, module, WGCV, wgcv);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, i, p, MODULE, module, GENERAL_INPUT, general_input);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, i, p, MODULE, module, GENERAL_OUTPUT, general_output);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, MODULE, module, ETC, etc);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, MODULE, module, VVT, vvt);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, MODULE, module, COOLINGFAN, coolingfan);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, MODULE, module, IGNPOWER, ignpower);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, MODULE, module, WGCV, wgcv);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, MODULE, module, GENERAL_INPUT, general_input);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, MODULE, module, GENERAL_OUTPUT, general_output);
 
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, i, p, TIMING, timing, IGNITION, ignition);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, i, p, TIMING, timing, INJECTION, injection);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, i, p, TIMING, timing, KNOCKWINDOW, knockwindow);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, i, p, TIMING, timing, CYBALANCE, cybalance);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, TIMING, timing, IGNITION, ignition);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, TIMING, timing, INJECTION, injection);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, TIMING, timing, KNOCKWINDOW, knockwindow);
+  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, TIMING, timing, CYBALANCE, cybalance);
 }
 
 void calcdata_virtual_write(ecu_core_ctx_t *ctx)
@@ -231,17 +227,15 @@ static void calcdata_virtual_read_sensors(ecu_core_ctx_t *ctx)
   const ecu_core_runtime_global_instance_parameters_ctx_t *param_ctx_dst;
   ecu_config_common_entity_type_t type_max;
   ecu_config_common_entity_instance_t instance_max;
-  ecu_config_common_entity_type_t t;
-  ecu_config_common_entity_instance_t i;
 
   do {
     err = ecu_config_common_get_entity_type_max(ECU_COMMON_ENTITY_SENSOR, &type_max);
     BREAK_IF(err != E_OK);
 
-    for(t = 0; t < type_max; t++) {
+    for(ecu_config_common_entity_type_t t = 0; t < type_max; t++) {
       err = ecu_config_common_get_entity_type_instance_max(ECU_COMMON_ENTITY_SENSOR, t, &instance_max);
       BREAK_IF(err != E_OK);
-      for(i = 0; i < instance_max; i++) {
+      for(ecu_config_common_entity_instance_t i = 0; i < instance_max; i++) {
         param_ctx_dst = &global->parameters.sensors[t][i];
         calcdata_virtual_read_parameters(
             param_ctx_dst->params[ECU_COMMON_READ],
@@ -259,68 +253,62 @@ static void calcdata_virtual_read_sensors(ecu_core_ctx_t *ctx)
 static void calcdata_virtual_read_devices(ecu_core_ctx_t *ctx)
 {
   const ecu_core_runtime_global_ctx_t *global = &ctx->runtime.global;
-  ecu_config_common_entity_instance_t i;
 
-  CALCDATA_VIRTUAL_READ(ctx, global, i, DEVICE, device, WBO2, wbo2);
-  CALCDATA_VIRTUAL_READ(ctx, global, i, DEVICE, device, STEPPER, stepper);
+  CALCDATA_VIRTUAL_READ(ctx, global, DEVICE, device, WBO2, wbo2);
+  CALCDATA_VIRTUAL_READ(ctx, global, DEVICE, device, STEPPER, stepper);
 }
 
 static void calcdata_virtual_read_modules(ecu_core_ctx_t *ctx)
 {
   const ecu_core_runtime_global_ctx_t *global = &ctx->runtime.global;
-  ecu_config_common_entity_instance_t i;
 
-  CALCDATA_VIRTUAL_READ(ctx, global, i, MODULE, module, ETC, etc);
-  CALCDATA_VIRTUAL_READ(ctx, global, i, MODULE, module, VVT, vvt);
-  CALCDATA_VIRTUAL_READ(ctx, global, i, MODULE, module, COOLINGFAN, coolingfan);
-  CALCDATA_VIRTUAL_READ(ctx, global, i, MODULE, module, IGNPOWER, ignpower);
-  CALCDATA_VIRTUAL_READ(ctx, global, i, MODULE, module, WGCV, wgcv);
-  CALCDATA_VIRTUAL_READ(ctx, global, i, MODULE, module, GENERAL_INPUT, general_input);
-  CALCDATA_VIRTUAL_READ(ctx, global, i, MODULE, module, GENERAL_OUTPUT, general_output);
+  CALCDATA_VIRTUAL_READ(ctx, global, MODULE, module, ETC, etc);
+  CALCDATA_VIRTUAL_READ(ctx, global, MODULE, module, VVT, vvt);
+  CALCDATA_VIRTUAL_READ(ctx, global, MODULE, module, COOLINGFAN, coolingfan);
+  CALCDATA_VIRTUAL_READ(ctx, global, MODULE, module, IGNPOWER, ignpower);
+  CALCDATA_VIRTUAL_READ(ctx, global, MODULE, module, WGCV, wgcv);
+  CALCDATA_VIRTUAL_READ(ctx, global, MODULE, module, GENERAL_INPUT, general_input);
+  CALCDATA_VIRTUAL_READ(ctx, global, MODULE, module, GENERAL_OUTPUT, general_output);
 }
 
 static void calcdata_virtual_read_timings(ecu_core_ctx_t *ctx)
 {
   const ecu_core_runtime_global_ctx_t *global = &ctx->runtime.global;
-  ecu_config_common_entity_instance_t i;
 
-  CALCDATA_VIRTUAL_READ(ctx, global, i, TIMING, timing, BASE, base);
-  CALCDATA_VIRTUAL_READ(ctx, global, i, TIMING, timing, IGNITION, ignition);
-  CALCDATA_VIRTUAL_READ(ctx, global, i, TIMING, timing, INJECTION, injection);
-  CALCDATA_VIRTUAL_READ(ctx, global, i, TIMING, timing, KNOCKWINDOW, knockwindow);
-  CALCDATA_VIRTUAL_READ(ctx, global, i, TIMING, timing, CYBALANCE, cybalance);
+  CALCDATA_VIRTUAL_READ(ctx, global, TIMING, timing, BASE, base);
+  CALCDATA_VIRTUAL_READ(ctx, global, TIMING, timing, IGNITION, ignition);
+  CALCDATA_VIRTUAL_READ(ctx, global, TIMING, timing, INJECTION, injection);
+  CALCDATA_VIRTUAL_READ(ctx, global, TIMING, timing, KNOCKWINDOW, knockwindow);
+  CALCDATA_VIRTUAL_READ(ctx, global, TIMING, timing, CYBALANCE, cybalance);
 }
 
 static void calcdata_virtual_write_devices(ecu_core_ctx_t *ctx)
 {
   const ecu_core_runtime_global_ctx_t *global = &ctx->runtime.global;
-  ecu_config_common_entity_instance_t i;
 
-  CALCDATA_VIRTUAL_WRITE(ctx, global, i, DEVICE, device, WBO2, wbo2);
-  CALCDATA_VIRTUAL_WRITE(ctx, global, i, DEVICE, device, STEPPER, stepper);
+  CALCDATA_VIRTUAL_WRITE(ctx, global, DEVICE, device, WBO2, wbo2);
+  CALCDATA_VIRTUAL_WRITE(ctx, global, DEVICE, device, STEPPER, stepper);
 }
 
 static void calcdata_virtual_write_modules(ecu_core_ctx_t *ctx)
 {
   const ecu_core_runtime_global_ctx_t *global = &ctx->runtime.global;
-  ecu_config_common_entity_instance_t i;
 
-  CALCDATA_VIRTUAL_WRITE(ctx, global, i, MODULE, module, ETC, etc);
-  CALCDATA_VIRTUAL_WRITE(ctx, global, i, MODULE, module, VVT, vvt);
-  CALCDATA_VIRTUAL_WRITE(ctx, global, i, MODULE, module, COOLINGFAN, coolingfan);
-  CALCDATA_VIRTUAL_WRITE(ctx, global, i, MODULE, module, IGNPOWER, ignpower);
-  CALCDATA_VIRTUAL_WRITE(ctx, global, i, MODULE, module, WGCV, wgcv);
-  CALCDATA_VIRTUAL_WRITE(ctx, global, i, MODULE, module, GENERAL_INPUT, general_input);
-  CALCDATA_VIRTUAL_WRITE(ctx, global, i, MODULE, module, GENERAL_OUTPUT, general_output);
+  CALCDATA_VIRTUAL_WRITE(ctx, global, MODULE, module, ETC, etc);
+  CALCDATA_VIRTUAL_WRITE(ctx, global, MODULE, module, VVT, vvt);
+  CALCDATA_VIRTUAL_WRITE(ctx, global, MODULE, module, COOLINGFAN, coolingfan);
+  CALCDATA_VIRTUAL_WRITE(ctx, global, MODULE, module, IGNPOWER, ignpower);
+  CALCDATA_VIRTUAL_WRITE(ctx, global, MODULE, module, WGCV, wgcv);
+  CALCDATA_VIRTUAL_WRITE(ctx, global, MODULE, module, GENERAL_INPUT, general_input);
+  CALCDATA_VIRTUAL_WRITE(ctx, global, MODULE, module, GENERAL_OUTPUT, general_output);
 }
 
 static void calcdata_virtual_write_timings(ecu_core_ctx_t *ctx)
 {
   const ecu_core_runtime_global_ctx_t *global = &ctx->runtime.global;
-  ecu_config_common_entity_instance_t i;
 
-  CALCDATA_VIRTUAL_WRITE(ctx, global, i, TIMING, timing, IGNITION, ignition);
-  CALCDATA_VIRTUAL_WRITE(ctx, global, i, TIMING, timing, INJECTION, injection);
-  CALCDATA_VIRTUAL_WRITE(ctx, global, i, TIMING, timing, KNOCKWINDOW, knockwindow);
-  CALCDATA_VIRTUAL_WRITE(ctx, global, i, TIMING, timing, CYBALANCE, cybalance);
+  CALCDATA_VIRTUAL_WRITE(ctx, global, TIMING, timing, IGNITION, ignition);
+  CALCDATA_VIRTUAL_WRITE(ctx, global, TIMING, timing, INJECTION, injection);
+  CALCDATA_VIRTUAL_WRITE(ctx, global, TIMING, timing, KNOCKWINDOW, knockwindow);
+  CALCDATA_VIRTUAL_WRITE(ctx, global, TIMING, timing, CYBALANCE, cybalance);
 }

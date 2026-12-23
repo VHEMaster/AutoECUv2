@@ -451,7 +451,6 @@ static error_t position_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_b
   };
   error_t err = E_OK;
   uint32_t count = ctx->calibration->cylinders.banks_count;
-  ecu_bank_t bank;
 
   do {
     switch(ctx->calibration->calcdata.setup.idle.pos_flag_mode) {
@@ -478,7 +477,7 @@ static error_t position_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_b
     }
     BREAK_IF(err != E_OK);
 
-    for(bank = 0; bank < count; bank++) {
+    for(ecu_bank_t bank = 0; bank < count; bank++) {
       if(input.parameter.address == CALCDATA_ADDRESS_BANK) {
         input.parameter.bank.instance = bank;
       }
@@ -509,12 +508,10 @@ static error_t rpm_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builde
       }
   };
   error_t err = E_OK;
-  ecu_bank_t bank;
-  uint32_t i;
 
   do {
-    for(bank = 0; bank < ctx->calibration->cylinders.banks_count; bank++) {
-      for(i = 0; i < ITEMSOF(inputs); i++) {
+    for(ecu_bank_t bank = 0; bank < ctx->calibration->cylinders.banks_count; bank++) {
+      for(uint32_t i = 0; i < ITEMSOF(inputs); i++) {
         inputs[i].parameter.bank.instance = bank;
         err = calcdata_builder_input(builder, &inputs[i]);
         BREAK_IF(err != E_OK);
@@ -532,10 +529,9 @@ static void engine_idle_position(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_config_calcdata_setup_idle_t *idle = &ctx->calibration->calcdata.setup.idle;
   float limit = engine_internal(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG) ? idle->pos_flag_thr_h : idle->pos_flag_thr_l;
   bool position = step->inputs_count > 0;
-  uint32_t i;
   const ecu_core_runtime_value_ctx_t *input;
 
-  for(i = 0; i < step->inputs_count; i++) {
+  for(uint32_t i = 0; i < step->inputs_count; i++) {
     input = step->inputs[i].value;
     position &= input->valid && input->value <= limit;
   }
@@ -549,10 +545,9 @@ static void engine_idle_rpm(ecu_core_ctx_t *ctx, const void *userdata)
   bool running = ecu_get_value_safe(step->inputs[step->inputs_count - 2].value, 0);
   bool high = running && engine_internal(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG);
   bool speed = rpm->valid;
-  uint32_t i;
   const ecu_core_runtime_value_ctx_t *threshold;
 
-  for(i = 0; i < ctx->runtime.global.banks_count; i++) {
+  for(uint32_t i = 0; i < ctx->runtime.global.banks_count; i++) {
     threshold = step->inputs[i * 2 + high].value;
     speed &= threshold->valid && rpm->value <= threshold->value;
   }

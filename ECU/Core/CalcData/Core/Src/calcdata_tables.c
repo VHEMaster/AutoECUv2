@@ -207,18 +207,16 @@ uint32_t calcdata_tables_axes_count(void)
 void calcdata_tables_begin(void)
 {
   uint32_t next = __atomic_load_n(&tables_ctx.requested_map, __ATOMIC_ACQUIRE);
-  uint32_t i;
-  ecu_bank_t bank;
 
   if(next != core_calcdata_map_active()) {
-    for(i = 0; i < CALCDATA_TABLE_MAX; i++) {
-      for(bank = 0; bank < ECU_BANK_MAX; bank++) {
+    for(uint32_t i = 0; i < CALCDATA_TABLE_MAX; i++) {
+      for(ecu_bank_t bank = 0; bank < ECU_BANK_MAX; bank++) {
         tables_ctx.bindings[i][bank].data = tables_ctx.map_data[next][i];
       }
     }
     __atomic_store_n(&tables_ctx.active_map, next, __ATOMIC_RELEASE);
   }
-  for(i = 0; i < tables_ctx.axes_count; i++) {
+  for(uint32_t i = 0; i < tables_ctx.axes_count; i++) {
     tables_ctx.axes[i].ready = false;
   }
 }
@@ -272,21 +270,19 @@ static error_t table_map(const ecu_config_tables_t *tables, const ecu_config_cal
 {
   uint8_t size;
   error_t err = E_OK;
-  uint32_t i;
   const ecu_config_calcdata_map_override_t *item;
   uint32_t id;
-  uint32_t j;
 
   do {
     BREAK_IF_ACTION(map->count > CALCDATA_MAP_OVERRIDES_MAX, err = E_OVERFLOW);
 
     memcpy(data, tables_ctx.map_data[0], sizeof(tables_ctx.map_data[0]));
-    for(i = 0; i < map->count; i++) {
+    for(uint32_t i = 0; i < map->count; i++) {
       item = &map->overrides[i];
       id = item->table;
 
       BREAK_IF_ACTION(id >= CALCDATA_TABLE_MAX || data[id] == NULL, err = E_PARAM);
-      for(j = 0; j < i; j++) {
+      for(uint32_t j = 0; j < i; j++) {
         BREAK_IF_ACTION(map->overrides[j].table == id, err = E_EXISTS);
       }
       BREAK_IF(err != E_OK);
@@ -306,18 +302,17 @@ error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
 {
   const ecu_config_calcdata_t *config = &cal->calcdata;
   error_t err = E_OK;
-  uint32_t i;
   const ecu_config_calcdata_table_t *base;
 
   do {
     BREAK_IF_ACTION(config->maps_count > CALCDATA_MAPS_MAX, err = E_OVERFLOW);
-    for(i = 0; i < ECU_CONFIG_IO_IAT_MAX; i++) {
+    for(uint32_t i = 0; i < ECU_CONFIG_IO_IAT_MAX; i++) {
       BREAK_IF_ACTION(config->setup.iat_model.sensors[i].alpha_blending.model >= CALCDATA_IAT_MODEL_MAX, err = E_PARAM);
     }
     BREAK_IF(err != E_OK);
 
     tables_ctx.definitions = config->tables;
-    for(i = 0; i < CALCDATA_TABLE_MAX; i++) {
+    for(uint32_t i = 0; i < CALCDATA_TABLE_MAX; i++) {
       base = &tables_ctx.definitions[i];
 
       tables_ctx.map_data[0][i] = NULL;
@@ -332,7 +327,7 @@ error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
     }
     BREAK_IF(err != E_OK);
 
-    for(i = 0; i < config->maps_count; i++) {
+    for(uint32_t i = 0; i < config->maps_count; i++) {
       err = table_map(&cal->tables, &config->maps[i], tables_ctx.map_data[i + 1]);
       BREAK_IF(err != E_OK);
     }
@@ -359,7 +354,6 @@ static error_t table_axis(ecu_core_calcdata_builder_t *builder, const ecu_config
   const float *points;
   uint8_t length;
   error_t err = E_OK;
-  uint32_t i;
 
   do {
     BREAK_IF_ACTION(axis->table_index < ECU_CONFIG_TABLE_1D_32_START, err = E_PARAM);
@@ -371,7 +365,7 @@ static error_t table_axis(ecu_core_calcdata_builder_t *builder, const ecu_config
 
     source = builder->instance->inputs[builder->instance->inputs_count - 1].value;
     *result = NULL;
-    for(i = 0; i < tables_ctx.axes_count; i++) {
+    for(uint32_t i = 0; i < tables_ctx.axes_count; i++) {
       if(tables_ctx.axes[i].source == source && tables_ctx.axes[i].points == points) {
         *result = &tables_ctx.axes[i];
         break;
@@ -379,7 +373,7 @@ static error_t table_axis(ecu_core_calcdata_builder_t *builder, const ecu_config
     }
     BREAK_IF(*result != NULL);
 
-    for(i = 1; i < length; i++) {
+    for(uint32_t i = 1; i < length; i++) {
       BREAK_IF_ACTION(!(points[i] > points[i - 1]), err = E_BADVALUE);
     }
     BREAK_IF(err != E_OK);

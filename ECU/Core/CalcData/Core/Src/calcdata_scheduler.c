@@ -41,11 +41,10 @@ static error_t calcdata_previous(ecu_core_calcdata_scheduler_t *scheduler, ecu_c
 {
   ecu_core_calcdata_previous_t *slot;
   error_t err = E_OK;
-  uint32_t i;
 
   do {
     slot = NULL;
-    for(i = 0; i < scheduler->previous_count; i++) {
+    for(uint32_t i = 0; i < scheduler->previous_count; i++) {
       if(scheduler->previous[i].source.id.id == binding->id.id) {
         slot = &scheduler->previous[i];
         break;
@@ -154,7 +153,6 @@ static error_t calcdata_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_s
       .instance = instance
   };
   error_t err = E_OK;
-  uint32_t i;
 
   do {
     scheduler->diagnostic.location = instance->location;
@@ -167,13 +165,13 @@ static error_t calcdata_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_s
       BREAK_IF(err != E_OK);
     }
 
-    for(i = 0; i < step->dependencies_count; i++) {
+    for(uint32_t i = 0; i < step->dependencies_count; i++) {
       err = calcdata_builder_input(&builder, &step->dependencies[i]);
       BREAK_IF(err != E_OK);
     }
     BREAK_IF(err != E_OK);
 
-    for(i = 0; i < step->outputs_count; i++) {
+    for(uint32_t i = 0; i < step->outputs_count; i++) {
       err = calcdata_builder_output(&builder, &step->outputs[i]);
       BREAK_IF(err != E_OK);
     }
@@ -187,13 +185,12 @@ static error_t calcdata_connect(ecu_core_calcdata_scheduler_t *scheduler, uint32
   const ecu_core_calcdata_instance_t *instance = &scheduler->registry.instances[index];
   uint32_t offset = instance->inputs - scheduler->inputs;
   error_t err = E_OK;
-  uint32_t i;
   const ecu_core_calcdata_binding_t *input;
   uint32_t j;
   uint16_t owner;
 
   do {
-    for(i = 0; i < instance->inputs_count; i++) {
+    for(uint32_t i = 0; i < instance->inputs_count; i++) {
       input = &instance->inputs[i];
 
       scheduler->diagnostic.location = instance->location;
@@ -249,14 +246,13 @@ static error_t calcdata_cycle(ecu_core_calcdata_scheduler_t *scheduler, uint32_t
   uint32_t count = 0;
   uint32_t offset;
   error_t err = E_FAULT;
-  uint32_t i;
   uint16_t owner;
 
   // Follow unscheduled predecessors and discard any tail leading into the cycle.
   do {
     instance = &scheduler->registry.instances[index];
     diag->cycle[count] = instance->location;
-    for(i = 0; i < count; i++) {
+    for(uint32_t i = 0; i < count; i++) {
       if(!calcdata_before(&diag->cycle[i], &instance->location) &&
           !calcdata_before(&instance->location, &diag->cycle[i])) {
         diag->cycle_count = count - i + 1;
@@ -270,7 +266,7 @@ static error_t calcdata_cycle(ecu_core_calcdata_scheduler_t *scheduler, uint32_t
     }
     BREAK_IF(err == E_INVALACT);
     offset = instance->inputs - scheduler->inputs;
-    for(i = 0; i < instance->inputs_count; i++) {
+    for(uint32_t i = 0; i < instance->inputs_count; i++) {
       owner = workspace.producer[offset + i];
       if(owner != UINT16_MAX && !workspace.scheduled[owner]) {
         diag->keys[count] = instance->inputs[i].id;
@@ -290,14 +286,12 @@ static error_t calcdata_sort(ecu_core_calcdata_scheduler_t *scheduler)
   uint32_t count = 0;
   uint32_t ready, pending;
   error_t err = E_OK;
-  uint32_t i;
   const ecu_core_calcdata_instance_t *instance;
   uint32_t offset;
-  uint32_t j;
 
   do {
     ready = pending = registry->count;
-    for(i = 0; i < registry->count; i++) {
+    for(uint32_t i = 0; i < registry->count; i++) {
       if(!workspace.scheduled[i]) {
         pending = i;
         if(!workspace.degree[i] && (ready == registry->count ||
@@ -312,11 +306,11 @@ static error_t calcdata_sort(ecu_core_calcdata_scheduler_t *scheduler)
     workspace.scheduled[ready] = true;
     scheduler->items[count].process = registry->instances[ready].step->process;
     scheduler->items[count++].userdata = &registry->instances[ready];
-    for(i = 0; i < registry->count; i++) {
+    for(uint32_t i = 0; i < registry->count; i++) {
       instance = &registry->instances[i];
       offset = instance->inputs - scheduler->inputs;
 
-      for(j = 0; j < instance->inputs_count; j++) {
+      for(uint32_t j = 0; j < instance->inputs_count; j++) {
         if(workspace.producer[offset + j] == ready) {
           workspace.degree[i]--;
           break;
@@ -336,7 +330,6 @@ error_t calcdata_scheduler_build(const ecu_core_ctx_t *ctx, ecu_core_calcdata_sc
 {
   const ecu_config_engine_calibration_t *cal;
   error_t err = E_OK;
-  uint32_t i;
 
   do {
     BREAK_IF_ACTION(scheduler == NULL, err = E_PARAM);
@@ -349,16 +342,16 @@ error_t calcdata_scheduler_build(const ecu_core_ctx_t *ctx, ecu_core_calcdata_sc
     BREAK_IF_ACTION(ctx == NULL || ctx->calibration == NULL, err = E_PARAM);
     cal = ctx->calibration;
     BREAK_IF_ACTION(!cal->cylinders.cylinders_count || cal->cylinders.cylinders_count > ECU_CYLINDER_MAX, err = E_PARAM);
-    for(i = 0; i < cal->cylinders.cylinders_count; i++) {
+    for(uint32_t i = 0; i < cal->cylinders.cylinders_count; i++) {
       BREAK_IF_ACTION(cal->cylinders.cylinders[i].bank >= cal->cylinders.banks_count, err = E_PARAM);
     }
     BREAK_IF(err != E_OK);
-    for(i = 0; i < scheduler->registry.count; i++) {
+    for(uint32_t i = 0; i < scheduler->registry.count; i++) {
       err = calcdata_configure(ctx, scheduler, i);
       BREAK_IF(err != E_OK);
     }
     BREAK_IF(err != E_OK);
-    for(i = 0; i < scheduler->registry.count; i++) {
+    for(uint32_t i = 0; i < scheduler->registry.count; i++) {
       err = calcdata_connect(scheduler, i);
       BREAK_IF(err != E_OK);
     }
@@ -377,10 +370,9 @@ error_t calcdata_scheduler_build(const ecu_core_ctx_t *ctx, ecu_core_calcdata_sc
 
 void calcdata_scheduler_execute(ecu_core_ctx_t *ctx, const ecu_core_calcdata_execution_plan_t *plan)
 {
-  uint32_t i;
   const ecu_core_calcdata_execution_item_t *item;
 
-  for(i = 0; i < plan->count; i++) {
+  for(uint32_t i = 0; i < plan->count; i++) {
     item = &plan->items[i];
 
     item->process(ctx, item->userdata);
@@ -389,9 +381,7 @@ void calcdata_scheduler_execute(ecu_core_ctx_t *ctx, const ecu_core_calcdata_exe
 
 void calcdata_scheduler_commit(ecu_core_calcdata_scheduler_t *scheduler)
 {
-  uint32_t i;
-
-  for(i = 0; i < scheduler->previous_count; i++) {
+  for(uint32_t i = 0; i < scheduler->previous_count; i++) {
     scheduler->previous[i].value = *scheduler->previous[i].source.value;
   }
 }

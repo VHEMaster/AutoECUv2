@@ -319,7 +319,6 @@ static void air_manifold(ecu_core_ctx_t *ctx, const void *userdata)
   float blending, blending_volume_sum, lpf_value;
   bool valid = false;
   const ecu_config_calcdata_setup_iat_sensor_t *iat_config;
-  ecu_config_calcdata_setup_iat_sensor_alpha_blending_filter_number_t f;
 
   if(iat_value->valid && type->valid && type->value >= 0 && type->value < ECU_CONFIG_IO_IAT_MAX &&
       iat_alpha_blending->valid && ect_value->valid && period->valid && period->value > 0.0f) {
@@ -328,7 +327,7 @@ static void air_manifold(ecu_core_ctx_t *ctx, const void *userdata)
     blending = CLAMPF(iat_alpha_blending->value, 0.0f, 1.0f);
     valid = true;
     blending_volume_sum = 0;
-    for(f = 0;
+    for(ecu_config_calcdata_setup_iat_sensor_alpha_blending_filter_number_t f = 0;
         f < CALCDATA_IAT_ALPHA_BLENDING_FILTER_MAX; f++) {
       data_iat->blending[f].unfiltered = blending;
       blending_volume_sum += iat_config->alpha_blending.filters[f].volume;
@@ -338,14 +337,14 @@ static void air_manifold(ecu_core_ctx_t *ctx, const void *userdata)
     } else {
       valid = false;
       data_iat->blending_valid = false;
-      for(f = 0;
+      for(ecu_config_calcdata_setup_iat_sensor_alpha_blending_filter_number_t f = 0;
           f < CALCDATA_IAT_ALPHA_BLENDING_FILTER_MAX; f++) {
         data_iat->blending[f].filtered = data_iat->blending[f].unfiltered;
       }
     }
 
     if(data_iat->blending_valid) {
-      for(f = 0;
+      for(ecu_config_calcdata_setup_iat_sensor_alpha_blending_filter_number_t f = 0;
           f < CALCDATA_IAT_ALPHA_BLENDING_FILTER_MAX; f++) {
         lpf_value = iat_config->alpha_blending.filters[f].low_pass;
         lpf_value *= 1000.0f / period->value;
@@ -354,12 +353,12 @@ static void air_manifold(ecu_core_ctx_t *ctx, const void *userdata)
       }
 
       blending = 0.0f;
-      for(f = 0;
+      for(ecu_config_calcdata_setup_iat_sensor_alpha_blending_filter_number_t f = 0;
           f < CALCDATA_IAT_ALPHA_BLENDING_FILTER_MAX; f++) {
         blending += data_iat->blending[f].filtered * iat_config->alpha_blending.filters[f].volume * blending_volume_sum;
       }
     } else {
-      for(f = 0;
+      for(ecu_config_calcdata_setup_iat_sensor_alpha_blending_filter_number_t f = 0;
           f < CALCDATA_IAT_ALPHA_BLENDING_FILTER_MAX; f++) {
         data_iat->blending[f].filtered = data_iat->blending[f].unfiltered;
       }
@@ -382,10 +381,9 @@ static error_t model_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_buil
       .time = CALCDATA_DEPENDENCY_CURRENT
   };
   error_t err = E_OK;
-  uint32_t i;
 
   do {
-    for(i = 0; i < ITEMSOF(setup->sources); i++) {
+    for(uint32_t i = 0; i < ITEMSOF(setup->sources); i++) {
       BREAK_IF(setup->sources[i].model == CALCDATA_AIR_CALC_MODEL_SOURCE_NONE);
       switch(setup->sources[i].model) {
         case CALCDATA_AIR_CALC_MODEL_SOURCE_MAP:
@@ -412,9 +410,8 @@ static void air_model(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_calcdata_instance_t *step = userdata;
   ecu_core_runtime_value_ctx_t ve = {0};
   ecu_core_runtime_value_ctx_t model = {0};
-  uint32_t i;
 
-  for(i = 0; i < step->inputs_count; i++) {
+  for(uint32_t i = 0; i < step->inputs_count; i++) {
     if(step->inputs[i].value->valid) {
       ve = *step->inputs[i].value;
       model.value = i;
@@ -437,11 +434,10 @@ static error_t charge_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_bui
       .time = CALCDATA_DEPENDENCY_CURRENT
   };
   error_t err = E_OK;
-  uint32_t i;
   const ecu_config_calcdata_setup_air_calc_model_source_t *source;
 
   do {
-    for(i = 0; i < ITEMSOF(setup->sources); i++) {
+    for(uint32_t i = 0; i < ITEMSOF(setup->sources); i++) {
       source = &setup->sources[i];
       if(source->model == CALCDATA_AIR_CALC_MODEL_SOURCE_NONE) {
         break;
@@ -481,13 +477,12 @@ static void air_charge(ecu_core_ctx_t *ctx, const void *userdata)
   float density = math_calc_air_density_mgcc(setup->normal_conditions.air_temperature, pressure);
   uint32_t input = 0;
   uint32_t index;
-  uint32_t i;
   const ecu_config_calcdata_setup_air_calc_model_source_t *source;
   const ecu_core_runtime_value_ctx_t *temperature;
 
   if(ve->valid && model->valid && model->value >= 0 && model->value < ITEMSOF(setup->sources)) {
     index = model->value;
-    for(i = 0; i <= index; i++) {
+    for(uint32_t i = 0; i <= index; i++) {
       source = &setup->sources[i];
       if(source->model == CALCDATA_AIR_CALC_MODEL_SOURCE_NONE) {
         break;
@@ -519,9 +514,8 @@ static void air_bank_maf(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_runtime_value_ctx_t *charge = step->inputs[1].value;
   ecu_core_runtime_value_ctx_t result = {0};
   uint32_t count = 0;
-  uint32_t i;
 
-  for(i = 0; i < ctx->runtime.global.cylinders_count; i++) {
+  for(uint32_t i = 0; i < ctx->runtime.global.cylinders_count; i++) {
     if(ctx->calibration->cylinders.cylinders[i].bank == bank) {
       count++;
     }
@@ -546,10 +540,9 @@ static error_t total_maf_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_
       .time = CALCDATA_DEPENDENCY_CURRENT
   };
   error_t err = E_OK;
-  ecu_bank_t i;
 
   do {
-    for(i = 0; i < ctx->calibration->cylinders.banks_count; i++) {
+    for(ecu_bank_t i = 0; i < ctx->calibration->cylinders.banks_count; i++) {
       input.parameter.bank.instance = i;
       err = calcdata_builder_input(builder, &input);
       BREAK_IF(err != E_OK);
@@ -563,9 +556,8 @@ static void air_total_maf(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
   ecu_core_runtime_value_ctx_t result = { .valid = true };
-  uint32_t i;
 
-  for(i = 0; i < step->inputs_count; i++) {
+  for(uint32_t i = 0; i < step->inputs_count; i++) {
     result.value += step->inputs[i].value->value;
     result.valid &= step->inputs[i].value->valid;
   }
