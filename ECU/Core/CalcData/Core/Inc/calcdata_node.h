@@ -14,6 +14,8 @@
 #define CALCDATA_NODES_MAX 64
 #define CALCDATA_STEPS_MAX 256
 
+STATIC_ASSERT(CALCDATA_NODES_MAX <= UINT8_MAX, "CalcData node index capacity");
+
 typedef enum {
   CALCDATA_NODE_SENSORS = 0,
   CALCDATA_NODE_TABLES,
@@ -86,7 +88,7 @@ typedef struct {
 
 typedef struct {
     ecu_core_calcdata_node_id_t node;
-    uint16_t group;
+    uint8_t group;
     ecu_core_calcdata_step_id_t step;
     ecu_bank_t bank;
 }ecu_core_calcdata_location_t;
@@ -105,8 +107,8 @@ typedef struct {
     ecu_core_calcdata_instance_t instances[CALCDATA_STEPS_MAX];
     uint32_t count;
     const ecu_core_calcdata_node_t *nodes[CALCDATA_NODES_MAX];
-    uint16_t parent[CALCDATA_NODES_MAX];
-    uint16_t nodes_count;
+    uint8_t parent[CALCDATA_NODES_MAX];
+    uint8_t nodes_count;
     uint32_t required;
     uint32_t capacity;
     ecu_core_calcdata_location_t current;

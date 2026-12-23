@@ -34,9 +34,17 @@ typedef struct {
 }ecu_core_calcdata_diagnostic_t;
 
 typedef struct {
+    uint16_t owner[CALCDATA_OUTPUTS_MAX];
+    uint16_t sorted[CALCDATA_OUTPUTS_MAX];
+}ecu_core_calcdata_output_index_t;
+
+typedef struct {
     ecu_core_calcdata_registry_t registry;
     ecu_core_calcdata_execution_plan_t plan;
-    ecu_core_calcdata_execution_item_t items[CALCDATA_STEPS_MAX];
+    union {
+        ecu_core_calcdata_output_index_t output_index;
+        ecu_core_calcdata_execution_item_t items[CALCDATA_STEPS_MAX];
+    };
     ecu_core_calcdata_binding_t inputs[CALCDATA_INPUTS_MAX];
     ecu_core_calcdata_binding_t outputs[CALCDATA_OUTPUTS_MAX];
     ecu_core_calcdata_previous_t previous[CALCDATA_PREVIOUS_MAX];

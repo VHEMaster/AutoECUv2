@@ -8,14 +8,15 @@
 #include "calcdata_scheduler.h"
 #include "config_global.h"
 
+#define CALCDATA_DEGREE_SCHEDULED UINT16_MAX
+
+STATIC_ASSERT(CALCDATA_STEPS_MAX < CALCDATA_DEGREE_SCHEDULED, "CalcData predecessor count");
+
 typedef struct {
     uint32_t inputs;
     uint32_t outputs;
-    uint16_t owner[CALCDATA_OUTPUTS_MAX];
-    uint16_t sorted[CALCDATA_OUTPUTS_MAX];
     uint16_t producer[CALCDATA_INPUTS_MAX];
     uint16_t degree[CALCDATA_STEPS_MAX];
-    bool scheduled[CALCDATA_STEPS_MAX];
 }ecu_core_calcdata_workspace_t;
 
 static BSS_SECTION ecu_core_calcdata_workspace_t workspace;
@@ -98,11 +99,12 @@ static uint32_t calcdata_output_index(const ecu_core_calcdata_scheduler_t *sched
 {
   uint32_t first = 0;
   uint32_t end = workspace.outputs;
+  const ecu_core_calcdata_output_index_t *index = &scheduler->output_index;
   uint32_t mid;
 
   while(first < end) {
     mid = first + (end - first) / 2;
-    if(scheduler->outputs[workspace.sorted[mid]].id.id < key) {
+    if(scheduler->outputs[index->sorted[mid]].id.id < key) {
       first = mid + 1;
     } else {
       end = mid;
@@ -118,6 +120,7 @@ error_t calcdata_builder_output(ecu_core_calcdata_builder_t *builder, const ecu_
   ecu_core_calcdata_binding_t *binding;
   error_t err = E_OK;
   uint32_t pos;
+  ecu_core_calcdata_output_index_t *index = &scheduler->output_index;
 
   do {
     err = calcdata_capacity(scheduler, workspace.outputs, CALCDATA_OUTPUTS_MAX);
@@ -129,14 +132,14 @@ error_t calcdata_builder_output(ecu_core_calcdata_builder_t *builder, const ecu_
     BREAK_IF_ACTION((binding->id.bitfield.entity == ECU_COMMON_ENTITY_CALCDATA) !=
         (binding->id.bitfield.read_write == ECU_COMMON_READ), err = E_PARAM);
     pos = calcdata_output_index(scheduler, binding->id.id);
-    if(pos < workspace.outputs && scheduler->outputs[workspace.sorted[pos]].id.id == binding->id.id) {
-      scheduler->diagnostic.other = scheduler->registry.instances[workspace.owner[workspace.sorted[pos]]].location;
+    if(pos < workspace.outputs && scheduler->outputs[index->sorted[pos]].id.id == binding->id.id) {
+      scheduler->diagnostic.other = scheduler->registry.instances[index->owner[index->sorted[pos]]].location;
       err = E_EXISTS;
       break;
     }
-    memmove(&workspace.sorted[pos + 1], &workspace.sorted[pos], (workspace.outputs - pos) * sizeof(workspace.sorted[0]));
-    workspace.sorted[pos] = workspace.outputs;
-    workspace.owner[workspace.outputs++] = instance - scheduler->registry.instances;
+    memmove(&index->sorted[pos + 1], &index->sorted[pos], (workspace.outputs - pos) * sizeof(index->sorted[0]));
+    index->sorted[pos] = workspace.outputs;
+    index->owner[workspace.outputs++] = instance - scheduler->registry.instances;
     instance->outputs_count++;
 
   } while(0);
@@ -199,14 +202,14 @@ static error_t calcdata_connect(ecu_core_calcdata_scheduler_t *scheduler, uint32
       scheduler->diagnostic.input = i;
       scheduler->diagnostic.parameter = input->id;
       j = calcdata_output_index(scheduler, input->id.id);
-      if(j == workspace.outputs || scheduler->outputs[workspace.sorted[j]].id.id != input->id.id) {
+      if(j == workspace.outputs || scheduler->outputs[scheduler->output_index.sorted[j]].id.id != input->id.id) {
         BREAK_IF_ACTION(input->id.bitfield.entity == ECU_COMMON_ENTITY_CALCDATA ||
             input->id.bitfield.read_write == ECU_COMMON_WRITE, err = E_NOTRDY);
         continue;
       }
 
-      j = workspace.sorted[j];
-      owner = workspace.owner[j];
+      j = scheduler->output_index.sorted[j];
+      owner = scheduler->output_index.owner[j];
       // A PREVIOUS binding points at the previous slot instead of FINAL.
       if(input->value != scheduler->outputs[j].value) {
         continue;
@@ -271,7 +274,7 @@ static error_t calcdata_cycle(ecu_core_calcdata_scheduler_t *scheduler, uint32_t
     offset = instance->inputs - scheduler->inputs;
     for(uint32_t i = 0; i < instance->inputs_count; i++) {
       owner = workspace.producer[offset + i];
-      if(owner != UINT16_MAX && !workspace.scheduled[owner]) {
+      if(owner != UINT16_MAX && workspace.degree[owner] != CALCDATA_DEGREE_SCHEDULED) {
         diag->keys[count] = instance->inputs[i].id;
         index = owner;
         break;
@@ -295,7 +298,7 @@ static error_t calcdata_sort(ecu_core_calcdata_scheduler_t *scheduler)
   do {
     ready = pending = registry->count;
     for(uint32_t i = 0; i < registry->count; i++) {
-      if(!workspace.scheduled[i]) {
+      if(workspace.degree[i] != CALCDATA_DEGREE_SCHEDULED) {
         pending = i;
         if(!workspace.degree[i] && (ready == registry->count ||
             calcdata_before(&registry->instances[i].location, &registry->instances[ready].location))) {
@@ -306,7 +309,7 @@ static error_t calcdata_sort(ecu_core_calcdata_scheduler_t *scheduler)
     BREAK_IF(pending == registry->count);
     BREAK_IF_ACTION(ready == registry->count, err = calcdata_cycle(scheduler, pending));
 
-    workspace.scheduled[ready] = true;
+    workspace.degree[ready] = CALCDATA_DEGREE_SCHEDULED;
     scheduler->items[count].process = registry->instances[ready].step->process;
     scheduler->items[count++].userdata = &registry->instances[ready];
     for(uint32_t i = 0; i < registry->count; i++) {
@@ -363,6 +366,7 @@ error_t calcdata_scheduler_build(const ecu_core_ctx_t *ctx, ecu_core_calcdata_sc
     }
     BREAK_IF(err != E_OK);
 
+    // All producer links are resolved. Sorting can reuse the output index for plan items.
     err = calcdata_sort(scheduler);
 
   } while(0);

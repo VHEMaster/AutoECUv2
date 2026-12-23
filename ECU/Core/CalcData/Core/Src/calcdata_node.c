@@ -54,10 +54,10 @@ static error_t calcdata_steps_register(ecu_core_calcdata_registry_t *registry,
 }
 
 static error_t calcdata_node_register(ecu_core_calcdata_registry_t *registry,
-    ecu_core_calcdata_node_get_func_t get_node, ecu_bank_t banks, uint16_t parent, uint32_t depth)
+    ecu_core_calcdata_node_get_func_t get_node, ecu_bank_t banks, uint8_t parent, uint32_t depth)
 {
   error_t err = E_OK;
-  uint16_t group = registry->nodes_count;
+  uint8_t group = registry->nodes_count;
   const ecu_core_calcdata_node_t *node = NULL;
 
   do {
@@ -78,12 +78,12 @@ static error_t calcdata_node_register(ecu_core_calcdata_registry_t *registry,
       break;
     }
 
-    for(uint16_t i = parent; i != CALCDATA_NODES_MAX; i = registry->parent[i]) {
+    for(uint8_t i = parent; i != CALCDATA_NODES_MAX; i = registry->parent[i]) {
       BREAK_IF_ACTION(registry->nodes[i] == node, err = E_INVALACT);
     }
     BREAK_IF(err != E_OK);
 
-    for(uint16_t i = 0; i < group; i++) {
+    for(uint8_t i = 0; i < group; i++) {
       BREAK_IF_ACTION(registry->nodes[i] == node, err = E_EXISTS);
       BREAK_IF_ACTION(registry->parent[i] == parent && registry->nodes[i]->id == node->id, err = E_EXISTS);
     }
