@@ -9,6 +9,8 @@
 #include "config_global.h"
 #include "interpolation.h"
 
+#define CALCDATA_AXES_MAX 96
+
 typedef struct {
     const ecu_core_runtime_value_ctx_t *source;
     const float *points;
@@ -24,22 +26,24 @@ typedef struct {
     ecu_core_calcdata_axis_t *y;
 }ecu_core_calcdata_table_t;
 
+typedef struct {
+    const ecu_config_calcdata_table_t *definitions;
+    ecu_core_calcdata_axis_t axes[CALCDATA_AXES_MAX];
+    uint32_t axes_count;
+    ecu_core_calcdata_table_t bindings[CALCDATA_TABLE_MAX][ECU_BANK_MAX];
+    uint8_t table_sizes[CALCDATA_TABLE_MAX];
+
+    // Map changes only replace data pointers. Axis bindings and graph edges stay fixed.
+    const float *map_data[CALCDATA_MAPS_MAX + 1][CALCDATA_TABLE_MAX];
+    uint32_t map_count;
+    uint32_t requested_map;
+    uint32_t active_map;
+}ecu_core_calcdata_tables_ctx_t;
+
 static error_t table_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder);
 static void table_process(ecu_core_ctx_t *ctx, const void *userdata);
 
-#define CALCDATA_AXES_MAX 96
-
-static BSS_SECTION ecu_core_calcdata_axis_t axes[CALCDATA_AXES_MAX];
-static BSS_SECTION ecu_core_calcdata_table_t bindings[CALCDATA_TABLE_MAX][ECU_BANK_MAX];
-static const ecu_config_calcdata_table_t *definitions;
-static uint32_t axes_count;
-static BSS_SECTION uint8_t table_sizes[CALCDATA_TABLE_MAX];
-
-// A map contains only data pointers. Axis bindings and graph edges are immutable.
-static BSS_SECTION const float *map_data[CALCDATA_MAPS_MAX + 1][CALCDATA_TABLE_MAX];
-static uint32_t map_count;
-static uint32_t requested_map;
-static uint32_t active_map;
+static BSS_SECTION ecu_core_calcdata_tables_ctx_t tables_ctx;
 
 #define CALCDATA_TABLE_STEP(table_id, parameter_id) \
     { \
@@ -183,8 +187,8 @@ error_t core_calcdata_map_request(uint32_t map)
   error_t err = E_OK;
 
   do {
-    BREAK_IF_ACTION(map > map_count, err = E_PARAM);
-    __atomic_store_n(&requested_map, map, __ATOMIC_RELEASE);
+    BREAK_IF_ACTION(map > tables_ctx.map_count, err = E_PARAM);
+    __atomic_store_n(&tables_ctx.requested_map, map, __ATOMIC_RELEASE);
   } while(0);
 
   return err;
@@ -192,30 +196,30 @@ error_t core_calcdata_map_request(uint32_t map)
 
 uint32_t core_calcdata_map_active(void)
 {
-  return __atomic_load_n(&active_map, __ATOMIC_ACQUIRE);
+  return __atomic_load_n(&tables_ctx.active_map, __ATOMIC_ACQUIRE);
 }
 
 uint32_t calcdata_tables_axes_count(void)
 {
-  return axes_count;
+  return tables_ctx.axes_count;
 }
 
 void calcdata_tables_begin(void)
 {
-  uint32_t next = __atomic_load_n(&requested_map, __ATOMIC_ACQUIRE);
+  uint32_t next = __atomic_load_n(&tables_ctx.requested_map, __ATOMIC_ACQUIRE);
   uint32_t i;
   ecu_bank_t bank;
 
   if(next != core_calcdata_map_active()) {
     for(i = 0; i < CALCDATA_TABLE_MAX; i++) {
       for(bank = 0; bank < ECU_BANK_MAX; bank++) {
-        bindings[i][bank].data = map_data[next][i];
+        tables_ctx.bindings[i][bank].data = tables_ctx.map_data[next][i];
       }
     }
-    __atomic_store_n(&active_map, next, __ATOMIC_RELEASE);
+    __atomic_store_n(&tables_ctx.active_map, next, __ATOMIC_RELEASE);
   }
-  for(i = 0; i < axes_count; i++) {
-    axes[i].ready = false;
+  for(i = 0; i < tables_ctx.axes_count; i++) {
+    tables_ctx.axes[i].ready = false;
   }
 }
 
@@ -276,7 +280,7 @@ static error_t table_map(const ecu_config_tables_t *tables, const ecu_config_cal
   do {
     BREAK_IF_ACTION(map->count > CALCDATA_MAP_OVERRIDES_MAX, err = E_OVERFLOW);
 
-    memcpy(data, map_data[0], sizeof(map_data[0]));
+    memcpy(data, tables_ctx.map_data[0], sizeof(tables_ctx.map_data[0]));
     for(i = 0; i < map->count; i++) {
       item = &map->overrides[i];
       id = item->table;
@@ -286,12 +290,12 @@ static error_t table_map(const ecu_config_tables_t *tables, const ecu_config_cal
         BREAK_IF_ACTION(map->overrides[j].table == id, err = E_EXISTS);
       }
       BREAK_IF(err != E_OK);
-      BREAK_IF_ACTION((definitions[id].type == CALCDATA_OUTPUT_TYPE_1D) !=
+      BREAK_IF_ACTION((tables_ctx.definitions[id].type == CALCDATA_OUTPUT_TYPE_1D) !=
           (item->table_index >= ECU_CONFIG_TABLE_1D_32_START), err = E_PARAM);
 
       err = table_data(tables, item->table_index, &size, &data[id]);
       BREAK_IF(err != E_OK);
-      BREAK_IF_ACTION(size != table_sizes[id], err = E_PARAM);
+      BREAK_IF_ACTION(size != tables_ctx.table_sizes[id], err = E_PARAM);
     }
   } while(0);
 
@@ -312,33 +316,33 @@ error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
     }
     BREAK_IF(err != E_OK);
 
-    definitions = config->tables;
+    tables_ctx.definitions = config->tables;
     for(i = 0; i < CALCDATA_TABLE_MAX; i++) {
-      base = &definitions[i];
+      base = &tables_ctx.definitions[i];
 
-      map_data[0][i] = NULL;
+      tables_ctx.map_data[0][i] = NULL;
       if(base->type == CALCDATA_OUTPUT_TYPE_NONE || base->type == CALCDATA_OUTPUT_TYPE_FAILSAFE) {
         continue;
       }
       BREAK_IF_ACTION(base->type != CALCDATA_OUTPUT_TYPE_1D && base->type != CALCDATA_OUTPUT_TYPE_2D, err = E_PARAM);
       BREAK_IF_ACTION((base->type == CALCDATA_OUTPUT_TYPE_1D) !=
           (base->table_index >= ECU_CONFIG_TABLE_1D_32_START), err = E_PARAM);
-      err = table_data(&cal->tables, base->table_index, &table_sizes[i], &map_data[0][i]);
+      err = table_data(&cal->tables, base->table_index, &tables_ctx.table_sizes[i], &tables_ctx.map_data[0][i]);
       BREAK_IF(err != E_OK);
     }
     BREAK_IF(err != E_OK);
 
     for(i = 0; i < config->maps_count; i++) {
-      err = table_map(&cal->tables, &config->maps[i], map_data[i + 1]);
+      err = table_map(&cal->tables, &config->maps[i], tables_ctx.map_data[i + 1]);
       BREAK_IF(err != E_OK);
     }
     BREAK_IF(err != E_OK);
 
-    axes_count = 0;
-    memset(bindings, 0, sizeof(bindings));
-    map_count = config->maps_count;
-    __atomic_store_n(&active_map, 0, __ATOMIC_RELEASE);
-    __atomic_store_n(&requested_map, 0, __ATOMIC_RELEASE);
+    tables_ctx.axes_count = 0;
+    memset(tables_ctx.bindings, 0, sizeof(tables_ctx.bindings));
+    tables_ctx.map_count = config->maps_count;
+    __atomic_store_n(&tables_ctx.active_map, 0, __ATOMIC_RELEASE);
+    __atomic_store_n(&tables_ctx.requested_map, 0, __ATOMIC_RELEASE);
   } while(0);
 
   return err;
@@ -367,9 +371,9 @@ static error_t table_axis(ecu_core_calcdata_builder_t *builder, const ecu_config
 
     source = builder->instance->inputs[builder->instance->inputs_count - 1].value;
     *result = NULL;
-    for(i = 0; i < axes_count; i++) {
-      if(axes[i].source == source && axes[i].points == points) {
-        *result = &axes[i];
+    for(i = 0; i < tables_ctx.axes_count; i++) {
+      if(tables_ctx.axes[i].source == source && tables_ctx.axes[i].points == points) {
+        *result = &tables_ctx.axes[i];
         break;
       }
     }
@@ -379,13 +383,13 @@ static error_t table_axis(ecu_core_calcdata_builder_t *builder, const ecu_config
       BREAK_IF_ACTION(!(points[i] > points[i - 1]), err = E_BADVALUE);
     }
     BREAK_IF(err != E_OK);
-    if(axes_count >= CALCDATA_AXES_MAX) {
-      builder->scheduler->diagnostic.required = axes_count + 1;
+    if(tables_ctx.axes_count >= CALCDATA_AXES_MAX) {
+      builder->scheduler->diagnostic.required = tables_ctx.axes_count + 1;
       builder->scheduler->diagnostic.capacity = CALCDATA_AXES_MAX;
       err = E_OVERFLOW;
       break;
     }
-    *result = &axes[axes_count++];
+    *result = &tables_ctx.axes[tables_ctx.axes_count++];
     (*result)->source = source;
     (*result)->points = points;
     (*result)->size = size;
@@ -397,20 +401,20 @@ static error_t table_axis(ecu_core_calcdata_builder_t *builder, const ecu_config
 static error_t table_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
 {
   ecu_config_calcdata_table_id_t id = builder->instance->step->id;
-  ecu_core_calcdata_table_t *table = &bindings[id][builder->instance->location.bank];
-  const ecu_config_calcdata_table_t *config = &definitions[id];
+  ecu_core_calcdata_table_t *table = &tables_ctx.bindings[id][builder->instance->location.bank];
+  const ecu_config_calcdata_table_t *config = &tables_ctx.definitions[id];
   error_t err = E_OK;
 
   do {
     builder->instance->userdata = table;
     table->config = config;
-    table->data = map_data[0][id];
+    table->data = tables_ctx.map_data[0][id];
     BREAK_IF(table->data == NULL);
 
-    err = table_axis(builder, &config->axis_x, table_sizes[id], &table->x);
+    err = table_axis(builder, &config->axis_x, tables_ctx.table_sizes[id], &table->x);
     BREAK_IF(err != E_OK);
     if(config->type == CALCDATA_OUTPUT_TYPE_2D) {
-      err = table_axis(builder, &config->axis_y, table_sizes[id], &table->y);
+      err = table_axis(builder, &config->axis_y, tables_ctx.table_sizes[id], &table->y);
     }
   } while(0);
 

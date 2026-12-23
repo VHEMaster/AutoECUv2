@@ -1,9 +1,0 @@
-Memory region         Used Size  Region Size  %age Used
-           FLASH:      401544 B         1 MB     38.29%
-          RAM_D1:      324328 B       512 KB     61.86%
-          RAM_D2:           0 B       128 KB      0.00%
-   RAM_D2_SHARED:      137600 B       160 KB     83.98%
-          RAM_D3:           0 B        64 KB      0.00%
-         BKPSRAM:           0 B         4 KB      0.00%
-         DTCMRAM:      115736 B       128 KB     88.30%
-         ITCMRAM:       61688 B        64 KB     94.13%
