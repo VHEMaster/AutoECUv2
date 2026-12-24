@@ -141,7 +141,7 @@ static void calcdata_simulation_parameters_apply(ecu_core_runtime_global_instanc
   }
 }
 
-volatile bool calcdata_simulation_apply = true;
+volatile bool calcdata_simulation_apply = false;
 
 void core_calcdata_simulation(ecu_core_ctx_t *ctx)
 {
