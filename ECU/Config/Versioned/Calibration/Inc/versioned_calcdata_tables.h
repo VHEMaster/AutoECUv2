@@ -88,7 +88,7 @@ typedef struct {
     ecu_config_calcdata_output_data_type_t type;
     ecu_config_tables_table_index_t table_index;
     bool interpolation_limit;
-    float failsafe;
+    ecu_core_runtime_value_ctx_t failsafe;
 
     ecu_config_calcdata_axis_t axis_x;
     ecu_config_calcdata_axis_t axis_y;

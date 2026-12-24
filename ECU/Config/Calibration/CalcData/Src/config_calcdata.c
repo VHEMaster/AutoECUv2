@@ -19,7 +19,7 @@ STATIC_ASSERT(sizeof(ecu_config_calcdata_t) + ECU_FLASH_SECTION_HEADER_LENGTH <=
 STATIC_ASSERT(sizeof(ecu_config_parameter_id_t) == 4, "Parameter ID layout");
 #if defined(__arm__)
 STATIC_ASSERT(sizeof(ecu_core_calcdata_parameter_ref_t) == 20, "Parameter reference layout");
-STATIC_ASSERT(sizeof(ecu_config_calcdata_table_t) == 60, "Table layout");
+STATIC_ASSERT(sizeof(ecu_config_calcdata_table_t) == 64, "Table layout");
 #endif
 
 error_t ecu_calibration_calcdata_get_default_config(ecu_calibration_instance_t instance, ecu_config_calcdata_t *config)

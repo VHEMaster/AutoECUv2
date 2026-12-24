@@ -97,11 +97,10 @@ error_t calcdata_plan_configure(ecu_core_ctx_t *ctx)
     }
     ctx->runtime.banked.banked_initialized = false;
     core_calcdata_banked_apply(ctx);
-    memset(&ctx->runtime.banked.misc, 0, sizeof(ctx->runtime.banked.misc));
     memset(&ctx->runtime.banked.source, 0, sizeof(ctx->runtime.banked.source));
-    ctx->runtime.global.misc.injection_startup_revs_counter = 0;
-    ctx->runtime.global.misc.injection_revs_counter = 0;
-    ctx->runtime.global.misc.calc_tick_last = time_now_us();
+    calcdata_virtual_prepare_write(ctx);
+    memset(&ctx->runtime.state, 0, sizeof(ctx->runtime.state));
+    ctx->runtime.state.global.calc_tick_last = time_now_us();
   } while(0);
 
   scheduler.diagnostic.error = err;

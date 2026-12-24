@@ -80,7 +80,7 @@ static void spark_idle(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_runtime_value_ctx_t *correction = step->inputs[CALCDATA_IGNITION_IDLE_INPUT_IDLE_PID].value;
   calcdata_step_publish(ctx, step, CALCDATA_IGNITION_IDLE_OUTPUT_IDLE, (ecu_core_runtime_value_ctx_t) {
       .value = target->value + ecu_get_value_safe(correction, 0),
-      .valid = true
+      .valid = target->valid
   });
 }
 

@@ -90,10 +90,16 @@ static void fuel_phase(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_runtime_value_ctx_t *factor = step->inputs[CALCDATA_INJECTION_PHASE_INPUT_RUNUP_FACTOR].value;
   const ecu_core_runtime_value_ctx_t *startup = step->inputs[CALCDATA_INJECTION_PHASE_INPUT_STARTUP_INJECTION_PHASE].value;
   const ecu_core_runtime_value_ctx_t *running = step->inputs[CALCDATA_INJECTION_PHASE_INPUT_PHASE].value;
-  calcdata_step_publish(ctx, step, CALCDATA_INJECTION_PHASE_OUTPUT_FINAL_PHASE, (ecu_core_runtime_value_ctx_t) {
-      .value = BLEND(startup->value, running->value, factor->value),
-      .valid = true
-  });
+  ecu_core_runtime_value_ctx_t result = *startup;
+
+  if(factor->value >= 1.0f) {
+    result = *running;
+  } else if(factor->value > 0.0f) {
+    result.value = BLEND(startup->value, running->value, factor->value);
+    result.valid &= running->valid;
+  }
+  result.valid &= factor->valid;
+  calcdata_step_publish(ctx, step, CALCDATA_INJECTION_PHASE_OUTPUT_FINAL_PHASE, result);
 }
 
 error_t calcdata_injection_phase_get_node(const ecu_core_calcdata_node_t **node)

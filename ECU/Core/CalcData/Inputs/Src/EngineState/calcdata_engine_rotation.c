@@ -10,7 +10,6 @@
 #include "calcdata_scheduler.h"
 #include "config_global.h"
 #include "powermoding.h"
-#include "EngineState/calcdata_engine_internal.h"
 
 typedef enum {
   CALCDATA_ENGINE_ROTATION_INPUT_RPM = 0,
@@ -79,8 +78,8 @@ static void engine_rotation(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_calcdata_instance_t *step = userdata;
   const ecu_core_runtime_value_ctx_t *rpm = step->inputs[CALCDATA_ENGINE_ROTATION_INPUT_RPM].value;
   const ecu_config_calcdata_setup_t *setup = &ctx->calibration->calcdata.setup;
-  bool runup = engine_internal(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG) != ECU_RUNTIME_PARAMETER_FALSE;
-  bool rundown = engine_internal(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RUNDOWN_FLAG) != ECU_RUNTIME_PARAMETER_FALSE;
+  bool runup = ctx->runtime.state.global.runup;
+  bool rundown = ctx->runtime.state.global.rundown;
   ecu_powermoding_mode_t mode;
 
   if(!rpm->valid || rpm->value < setup->runup_rpm_threshold_low) {
@@ -95,6 +94,8 @@ static void engine_rotation(ecu_core_ctx_t *ctx, const void *userdata)
       rundown = true;
     }
   }
+  ctx->runtime.state.global.runup = runup;
+  ctx->runtime.state.global.rundown = rundown;
   calcdata_step_publish(ctx, step, CALCDATA_ENGINE_ROTATION_OUTPUT_ROTATES_FLAG, (ecu_core_runtime_value_ctx_t) {
       .value = rpm->valid,
       .valid = true

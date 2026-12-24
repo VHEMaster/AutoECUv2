@@ -449,11 +449,12 @@ static void table_process(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_calcdata_instance_t *step = userdata;
   const ecu_core_calcdata_table_t *table = step->userdata;
   const ecu_config_calcdata_table_t *config = table->config;
-  ecu_core_runtime_value_ctx_t result = {
-      .value = config->failsafe,
-      .valid = config->type == CALCDATA_OUTPUT_TYPE_FAILSAFE
-  };
+  ecu_core_runtime_value_ctx_t result = config->failsafe;
   uint32_t size;
+
+  if(config->type == CALCDATA_OUTPUT_TYPE_NONE) {
+    result.valid = false;
+  }
 
   if(table->x && table->x->source->valid && (!table->y || table->y->source->valid)) {
     table_prepare_axis(table->x);

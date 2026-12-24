@@ -34,12 +34,40 @@ typedef struct {
     time_float_s_t runned_time_overall;
     time_float_s_t running_time_current;
 
+    time_us_t calc_tick;
+}ecu_core_runtime_global_misc_ctx_t;
+
+typedef struct {
+    bool runup;
+    bool rundown;
+    bool idle_position;
+    bool idle_rpm;
+    time_float_s_t total;
+    time_float_s_t current;
+    time_us_t calc_tick_last;
     uint32_t injection_revs_counter;
     uint32_t injection_startup_revs_counter;
+}ecu_core_calcdata_global_state_t;
 
-    time_us_t calc_tick;
-    time_us_t calc_tick_last;
-}ecu_core_runtime_global_misc_ctx_t;
+typedef struct {
+    math_pid_ctx_t pid_rpm;
+    math_pid_ctx_t pid_maf;
+}ecu_core_calcdata_idle_state_t;
+
+typedef struct {
+    math_pid_ctx_t pid_rpm;
+}ecu_core_calcdata_ignition_state_t;
+
+typedef struct {
+    ecu_core_calcdata_idle_state_t stepper;
+    ecu_core_calcdata_idle_state_t etc;
+    ecu_core_calcdata_ignition_state_t ignition;
+}ecu_core_calcdata_bank_state_t;
+
+typedef struct {
+    ecu_core_calcdata_global_state_t global;
+    ecu_core_calcdata_bank_state_t banks[ECU_BANK_MAX];
+}ecu_core_calcdata_state_t;
 
 typedef struct {
     bool output_valid;
@@ -67,6 +95,7 @@ typedef struct {
 }ecu_core_runtime_cylinder_ctx_t;
 
 typedef struct {
+    ecu_core_calcdata_state_t state;
     ecu_core_runtime_global_ctx_t global;
     ecu_core_runtime_banked_ctx_t banked;
     ecu_core_runtime_cylinder_ctx_t cylinders[ECU_CYLINDER_MAX];

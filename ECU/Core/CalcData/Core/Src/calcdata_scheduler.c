@@ -84,6 +84,8 @@ error_t calcdata_builder_input(ecu_core_calcdata_builder_t *builder, const ecu_c
     err = calcdata_resolve(builder->ctx, instance->location.bank, &input->parameter, binding);
     scheduler->diagnostic.parameter = binding->id;
     BREAK_IF(err != E_OK);
+    BREAK_IF_ACTION(input->time == CALCDATA_DEPENDENCY_CURRENT &&
+        binding->id.bitfield.read_write == ECU_COMMON_WRITE, err = E_PARAM);
     if(input->time == CALCDATA_DEPENDENCY_PREVIOUS) {
       err = calcdata_previous(scheduler, binding);
       BREAK_IF(err != E_OK);
@@ -310,6 +312,7 @@ static error_t calcdata_sort(ecu_core_calcdata_scheduler_t *scheduler)
     BREAK_IF_ACTION(ready == registry->count, err = calcdata_cycle(scheduler, pending));
 
     workspace.degree[ready] = CALCDATA_DEGREE_SCHEDULED;
+    scheduler->items[count].remaining = 0;
     scheduler->items[count].process = registry->instances[ready].step->process;
     scheduler->items[count++].userdata = &registry->instances[ready];
     for(uint32_t i = 0; i < registry->count; i++) {
@@ -383,12 +386,32 @@ error_t calcdata_scheduler_build(const ecu_core_ctx_t *ctx, ecu_core_calcdata_sc
 
 void calcdata_scheduler_execute(ecu_core_ctx_t *ctx, const ecu_core_calcdata_execution_plan_t *plan)
 {
-  const ecu_core_calcdata_execution_item_t *item;
+  ecu_core_calcdata_execution_item_t *item;
+  const ecu_core_calcdata_instance_t *instance;
+  ecu_config_parameter_id_t id;
+  const ecu_core_runtime_value_ctx_t *internal;
+  time_delta_ms_t interval;
 
   for(uint32_t i = 0; i < plan->count; i++) {
     item = &plan->items[i];
 
-    item->process(ctx, item->userdata);
+    instance = item->userdata;
+    if(!item->remaining) {
+      interval = instance->step->interval_ms;
+      item->remaining = interval > 1 ? interval - 1 : 0;
+      item->process(ctx, instance);
+    } else {
+      item->remaining--;
+      // Hold the internal sample, but arbitrate external and diagnostic inputs every tick.
+      for(uint32_t j = 0; j < instance->outputs_count; j++) {
+        id = instance->outputs[j].id;
+        CONTINUE_IF(id.bitfield.entity != ECU_COMMON_ENTITY_CALCDATA);
+        internal = ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL]
+            .calcdata[id.bitfield.type][id.bitfield.instance].params[ECU_COMMON_READ];
+        calcdata_virtual_publish(ctx, id.bitfield.type, id.bitfield.instance, id.bitfield.parameter,
+            &internal[id.bitfield.parameter]);
+      }
+    }
   }
 }
 

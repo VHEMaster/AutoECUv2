@@ -51,7 +51,6 @@ void core_calcdata_loop_slow(ecu_core_ctx_t *ctx)
   ctx->runtime.global.misc.calc_tick = time_now_us();
 
   calcdata_inputs_read(ctx);
-  calcdata_virtual_prepare_write(ctx);
 
   calcdata_plan_process(ctx);
   calcdata_inputs_write(ctx);

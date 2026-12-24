@@ -9,7 +9,6 @@
 #include "EngineState/calcdata_engine_state.h"
 #include "calcdata_scheduler.h"
 #include "config_global.h"
-#include "EngineState/calcdata_engine_internal.h"
 
 typedef enum {
   CALCDATA_ENGINE_RUNNING_TIME_INPUT_RUNUP_FLAG = 0,
@@ -66,18 +65,20 @@ static void engine_time(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
   const ecu_core_runtime_value_ctx_t *runup = step->inputs[CALCDATA_ENGINE_RUNNING_TIME_INPUT_RUNUP_FLAG].value;
-  float total = engine_internal(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNED_TIME_OVERALL);
-  float current = engine_internal(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RUNNING_TIME_CURRENT);
+  float total = ctx->runtime.state.global.total;
+  float current = ctx->runtime.state.global.current;
   time_us_t now = ctx->runtime.global.misc.calc_tick;
-  float delta = time_diff(now, ctx->runtime.global.misc.calc_tick_last) * TIME_S_IN_US;
+  float delta = time_diff(now, ctx->runtime.state.global.calc_tick_last) * TIME_S_IN_US;
 
-  ctx->runtime.global.misc.calc_tick_last = now;
+  ctx->runtime.state.global.calc_tick_last = now;
   if(ecu_get_value_safe(runup, 0)) {
     current += delta;
     total += delta;
   } else {
     current = 0.0f;
   }
+  ctx->runtime.state.global.total = total;
+  ctx->runtime.state.global.current = current;
   calcdata_step_publish(ctx, step, CALCDATA_ENGINE_RUNNING_TIME_OUTPUT_RUNNING_TIME_CURRENT, (ecu_core_runtime_value_ctx_t) {
       .value = current,
       .valid = true

@@ -623,6 +623,24 @@ error_t ecu_config_common_get_source_parameter_ptr_by_id(ecu_config_parameter_id
   return err;
 }
 
+#ifdef CORE_CM7
+error_t ecu_config_common_get_parameter_index_by_id(ecu_config_parameter_id_t id, uint32_t *index)
+{
+  ecu_core_runtime_value_ctx_t *value;
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(index == NULL, err = E_PARAM);
+    err = ecu_config_common_get_parameter_ptr_by_id(id, &value);
+    BREAK_IF(err != E_OK);
+
+    *index = value - ecu_config_common_ctx.shareable.sources[ECU_COMMON_OVERALL_SOURCE_FINAL].values;
+  } while(0);
+
+  return err;
+}
+#endif /* CORE_CM7 */
+
 error_t ecu_config_common_get_parameter_ptr_by_id(ecu_config_parameter_id_t id, ecu_core_runtime_value_ctx_t **ptr)
 {
   return ecu_config_common_get_source_parameter_ptr_by_id(id, ECU_COMMON_OVERALL_SOURCE_FINAL, ptr);

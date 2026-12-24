@@ -63,6 +63,10 @@ static const ecu_config_calcdata_setup_t cfg_setup = {
             },
         },
     },
+    .injection_mass_failsafe = {
+        .value = 0.0f,
+        .valid = false
+    },
     .air_calc_model = {
         .normal_conditions = {
             .air_temperature = 20.0f,

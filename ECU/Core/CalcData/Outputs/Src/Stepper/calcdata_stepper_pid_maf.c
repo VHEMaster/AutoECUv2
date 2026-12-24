@@ -127,7 +127,7 @@ static void stepper_pid_maf(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_calcdata_instance_t *step = userdata;
   ecu_bank_t bank = step->location.bank;
   const ecu_config_calcdata_setup_idle_t *idle = &ctx->calibration->calcdata.setup.idle;
-  math_pid_ctx_t *pid = &ctx->runtime.banked.misc.banks[bank].stepper.pid_maf;
+  math_pid_ctx_t *pid = &ctx->runtime.state.banks[bank].stepper.pid_maf;
   bool enabled = idle->regulator_mode == CALCDATA_IDLE_REGULATOR_STEPPER && idle->use_reg_pid_maf &&
       stepper_channel(ctx, bank) < ECU_DEVICE_STEPPER_MAX;
   float feedback = calcdata_idle_feedback(pid, step, idle->reg_pid_maf_min, idle->reg_pid_maf_max, enabled,

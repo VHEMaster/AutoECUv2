@@ -129,7 +129,7 @@ static void etc_pid_rpm(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_calcdata_instance_t *step = userdata;
   ecu_bank_t bank = step->location.bank;
   const ecu_config_calcdata_setup_idle_t *idle = &ctx->calibration->calcdata.setup.idle;
-  math_pid_ctx_t *pid = &ctx->runtime.banked.misc.banks[bank].etc.pid_rpm;
+  math_pid_ctx_t *pid = &ctx->runtime.state.banks[bank].etc.pid_rpm;
   bool enabled = idle->regulator_mode == CALCDATA_IDLE_REGULATOR_ETC && idle->use_reg_pid_rpm &&
       etc_channel(ctx, bank) < ECU_MODULE_ETC_MAX;
   float feedback = calcdata_idle_feedback(pid, step, idle->reg_pid_rpm_min, idle->reg_pid_rpm_max, enabled,

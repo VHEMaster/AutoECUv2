@@ -88,13 +88,15 @@ static void fuel_afterstart(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_runtime_value_ctx_t *duration = step->inputs[CALCDATA_INJECTION_AFTERSTART_INPUT_STARTUP_COLD_INJ_TIME].value;
   const ecu_core_runtime_value_ctx_t *correction = step->inputs[CALCDATA_INJECTION_AFTERSTART_INPUT_STARTUP_COLD_INJ_CORR].value;
   float factor = 1.0f;
+  bool valid = duration->valid && total->valid;
 
   if(duration->value > 0.0f && total->value < duration->value) {
+    valid &= correction->valid;
     factor += correction->value * (1.0f - total->value / duration->value);
   }
   calcdata_step_publish(ctx, step, CALCDATA_INJECTION_AFTERSTART_OUTPUT_AFTERSTART, (ecu_core_runtime_value_ctx_t) {
       .value = factor,
-      .valid = true
+      .valid = valid
   });
 }
 

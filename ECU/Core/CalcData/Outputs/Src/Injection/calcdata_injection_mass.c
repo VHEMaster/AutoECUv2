@@ -154,19 +154,24 @@ static void fuel_mass(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_runtime_value_ctx_t *duration = step->inputs[CALCDATA_INJECTION_MASS_INPUT_STARTUP_RUNUP_INJ_DURATION].value;
   float mass = startup->value;
   float factor = 0.0f;
+  bool valid = startup->valid;
+  ecu_core_runtime_value_ctx_t result;
 
   if(ecu_get_value_safe(runup, 0)) {
+    valid = base->valid && cold->valid && warm->valid;
     mass = base->value * cold->value * warm->value;
     factor = 1.0f;
-    if(mass < small->value && duration->value > 0.0f && elapsed->value < duration->value) {
+    if(small->valid && duration->valid && elapsed->valid && mass < small->value && duration->value > 0.0f && elapsed->value < duration->value) {
       factor = elapsed->value / duration->value;
       mass = BLEND(small->value, mass, factor);
     }
   }
-  calcdata_step_publish(ctx, step, CALCDATA_INJECTION_MASS_OUTPUT_MASS, (ecu_core_runtime_value_ctx_t) {
-      .value = mass,
-      .valid = true
-  });
+  result = ctx->calibration->calcdata.setup.injection_mass_failsafe;
+  if(runup->valid && valid && mass > 0.0f) {
+    result.value = mass;
+    result.valid = true;
+  }
+  calcdata_step_publish(ctx, step, CALCDATA_INJECTION_MASS_OUTPUT_MASS, result);
   calcdata_step_publish(ctx, step, CALCDATA_INJECTION_MASS_OUTPUT_RUNUP_FACTOR, (ecu_core_runtime_value_ctx_t) {
       .value = factor,
       .valid = true

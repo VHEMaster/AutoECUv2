@@ -13,7 +13,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_2D,
         .table_index = ECU_CONFIG_TABLE_2D_16X16_2,
         .interpolation_limit = true,
-        .failsafe = 1.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_IO,
@@ -43,7 +46,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_12,
         .interpolation_limit = true,
-        .failsafe = 1.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -60,7 +66,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_13,
         .interpolation_limit = true,
-        .failsafe = 1.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -77,7 +86,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_2D,
         .table_index = ECU_CONFIG_TABLE_2D_32X32_0,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_IO,
@@ -107,7 +119,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_2D,
         .table_index = ECU_CONFIG_TABLE_2D_32X32_1,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_IO,
@@ -137,7 +152,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_2D,
         .table_index = ECU_CONFIG_TABLE_2D_32X32_2,
         .interpolation_limit = true,
-        .failsafe = 10.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_IO,
@@ -167,7 +185,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_2D,
         .table_index = ECU_CONFIG_TABLE_2D_16X16_0,
         .interpolation_limit = true,
-        .failsafe = 12.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_IO,
@@ -197,7 +218,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_2D,
         .table_index = ECU_CONFIG_TABLE_2D_16X16_1,
         .interpolation_limit = true,
-        .failsafe = 360.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_IO,
@@ -227,7 +251,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_14,
         .interpolation_limit = true,
-        .failsafe = 10.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -241,7 +268,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_15,
         .interpolation_limit = true,
-        .failsafe = 100.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -255,7 +285,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_16,
         .interpolation_limit = true,
-        .failsafe = 1.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -269,7 +302,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_17,
         .interpolation_limit = true,
-        .failsafe = 130.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -283,7 +319,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_18,
         .interpolation_limit = true,
-        .failsafe = 20.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -297,7 +336,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_19,
         .interpolation_limit = true,
-        .failsafe = 0.5f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -311,7 +353,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_20,
         .interpolation_limit = true,
-        .failsafe = 0.5f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -325,7 +370,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_55,
         .interpolation_limit = true,
-        .failsafe = 0.5f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -339,7 +387,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_21,
         .interpolation_limit = true,
-        .failsafe = 1.20f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -353,7 +404,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_22,
         .interpolation_limit = true,
-        .failsafe = 1.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -367,7 +421,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_23,
         .interpolation_limit = true,
-        .failsafe = 5.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -381,7 +438,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_24,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -395,7 +455,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_25,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -409,7 +472,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_26,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -423,7 +489,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_27,
         .interpolation_limit = true,
-        .failsafe = 1000.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -437,7 +506,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_28,
         .interpolation_limit = true,
-        .failsafe = 10.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -451,7 +523,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_29,
         .interpolation_limit = true,
-        .failsafe = 20.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -465,7 +540,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_30,
         .interpolation_limit = false,
-        .failsafe = 10.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_IO,
@@ -484,7 +562,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_54,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_IO,
@@ -503,7 +584,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_33,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -520,7 +604,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_34,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -537,7 +624,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_35,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -554,7 +644,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_36,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -571,7 +664,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_37,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -588,7 +684,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_38,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -605,7 +704,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_39,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -622,7 +724,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_40,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -639,7 +744,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_41,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -656,7 +764,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_42,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -673,7 +784,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_43,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -690,7 +804,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_44,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -707,7 +824,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_45,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -724,7 +844,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_46,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -741,7 +864,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_47,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_BANK,
@@ -758,7 +884,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_48,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -772,13 +901,19 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_FAILSAFE,
         .table_index = ECU_CONFIG_TABLE_NONE,
         .interpolation_limit = false,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
     },
     [CALCDATA_TABLE_ETC_STARTUP_POS] = {
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_49,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -792,7 +927,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_50,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -806,7 +944,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_51,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -820,7 +961,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_52,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -834,7 +978,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_53,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_IO,
@@ -853,13 +1000,19 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_FAILSAFE,
         .table_index = ECU_CONFIG_TABLE_NONE,
         .interpolation_limit = false,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
     },
     [CALCDATA_TABLE_STEPPER_IDLEVALVE_STARTUP_POS] = {
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_56,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -873,7 +1026,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_57,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -887,7 +1043,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_58,
         .interpolation_limit = true,
-        .failsafe = 0.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_GLOBAL,
@@ -901,7 +1060,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_59,
         .interpolation_limit = true,
-        .failsafe = -10.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_IO,
@@ -920,7 +1082,10 @@ static const ecu_config_calcdata_table_t ecu_calcdata_default_tables[CALCDATA_TA
         .type = CALCDATA_OUTPUT_TYPE_1D,
         .table_index = ECU_CONFIG_TABLE_1D_16_60,
         .interpolation_limit = true,
-        .failsafe = -50.0f,
+        .failsafe = {
+            .value = 0.0f,
+            .valid = false
+        },
         .axis_x = {
             .parameter = {
                 .address = CALCDATA_ADDRESS_IO,

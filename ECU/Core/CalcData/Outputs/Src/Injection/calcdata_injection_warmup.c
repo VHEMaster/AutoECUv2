@@ -77,7 +77,7 @@ static void fuel_warmup(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_runtime_value_ctx_t *correction = step->inputs[CALCDATA_INJECTION_WARMUP_INPUT_WARMUP_IDLE_INJ_CORR].value;
   calcdata_step_publish(ctx, step, CALCDATA_INJECTION_WARMUP_OUTPUT_WARMUP, (ecu_core_runtime_value_ctx_t) {
       .value = ecu_get_value_safe(idle, 0) ? 1.0f + correction->value : 1.0f,
-      .valid = true
+      .valid = idle->valid && (!idle->value || correction->valid)
   });
 }
 

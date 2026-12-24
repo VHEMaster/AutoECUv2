@@ -53,6 +53,10 @@ typedef enum {
   CALCDATA_AIR_CALC_MODEL_SOURCE_MAP,
   CALCDATA_AIR_CALC_MODEL_SOURCE_TPS,
   CALCDATA_AIR_CALC_MODEL_SOURCE_MAF,
+  CALCDATA_AIR_CALC_MODEL_SOURCE_MAP_TPS,
+  CALCDATA_AIR_CALC_MODEL_SOURCE_MAP_MAF,
+  CALCDATA_AIR_CALC_MODEL_SOURCE_TPS_MAF,
+  CALCDATA_AIR_CALC_MODEL_SOURCE_MAP_TPS_MAF,
   CALCDATA_AIR_CALC_MODEL_SOURCE_MAX
 }ecu_config_calcdata_setup_air_calc_model_source_type_t;
 
@@ -167,6 +171,7 @@ typedef struct {
     float startup_large_revs;
     float startup_large_to_small_trans_revs;
     float startup_transition_reset;
+    ecu_core_runtime_value_ctx_t injection_mass_failsafe;
 }ecu_config_calcdata_setup_t;
 
 typedef enum {
@@ -178,7 +183,8 @@ typedef enum {
 }ecu_config_calcdata_source_policy_t;
 
 typedef struct {
-    ecu_config_calcdata_source_policy_t instances[ECU_COMMON_ENTITY_MAX][ECU_ENTITY_TYPE_MAX][ECU_ENTITY_INSTANCE_MAX][ECU_COMMON_READ_WRITE_MAX];
+    // Indexed by the common runtime layout (source_index[rw] + parameter).
+    uint8_t parameters[1024];
 }ecu_config_calcdata_source_policies_t;
 
 typedef struct {

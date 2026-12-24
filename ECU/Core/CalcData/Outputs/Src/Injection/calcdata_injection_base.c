@@ -85,7 +85,7 @@ static void fuel_base(ecu_core_ctx_t *ctx, const void *userdata)
   }
   calcdata_step_publish(ctx, step, CALCDATA_INJECTION_BASE_OUTPUT_BASE_MASS, (ecu_core_runtime_value_ctx_t) {
       .value = mass,
-      .valid = true
+      .valid = mass > 0.0f
   });
 }
 

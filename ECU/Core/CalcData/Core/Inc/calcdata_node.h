@@ -50,6 +50,7 @@ typedef error_t (*ecu_core_calcdata_step_configure_func_t)(
 typedef struct {
     ecu_core_calcdata_step_id_t id;
     ecu_core_calcdata_scope_t scope;
+    time_delta_ms_t interval_ms; // One call per ms. Both 0 and 1 run every call.
 
     ecu_core_calcdata_step_process_func_t process;
     ecu_core_calcdata_step_configure_func_t configure;
@@ -79,10 +80,11 @@ typedef struct ecu_core_calcdata_node_tag {
 typedef struct {
     ecu_core_calcdata_step_process_func_t process;
     const void *userdata;
+    time_delta_ms_t remaining;
 }ecu_core_calcdata_execution_item_t;
 
 typedef struct {
-    const ecu_core_calcdata_execution_item_t *items;
+    ecu_core_calcdata_execution_item_t *items;
     uint32_t count;
 }ecu_core_calcdata_execution_plan_t;
 

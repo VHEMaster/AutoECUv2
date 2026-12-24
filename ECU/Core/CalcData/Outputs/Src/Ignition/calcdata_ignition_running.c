@@ -112,19 +112,24 @@ static void spark_running(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_runtime_value_ctx_t *initial = step->inputs[CALCDATA_IGNITION_RUNNING_INPUT_IDLE_INITIAL_IGNITION_ADVANCE].value;
   const ecu_core_runtime_value_ctx_t *position = step->inputs[CALCDATA_IGNITION_RUNNING_INPUT_POS_IDLE_FLAG].value;
   const ecu_config_calcdata_setup_idle_t *idle = &ctx->calibration->calcdata.setup.idle;
+  bool valid = advance->valid;
+  bool low_valid = idle->use_initial_ign_advance ? initial->valid : valid;
   float value = advance->value;
   float low = idle->use_initial_ign_advance ? initial->value : value;
 
   if(ecu_get_value_safe(position, 0)) {
+    valid = low_valid;
     value = low;
   } else if(idle->ignition_ctrl_source == CALCDATA_IDLE_IGN_CTRL_SRC_APS && aps->valid) {
+    valid &= low_valid;
     value = BLEND(value, low, aps->value);
   } else if(idle->ignition_ctrl_source == CALCDATA_IDLE_IGN_CTRL_SRC_TPS && tps->valid) {
+    valid &= low_valid;
     value = BLEND(value, low, tps->value);
   }
   calcdata_step_publish(ctx, step, CALCDATA_IGNITION_RUNNING_OUTPUT_RUNNING, (ecu_core_runtime_value_ctx_t) {
       .value = value,
-      .valid = true
+      .valid = valid
   });
 }
 

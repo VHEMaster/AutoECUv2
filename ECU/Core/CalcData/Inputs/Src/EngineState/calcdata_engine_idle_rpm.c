@@ -9,7 +9,6 @@
 #include "EngineState/calcdata_engine_idle.h"
 #include "calcdata_scheduler.h"
 #include "config_global.h"
-#include "EngineState/calcdata_engine_internal.h"
 
 typedef enum {
   CALCDATA_ENGINE_IDLE_RPM_INPUT_RUNUP_FLAG = 0,
@@ -118,7 +117,7 @@ static void engine_idle_rpm(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_calcdata_instance_t *step = userdata;
   const ecu_core_runtime_value_ctx_t *rpm = step->inputs[CALCDATA_ENGINE_IDLE_RPM_INPUT_RPM].value;
   bool running = ecu_get_value_safe(step->inputs[CALCDATA_ENGINE_IDLE_RPM_INPUT_RUNUP_FLAG].value, 0);
-  bool high = running && engine_internal(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_RPM_IDLE_FLAG);
+  bool high = running && ctx->runtime.state.global.idle_rpm;
   bool speed = rpm->valid;
   ecu_core_calcdata_engine_idle_rpm_bank_input_t selection = high ?
       CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_THRESHOLD_HIGH : CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_THRESHOLD_LOW;
@@ -130,6 +129,7 @@ static void engine_idle_rpm(ecu_core_ctx_t *ctx, const void *userdata)
     threshold = step->inputs[offset + selection].value;
     speed &= threshold->valid && rpm->value <= threshold->value;
   }
+  ctx->runtime.state.global.idle_rpm = speed;
   calcdata_step_publish(ctx, step, CALCDATA_ENGINE_IDLE_RPM_OUTPUT_RPM_IDLE_FLAG, (ecu_core_runtime_value_ctx_t) {
       .value = speed,
       .valid = true

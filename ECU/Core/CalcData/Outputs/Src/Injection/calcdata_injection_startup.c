@@ -102,10 +102,13 @@ static void fuel_startup(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_config_calcdata_setup_t *setup = &ctx->calibration->calcdata.setup;
   float delta = count->value - setup->startup_large_revs;
   float mass = large->value;
+  bool valid = large->valid;
 
   if(delta >= setup->startup_large_to_small_trans_revs) {
+    valid = small->valid;
     mass = small->value;
   } else if(delta >= 0.0f) {
+    valid &= small->valid;
     mass = BLEND(large->value, small->value, delta / setup->startup_large_to_small_trans_revs);
   }
   if(position->valid) {
@@ -113,7 +116,7 @@ static void fuel_startup(ecu_core_ctx_t *ctx, const void *userdata)
   }
   calcdata_step_publish(ctx, step, CALCDATA_INJECTION_STARTUP_OUTPUT_STARTUP_MASS, (ecu_core_runtime_value_ctx_t) {
       .value = mass,
-      .valid = true
+      .valid = count->valid && valid
   });
 }
 

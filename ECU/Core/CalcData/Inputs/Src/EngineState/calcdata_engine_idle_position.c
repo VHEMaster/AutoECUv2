@@ -9,7 +9,6 @@
 #include "EngineState/calcdata_engine_idle.h"
 #include "calcdata_scheduler.h"
 #include "config_global.h"
-#include "EngineState/calcdata_engine_internal.h"
 
 typedef enum {
   CALCDATA_ENGINE_IDLE_POSITION_OUTPUT_POS_IDLE_FLAG = 0,
@@ -94,7 +93,7 @@ static void engine_idle_position(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
   const ecu_config_calcdata_setup_idle_t *idle = &ctx->calibration->calcdata.setup.idle;
-  float limit = engine_internal(ctx, ECU_CALCDATA_GLOBAL_READ_PARAM_POS_IDLE_FLAG) ? idle->pos_flag_thr_h : idle->pos_flag_thr_l;
+  float limit = ctx->runtime.state.global.idle_position ? idle->pos_flag_thr_h : idle->pos_flag_thr_l;
   bool position = step->inputs_count > 0;
   const ecu_core_runtime_value_ctx_t *input;
 
@@ -102,6 +101,7 @@ static void engine_idle_position(ecu_core_ctx_t *ctx, const void *userdata)
     input = step->inputs[i].value;
     position &= input->valid && input->value <= limit;
   }
+  ctx->runtime.state.global.idle_position = position;
   calcdata_step_publish(ctx, step, CALCDATA_ENGINE_IDLE_POSITION_OUTPUT_POS_IDLE_FLAG, (ecu_core_runtime_value_ctx_t) {
       .value = position,
       .valid = true
