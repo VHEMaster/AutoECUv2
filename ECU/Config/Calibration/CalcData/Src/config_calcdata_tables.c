@@ -1103,7 +1103,7 @@ static const ecu_config_calcdata_tables_t ecu_calcdata_default_tables = {
         },
     },
     .banks = {
-        [0] = {
+        [ECU_BANK_1] = {
             [CALCDATA_TABLE_BANK_IGNITION_ADDITIVE] = {
                 .type = CALCDATA_OUTPUT_TYPE_2D,
                 .table_index = ECU_CONFIG_TABLE_2D_16X16_12,
@@ -1171,7 +1171,7 @@ static const ecu_config_calcdata_tables_t ecu_calcdata_default_tables = {
                 },
             },
         },
-        [1] = {
+        [ECU_BANK_2] = {
             [CALCDATA_TABLE_BANK_IGNITION_ADDITIVE] = {
                 .type = CALCDATA_OUTPUT_TYPE_2D,
                 .table_index = ECU_CONFIG_TABLE_2D_16X16_13,
@@ -1241,7 +1241,7 @@ static const ecu_config_calcdata_tables_t ecu_calcdata_default_tables = {
         },
     },
     .cylinders = {
-        [0] = {
+        [ECU_CYLINDER_1] = {
             [CALCDATA_TABLE_CYLINDER_IGNITION_ADDITIVE] = {
                 .type = CALCDATA_OUTPUT_TYPE_2D,
                 .table_index = ECU_CONFIG_TABLE_2D_8X8_0,
@@ -1309,7 +1309,7 @@ static const ecu_config_calcdata_tables_t ecu_calcdata_default_tables = {
                 },
             },
         },
-        [1] = {
+        [ECU_CYLINDER_2] = {
             [CALCDATA_TABLE_CYLINDER_IGNITION_ADDITIVE] = {
                 .type = CALCDATA_OUTPUT_TYPE_2D,
                 .table_index = ECU_CONFIG_TABLE_2D_8X8_1,
@@ -1377,7 +1377,7 @@ static const ecu_config_calcdata_tables_t ecu_calcdata_default_tables = {
                 },
             },
         },
-        [2] = {
+        [ECU_CYLINDER_3] = {
             [CALCDATA_TABLE_CYLINDER_IGNITION_ADDITIVE] = {
                 .type = CALCDATA_OUTPUT_TYPE_2D,
                 .table_index = ECU_CONFIG_TABLE_2D_8X8_2,
@@ -1445,7 +1445,7 @@ static const ecu_config_calcdata_tables_t ecu_calcdata_default_tables = {
                 },
             },
         },
-        [3] = {
+        [ECU_CYLINDER_4] = {
             [CALCDATA_TABLE_CYLINDER_IGNITION_ADDITIVE] = {
                 .type = CALCDATA_OUTPUT_TYPE_2D,
                 .table_index = ECU_CONFIG_TABLE_2D_8X8_3,
@@ -1513,7 +1513,7 @@ static const ecu_config_calcdata_tables_t ecu_calcdata_default_tables = {
                 },
             },
         },
-        [4] = {
+        [ECU_CYLINDER_5] = {
             [CALCDATA_TABLE_CYLINDER_IGNITION_ADDITIVE] = {
                 .type = CALCDATA_OUTPUT_TYPE_2D,
                 .table_index = ECU_CONFIG_TABLE_2D_8X8_4,
@@ -1581,7 +1581,7 @@ static const ecu_config_calcdata_tables_t ecu_calcdata_default_tables = {
                 },
             },
         },
-        [5] = {
+        [ECU_CYLINDER_6] = {
             [CALCDATA_TABLE_CYLINDER_IGNITION_ADDITIVE] = {
                 .type = CALCDATA_OUTPUT_TYPE_2D,
                 .table_index = ECU_CONFIG_TABLE_2D_8X8_5,
@@ -1649,7 +1649,7 @@ static const ecu_config_calcdata_tables_t ecu_calcdata_default_tables = {
                 },
             },
         },
-        [6] = {
+        [ECU_CYLINDER_7] = {
             [CALCDATA_TABLE_CYLINDER_IGNITION_ADDITIVE] = {
                 .type = CALCDATA_OUTPUT_TYPE_2D,
                 .table_index = ECU_CONFIG_TABLE_2D_8X8_6,
@@ -1717,7 +1717,7 @@ static const ecu_config_calcdata_tables_t ecu_calcdata_default_tables = {
                 },
             },
         },
-        [7] = {
+        [ECU_CYLINDER_8] = {
             [CALCDATA_TABLE_CYLINDER_IGNITION_ADDITIVE] = {
                 .type = CALCDATA_OUTPUT_TYPE_2D,
                 .table_index = ECU_CONFIG_TABLE_2D_8X8_7,

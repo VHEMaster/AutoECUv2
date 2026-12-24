@@ -11,7 +11,7 @@
 
 #include "config_global.h"
 
-STATIC_ASSERT(ECU_CONFIG_PARAMETERS_MAX <= ITEMSOF(((ecu_config_calcdata_source_policies_t *)0)->parameters),
+STATIC_ASSERT(ECU_CONFIG_PARAMETERS_MAX <= CALCDATA_SOURCE_POLICIES_MAX,
     "CalcData source policy capacity");
 
 error_t ecu_calibration_calcdata_source_policies_get_default_config(ecu_calibration_instance_t instance, ecu_config_calcdata_source_policies_t *config)

@@ -35,9 +35,7 @@ error_t ecu_config_common_set_external_parameter(ecu_config_parameter_id_t id, c
 
 error_t ecu_config_common_get_source_parameter_ptr_by_id(ecu_config_parameter_id_t id,
     ecu_config_common_overall_source_t source, ecu_core_runtime_value_ctx_t **parameter);
-#ifdef CORE_CM7
 error_t ecu_config_common_get_parameter_index_by_id(ecu_config_parameter_id_t id, uint32_t *index);
-#endif /* CORE_CM7 */
 error_t ecu_config_common_get_parameter_ptr_by_id(ecu_config_parameter_id_t id, ecu_core_runtime_value_ctx_t **parameter);
 error_t ecu_config_common_get_parameter_value_by_id(ecu_config_parameter_id_t id, ecu_core_runtime_value_ctx_t *parameter);
 

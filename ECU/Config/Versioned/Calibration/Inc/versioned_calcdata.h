@@ -13,6 +13,7 @@
 #include "config_common_types.h"
 
 #define CALCDATA_MULTIMAP_OVERRIDES_MAX 16
+#define CALCDATA_SOURCE_POLICIES_MAX 1024
 
 typedef enum {
   CALCDATA_MULTIMAP_BASE = 0,
@@ -184,8 +185,11 @@ typedef enum {
 
 typedef struct {
     // Indexed by the common runtime layout (source_index[rw] + parameter).
-    uint8_t parameters[1024];
+    uint8_t parameters[CALCDATA_SOURCE_POLICIES_MAX];
 }ecu_config_calcdata_source_policies_t;
+
+STATIC_ASSERT(sizeof(ecu_config_calcdata_source_policies_t) == CALCDATA_SOURCE_POLICIES_MAX,
+    "CalcData source policy layout");
 
 typedef struct {
     uint32_t count;

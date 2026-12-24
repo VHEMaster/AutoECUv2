@@ -567,8 +567,7 @@ error_t ecu_config_common_get_entity_type_instance_params(ecu_config_common_enti
   return err;
 }
 
-error_t ecu_config_common_get_source_parameter_ptr_by_id(ecu_config_parameter_id_t id,
-    ecu_config_common_overall_source_t source, ecu_core_runtime_value_ctx_t **ptr)
+error_t ecu_config_common_get_parameter_index_by_id(ecu_config_parameter_id_t id, uint32_t *index)
 {
   error_t err = E_OK;
   ecu_config_common_shareable_ctx_t *shareable;
@@ -592,8 +591,7 @@ error_t ecu_config_common_get_source_parameter_ptr_by_id(ecu_config_parameter_id
 #endif /* CORE_CM4 */
 
   do {
-    BREAK_IF_ACTION(ptr == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(source >= shareable->layout.sources_count, err = E_PARAM);
+    BREAK_IF_ACTION(index == NULL, err = E_PARAM);
     BREAK_IF_ACTION(entity >= shareable->layout.source.entity_count, err = E_PARAM);
     BREAK_IF_ACTION(read_write >= ECU_COMMON_READ_WRITE_MAX, err = E_PARAM);
 
@@ -610,36 +608,42 @@ error_t ecu_config_common_get_source_parameter_ptr_by_id(ecu_config_parameter_id
     BREAK_IF_ACTION(parameter >= type_ctx->readwrite[read_write].params_count, err = E_PARAM);
     BREAK_IF_ACTION(parameter >= shareable->layout.source_capacity - param_first_index, err = E_PARAM);
 
-#ifdef CORE_CM7
-    *ptr = &shareable->sources[source].values[param_first_index + parameter];
-#endif /* CORE_CM7 */
-
-#ifdef CORE_CM4
-    *ptr = &((ecu_core_runtime_value_ctx_t *)((void *)shareable->values + source * shareable->layout.source_stride_bytes))[param_first_index + parameter];
-#endif /* CORE_CM4 */
-
+    *index = param_first_index + parameter;
   } while(0);
 
   return err;
 }
 
-#ifdef CORE_CM7
-error_t ecu_config_common_get_parameter_index_by_id(ecu_config_parameter_id_t id, uint32_t *index)
+error_t ecu_config_common_get_source_parameter_ptr_by_id(ecu_config_parameter_id_t id,
+    ecu_config_common_overall_source_t source, ecu_core_runtime_value_ctx_t **ptr)
 {
-  ecu_core_runtime_value_ctx_t *value;
   error_t err = E_OK;
+  ecu_config_common_shareable_ctx_t *shareable;
+  uint32_t index;
 
   do {
-    BREAK_IF_ACTION(index == NULL, err = E_PARAM);
-    err = ecu_config_common_get_parameter_ptr_by_id(id, &value);
+    BREAK_IF_ACTION(ptr == NULL, err = E_PARAM);
+    err = ecu_config_common_get_parameter_index_by_id(id, &index);
     BREAK_IF(err != E_OK);
 
-    *index = value - ecu_config_common_ctx.shareable.sources[ECU_COMMON_OVERALL_SOURCE_FINAL].values;
+#ifdef CORE_CM7
+    shareable = &ecu_config_common_ctx.shareable;
+#endif /* CORE_CM7 */
+#ifdef CORE_CM4
+    shareable = ecu_config_common_ctx.sharedmemory;
+#endif /* CORE_CM4 */
+    BREAK_IF_ACTION(source >= shareable->layout.sources_count, err = E_PARAM);
+
+#ifdef CORE_CM7
+    *ptr = &shareable->sources[source].values[index];
+#endif /* CORE_CM7 */
+#ifdef CORE_CM4
+    *ptr = &((ecu_core_runtime_value_ctx_t *)((void *)shareable->values + source * shareable->layout.source_stride_bytes))[index];
+#endif /* CORE_CM4 */
   } while(0);
 
   return err;
 }
-#endif /* CORE_CM7 */
 
 error_t ecu_config_common_get_parameter_ptr_by_id(ecu_config_parameter_id_t id, ecu_core_runtime_value_ctx_t **ptr)
 {
@@ -726,56 +730,14 @@ void ecu_config_common_external_read(void)
 error_t ecu_config_common_get_parameter_value_by_id(ecu_config_parameter_id_t id, ecu_core_runtime_value_ctx_t *ptr)
 {
   error_t err = E_OK;
-  ecu_config_common_shareable_ctx_t *shareable;
-  ecu_config_common_shareable_layout_entity_ctx_t *entity_ctx;
-  ecu_config_common_shareable_layout_type_ctx_t *type_ctx;
-  ecu_config_common_shareable_layout_instance_ctx_t *instance_ctx;
-  uint32_t param_first_index, param_index;
-  ecu_config_common_overall_source_t source = ECU_COMMON_OVERALL_SOURCE_FINAL;
-
-  ecu_config_common_entity_parameter_t parameter = id.bitfield.parameter;
-  ecu_config_common_entity_instance_t instance = id.bitfield.instance;
-  ecu_config_common_entity_type_t type = id.bitfield.type;
-  ecu_config_common_read_write_t read_write = id.bitfield.read_write;
-  ecu_config_common_entity_t entity = id.bitfield.entity;
-
-#ifdef CORE_CM7
-  shareable = &ecu_config_common_ctx.shareable;
-#endif /* CORE_CM7 */
-#ifdef CORE_CM4
-  RETURN_IF(ecu_config_common_ctx.ipc_initialized != true, E_NOTRDY);
-  shareable = ecu_config_common_ctx.sharedmemory;
-#endif /* CORE_CM4 */
+  ecu_core_runtime_value_ctx_t *value;
 
   do {
     BREAK_IF_ACTION(ptr == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(source >= shareable->layout.sources_count, err = E_PARAM);
-    BREAK_IF_ACTION(entity >= shareable->layout.source.entity_count, err = E_PARAM);
-    BREAK_IF_ACTION(read_write >= ECU_COMMON_READ_WRITE_MAX, err = E_PARAM);
+    err = ecu_config_common_get_parameter_ptr_by_id(id, &value);
+    BREAK_IF(err != E_OK);
 
-    entity_ctx = &shareable->layout.source.entities[entity];
-    BREAK_IF_ACTION(type >= entity_ctx->type_count, err = E_PARAM);
-
-    type_ctx = &entity_ctx->types[type];
-    BREAK_IF_ACTION(instance >= type_ctx->instance_count, err = E_PARAM);
-
-    instance_ctx = &type_ctx->instances[instance];
-    param_first_index = instance_ctx->readwrite[read_write].param_first_index;
-    BREAK_IF_ACTION(param_first_index >= shareable->layout.source_capacity, err = E_FAULT);
-
-    BREAK_IF_ACTION(parameter >= type_ctx->readwrite[read_write].params_count, err = E_PARAM);
-    param_index = param_first_index + parameter;
-
-    BREAK_IF_ACTION(param_index >= shareable->layout.source_capacity, err = E_PARAM);
-
-#ifdef CORE_CM7
-    *ptr = shareable->sources[ECU_COMMON_OVERALL_SOURCE_FINAL].values[param_index];
-#endif /* CORE_CM7 */
-
-#ifdef CORE_CM4
-    *ptr = ((ecu_core_runtime_value_ctx_t *)((void *)shareable->values + source * shareable->layout.source_stride_bytes))[param_index];
-#endif /* CORE_CM4 */
-
+    *ptr = *value;
   } while(0);
 
   return err;
