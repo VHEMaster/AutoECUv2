@@ -16,7 +16,7 @@ typedef struct {
     const ecu_core_runtime_value_ctx_t *value;
 }ecu_core_calcdata_binding_t;
 
-error_t calcdata_resolve(const ecu_core_ctx_t *ctx, ecu_bank_t bank,
+error_t calcdata_resolve(const ecu_core_ctx_t *ctx, ecu_bank_t bank, ecu_cylinder_t cylinder,
     const ecu_core_calcdata_parameter_ref_t *ref, ecu_core_calcdata_binding_t *binding);
 
 #endif /* CORE_CALCDATA_CORE_INC_CALCDATA_RESOLVER_H_ */

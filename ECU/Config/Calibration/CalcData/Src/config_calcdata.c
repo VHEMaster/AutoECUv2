@@ -10,6 +10,7 @@
 #include "config_calibration.h"
 #include "versioned_calibration.h"
 
+#include "config_global.h"
 #include "config_calcdata.h"
 #include "flash_memory_layout.h"
 #include "config_calcdata_setup.h"
@@ -25,18 +26,15 @@ STATIC_ASSERT(sizeof(ecu_config_calcdata_table_t) == 64, "Table layout");
 error_t ecu_calibration_calcdata_get_default_config(ecu_calibration_instance_t instance, ecu_config_calcdata_t *config)
 {
   error_t err = E_OK;
-  const ecu_config_calcdata_table_t *tables;
 
   do {
     BREAK_IF_ACTION(config == NULL, err = E_PARAM);
 
-    err = ecu_calibration_calcdata_tables_get_default_config(&tables);
+    err = ecu_calibration_calcdata_tables_get_default_config(&config->tables);
     BREAK_IF(err != E_OK);
 
     config->multimaps_count = 0;
     memset(config->multimaps, 0, sizeof(config->multimaps));
-    memcpy(config->tables, tables, sizeof(config->tables));
-
     err = ecu_calibration_calcdata_setup_get_default_config(instance, &config->setup);
     BREAK_IF(err != E_OK);
 

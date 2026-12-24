@@ -1,0 +1,15 @@
+/*
+ * calcdata_air_maf.h
+ *
+ *  Created on: Dec 24, 2026
+ *      Author: VHEMaster
+ */
+
+#ifndef CORE_CALCDATA_AIR_INC_CALCDATA_AIR_MAF_H_
+#define CORE_CALCDATA_AIR_INC_CALCDATA_AIR_MAF_H_
+
+#include "calcdata_node.h"
+
+error_t calcdata_air_maf_get_node(const ecu_core_calcdata_node_t **node);
+
+#endif /* CORE_CALCDATA_AIR_INC_CALCDATA_AIR_MAF_H_ */

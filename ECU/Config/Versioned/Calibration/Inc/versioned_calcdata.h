@@ -194,7 +194,7 @@ typedef struct {
 
 typedef struct {
     ecu_config_calcdata_source_policies_t source_policies;
-    ecu_config_calcdata_table_t tables[CALCDATA_TABLE_MAX];
+    ecu_config_calcdata_tables_t tables;
     ecu_config_calcdata_setup_t setup;
     uint32_t multimaps_count;
     ecu_config_calcdata_multimap_config_t multimaps[CALCDATA_MULTIMAP_MAX - 1];

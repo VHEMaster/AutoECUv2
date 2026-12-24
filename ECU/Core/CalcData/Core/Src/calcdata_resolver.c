@@ -245,7 +245,7 @@ static error_t calcdata_resolve_io(const ecu_config_engine_calibration_t *cal, e
   return err;
 }
 
-error_t calcdata_resolve(const ecu_core_ctx_t *ctx, ecu_bank_t bank,
+error_t calcdata_resolve(const ecu_core_ctx_t *ctx, ecu_bank_t bank, ecu_cylinder_t cylinder,
     const ecu_core_calcdata_parameter_ref_t *ref, ecu_core_calcdata_binding_t *binding)
 {
   ecu_config_parameter_id_t id = {0};
@@ -287,7 +287,16 @@ error_t calcdata_resolve(const ecu_core_ctx_t *ctx, ecu_bank_t bank,
         err = calcdata_resolve_io(ctx->calibration, bank, &ref->io, &id);
         break;
       case CALCDATA_ADDRESS_CYLINDER:
-        err = E_NOTSUPPORT;
+        if(ref->cylinder.instance_mode == CALCDATA_INSTANCE_FIXED) {
+          cylinder = ref->cylinder.instance;
+        } else {
+          BREAK_IF_ACTION(ref->cylinder.instance_mode != CALCDATA_INSTANCE_CURRENT_CYLINDER, err = E_PARAM);
+        }
+        BREAK_IF_ACTION(cylinder >= ctx->calibration->cylinders.cylinders_count, err = E_PARAM);
+        BREAK_IF_ACTION(ref->cylinder.parameter >= ECU_CALCDATA_CYLINDER_READ_PARAM_MAX, err = E_PARAM);
+        id.bitfield.type = ECU_CALCDATA_TYPE_CYLINDER;
+        id.bitfield.instance = cylinder;
+        id.bitfield.parameter = ref->cylinder.parameter;
         break;
       default:
         err = E_PARAM;
@@ -297,8 +306,7 @@ error_t calcdata_resolve(const ecu_core_ctx_t *ctx, ecu_bank_t bank,
     BREAK_IF(err != E_OK);
 
     if(id.bitfield.entity == ECU_COMMON_ENTITY_CALCDATA && id.bitfield.type == ECU_CALCDATA_TYPE_CYLINDER) {
-      err = E_NOTSUPPORT;
-      break;
+      BREAK_IF_ACTION(id.bitfield.instance >= ctx->calibration->cylinders.cylinders_count, err = E_PARAM);
     }
     if(id.bitfield.entity == ECU_COMMON_ENTITY_CALCDATA && id.bitfield.type == ECU_CALCDATA_TYPE_BANK) {
       BREAK_IF_ACTION(id.bitfield.instance >= ctx->calibration->cylinders.banks_count, err = E_PARAM);

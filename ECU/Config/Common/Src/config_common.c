@@ -87,7 +87,7 @@ static error_t ecu_calcdata_get_type_parameters_count_read(ecu_config_common_ent
       *count = ECU_CALCDATA_BANK_READ_PARAM_MAX;
       break;
     case ECU_CALCDATA_TYPE_CYLINDER:
-      *count = 0;
+      *count = ECU_CALCDATA_CYLINDER_READ_PARAM_MAX;
       break;
     default:
       return E_PARAM;

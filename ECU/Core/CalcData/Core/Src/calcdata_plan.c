@@ -41,7 +41,7 @@ static error_t calcdata_plan_register(ecu_core_ctx_t *ctx)
 
   do {
     err = calcdata_nodes_register(&scheduler.registry, node_getters, ITEMSOF(node_getters),
-        ctx->calibration->cylinders.banks_count);
+        &ctx->calibration->cylinders);
     scheduler.diagnostic.location = scheduler.registry.current;
     scheduler.diagnostic.required = scheduler.registry.required;
     scheduler.diagnostic.capacity = scheduler.registry.capacity;
@@ -85,14 +85,14 @@ error_t calcdata_plan_configure(ecu_core_ctx_t *ctx)
     err = calcdata_scheduler_build(ctx, &scheduler);
     BREAK_IF(err != E_OK);
 
-    for(ecu_bank_t bank = 0; bank < ECU_BANK_MAX; bank++) {
-      internal = &ctx->runtime.global
-          .parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].calcdata[ECU_CALCDATA_TYPE_BANK][bank];
-      final = &ctx->runtime.global.parameters.calcdata[ECU_CALCDATA_TYPE_BANK][bank];
-
-      for(uint32_t i = 0; i < final->count[ECU_COMMON_READ]; i++) {
-        internal->params[ECU_COMMON_READ][i].valid = false;
-        final->params[ECU_COMMON_READ][i].valid = false;
+    for(ecu_calcdata_type_t type = 0; type < ECU_CALCDATA_TYPE_MAX; type++) {
+      for(uint32_t j = 0; j < ECU_ENTITY_INSTANCE_MAX; j++) {
+        internal = &ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].calcdata[type][j];
+        final = &ctx->runtime.global.parameters.calcdata[type][j];
+        for(uint32_t i = 0; i < final->count[ECU_COMMON_READ]; i++) {
+          internal->params[ECU_COMMON_READ][i].valid = false;
+          final->params[ECU_COMMON_READ][i].valid = false;
+        }
       }
     }
     ctx->runtime.banked.banked_initialized = false;

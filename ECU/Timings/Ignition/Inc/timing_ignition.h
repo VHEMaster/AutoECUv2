@@ -60,6 +60,7 @@ typedef struct {
 
 typedef struct {
     ignition_runtime_input_ctx_t input_banked[ECU_BANK_MAX];
+    float advance_additive[ECU_CYLINDER_MAX];
 
     bool inhibited;
     float power_voltage;

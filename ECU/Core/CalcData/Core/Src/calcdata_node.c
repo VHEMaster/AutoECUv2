@@ -8,7 +8,7 @@
 #include "calcdata_node.h"
 
 static error_t calcdata_steps_register(ecu_core_calcdata_registry_t *registry,
-    const ecu_core_calcdata_node_t *node, ecu_bank_t banks)
+    const ecu_core_calcdata_node_t *node, const ecu_config_cylinders_t *cylinders)
 {
   error_t err = E_OK;
   ecu_core_calcdata_instance_t *instance;
@@ -18,10 +18,14 @@ static error_t calcdata_steps_register(ecu_core_calcdata_registry_t *registry,
   do {
     for(uint32_t i = 0; i < node->steps_count; i++) {
       step = &node->steps[i];
-      count = step->scope == CALCDATA_SCOPE_BANK ? banks : 1;
+      count = 1;
+      if(step->scope == CALCDATA_SCOPE_BANK) {
+        count = cylinders->banks_count;
+      } else if(step->scope == CALCDATA_SCOPE_CYLINDER) {
+        count = cylinders->cylinders_count;
+      }
       registry->current.step = step->id;
 
-      BREAK_IF_ACTION(step->scope == CALCDATA_SCOPE_CYLINDER, err = E_NOTSUPPORT);
       BREAK_IF_ACTION(step->scope >= CALCDATA_SCOPE_MAX || step->process == NULL, err = E_PARAM);
       BREAK_IF_ACTION(step->dependencies_count && step->dependencies == NULL, err = E_PARAM);
       BREAK_IF_ACTION(step->outputs_count && step->outputs == NULL, err = E_PARAM);
@@ -40,6 +44,11 @@ static error_t calcdata_steps_register(ecu_core_calcdata_registry_t *registry,
 
       for(uint32_t j = 0; j < count; j++) {
         registry->current.bank = step->scope == CALCDATA_SCOPE_BANK ? j : ECU_BANK_MAX;
+        registry->current.cylinder = ECU_CYLINDER_MAX;
+        if(step->scope == CALCDATA_SCOPE_CYLINDER) {
+          registry->current.cylinder = j;
+          registry->current.bank = cylinders->cylinders[j].bank;
+        }
         instance = &registry->instances[registry->count++];
         instance->location = registry->current;
         instance->step = step;
@@ -54,7 +63,7 @@ static error_t calcdata_steps_register(ecu_core_calcdata_registry_t *registry,
 }
 
 static error_t calcdata_node_register(ecu_core_calcdata_registry_t *registry,
-    ecu_core_calcdata_node_get_func_t get_node, ecu_bank_t banks, uint8_t parent, uint32_t depth)
+    ecu_core_calcdata_node_get_func_t get_node, const ecu_config_cylinders_t *cylinders, uint8_t parent, uint32_t depth)
 {
   error_t err = E_OK;
   uint8_t group = registry->nodes_count;
@@ -94,11 +103,11 @@ static error_t calcdata_node_register(ecu_core_calcdata_registry_t *registry,
     registry->nodes_count++;
     registry->current.group = group;
 
-    err = calcdata_steps_register(registry, node, banks);
+    err = calcdata_steps_register(registry, node, cylinders);
     BREAK_IF(err != E_OK);
 
     for(uint32_t i = 0; i < node->children_count; i++) {
-      err = calcdata_node_register(registry, node->children[i], banks, group, depth + 1);
+      err = calcdata_node_register(registry, node->children[i], cylinders, group, depth + 1);
       BREAK_IF(err != E_OK);
     }
 
@@ -108,16 +117,17 @@ static error_t calcdata_node_register(ecu_core_calcdata_registry_t *registry,
 }
 
 error_t calcdata_nodes_register(ecu_core_calcdata_registry_t *registry,
-    const ecu_core_calcdata_node_get_func_t *roots, uint32_t count, ecu_bank_t banks)
+    const ecu_core_calcdata_node_get_func_t *roots, uint32_t count, const ecu_config_cylinders_t *cylinders)
 {
   error_t err = E_OK;
 
   do {
     BREAK_IF_ACTION(registry == NULL || roots == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(!banks || banks > ECU_BANK_MAX, err = E_PARAM);
+    BREAK_IF_ACTION(cylinders == NULL || !cylinders->banks_count || cylinders->banks_count > ECU_BANK_MAX, err = E_PARAM);
+    BREAK_IF_ACTION(!cylinders->cylinders_count || cylinders->cylinders_count > ECU_CYLINDER_MAX, err = E_PARAM);
 
     for(uint32_t i = 0; i < count; i++) {
-      err = calcdata_node_register(registry, roots[i], banks, CALCDATA_NODES_MAX, 0);
+      err = calcdata_node_register(registry, roots[i], cylinders, CALCDATA_NODES_MAX, 0);
       BREAK_IF(err != E_OK);
     }
 

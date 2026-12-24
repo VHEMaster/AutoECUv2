@@ -70,7 +70,7 @@ typedef struct {
 
 typedef struct {
     ecu_core_calcdata_instance_mode_t instance_mode;
-    uint16_t parameter;
+    ecu_calcdata_cylinder_read_params_t parameter;
     ecu_cylinder_t instance;
 }ecu_core_calcdata_cylinder_ref_t;
 

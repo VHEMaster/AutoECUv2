@@ -13,6 +13,7 @@ typedef enum {
   CALCDATA_KNOCK_WINDOW_INPUT_START = 0,
   CALCDATA_KNOCK_WINDOW_INPUT_END,
 
+  CALCDATA_KNOCK_WINDOW_INPUT_ALLOWED,
   CALCDATA_KNOCK_WINDOW_INPUT_MAX
 }ecu_core_calcdata_knock_window_input_t;
 
@@ -40,20 +41,95 @@ static const ecu_core_calcdata_dependency_t dependencies[] = {
         },
         .time = CALCDATA_DEPENDENCY_CURRENT
     },
+    [CALCDATA_KNOCK_WINDOW_INPUT_ALLOWED] = {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_ALLOWED
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
 };
 
-static const ecu_core_calcdata_step_t step_config = {
-    .scope = CALCDATA_SCOPE_BANK,
-    .process = knockwindow_write,
-    .configure = knockwindow_write_configure,
-    .dependencies = dependencies,
-    .dependencies_count = ITEMSOF(dependencies)
+typedef enum {
+  CALCDATA_KNOCK_WINDOW_STEP_ALLOWED = 0,
+  CALCDATA_KNOCK_WINDOW_STEP_WRITE,
+  CALCDATA_KNOCK_WINDOW_STEP_CYLINDER
+}ecu_core_calcdata_knock_window_step_t;
+
+typedef enum {
+  CALCDATA_KNOCK_WINDOW_OUTPUT_ALLOWED = 0
+}ecu_core_calcdata_knock_window_output_t;
+
+static void knockwindow_allowed(ecu_core_ctx_t *ctx, const void *userdata);
+
+static const ecu_core_calcdata_parameter_ref_t outputs[] = {
+    [CALCDATA_KNOCK_WINDOW_OUTPUT_ALLOWED] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_ALLOWED
+        }
+    }
+};
+
+typedef enum {
+  CALCDATA_KNOCK_WINDOW_CYLINDER_OUTPUT_KNOCK_RETARD = 0
+}ecu_core_calcdata_knock_window_cylinder_output_t;
+
+static const ecu_core_calcdata_parameter_ref_t cylinder_outputs[] = {
+    [CALCDATA_KNOCK_WINDOW_CYLINDER_OUTPUT_KNOCK_RETARD] = {
+        .address = CALCDATA_ADDRESS_CYLINDER,
+        .cylinder = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_CYLINDER,
+            .parameter = ECU_CALCDATA_CYLINDER_READ_PARAM_KNOCK_RETARD
+        }
+    }
+};
+
+static void knock_window_cylinder(ecu_core_ctx_t *ctx, const void *userdata)
+{
+  const ecu_core_calcdata_instance_t *step = userdata;
+
+  calcdata_step_publish(ctx, step, CALCDATA_KNOCK_WINDOW_CYLINDER_OUTPUT_KNOCK_RETARD, (ecu_core_runtime_value_ctx_t) {
+      .value = 0.0f,
+      .valid = true
+  });
+}
+
+static const ecu_core_calcdata_step_t steps[] = {
+    {
+        .id = CALCDATA_KNOCK_WINDOW_STEP_ALLOWED,
+        .scope = CALCDATA_SCOPE_BANK,
+        .process = knockwindow_allowed,
+        .dependencies = dependencies,
+        .dependencies_count = CALCDATA_KNOCK_WINDOW_INPUT_ALLOWED,
+        .outputs = outputs,
+        .outputs_count = ITEMSOF(outputs)
+    },
+    {
+        .id = CALCDATA_KNOCK_WINDOW_STEP_WRITE,
+        .scope = CALCDATA_SCOPE_BANK,
+        .process = knockwindow_write,
+        .configure = knockwindow_write_configure,
+        .dependencies = dependencies,
+        .dependencies_count = ITEMSOF(dependencies)
+    },
+    {
+        .id = CALCDATA_KNOCK_WINDOW_STEP_CYLINDER,
+        .scope = CALCDATA_SCOPE_CYLINDER,
+        .process = knock_window_cylinder,
+        .outputs = cylinder_outputs,
+        .outputs_count = ITEMSOF(cylinder_outputs)
+    }
 };
 
 static const ecu_core_calcdata_node_t node_config = {
     .id = CALCDATA_NODE_KNOCK_WINDOW,
-    .steps = &step_config,
-    .steps_count = 1
+    .steps = steps,
+    .steps_count = ITEMSOF(steps)
 };
 
 static error_t knockwindow_write_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
@@ -81,6 +157,18 @@ static error_t knockwindow_write_configure(const ecu_core_ctx_t *ctx, ecu_core_c
   return err;
 }
 
+static void knockwindow_allowed(ecu_core_ctx_t *ctx, const void *userdata)
+{
+  const ecu_core_calcdata_instance_t *step = userdata;
+  const ecu_core_runtime_value_ctx_t *start = step->inputs[CALCDATA_KNOCK_WINDOW_INPUT_START].value;
+  const ecu_core_runtime_value_ctx_t *end = step->inputs[CALCDATA_KNOCK_WINDOW_INPUT_END].value;
+
+  calcdata_step_publish(ctx, step, CALCDATA_KNOCK_WINDOW_OUTPUT_ALLOWED, (ecu_core_runtime_value_ctx_t) {
+      .value = start->valid && end->valid,
+      .valid = true
+  });
+}
+
 static void knockwindow_write(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
@@ -89,8 +177,7 @@ static void knockwindow_write(ecu_core_ctx_t *ctx, const void *userdata)
   ecu_core_runtime_value_ctx_t *params = ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL]
       .timings[ECU_TIMING_TYPE_KNOCKWINDOW][ECU_TIMING_KNOCKWINDOW_1].params[ECU_COMMON_WRITE] + step->location.bank * step->outputs_count;
 
-  params[ECU_TIMING_KNOCKWINDOW_WRITE_PARAM_B1_ALLOWED].valid = true;
-  params[ECU_TIMING_KNOCKWINDOW_WRITE_PARAM_B1_ALLOWED].value = start->valid && end->valid;
+  params[ECU_TIMING_KNOCKWINDOW_WRITE_PARAM_B1_ALLOWED] = *step->inputs[CALCDATA_KNOCK_WINDOW_INPUT_ALLOWED].value;
   params[ECU_TIMING_KNOCKWINDOW_WRITE_PARAM_B1_KNOCK_WINDOW_START] = *start;
   params[ECU_TIMING_KNOCKWINDOW_WRITE_PARAM_B1_KNOCK_WINDOW_END] = *end;
 }

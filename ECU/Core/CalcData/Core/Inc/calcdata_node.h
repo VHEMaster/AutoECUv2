@@ -12,7 +12,7 @@
 
 #define CALCDATA_DEPTH_MAX 8
 #define CALCDATA_NODES_MAX 64
-#define CALCDATA_STEPS_MAX 256
+#define CALCDATA_STEPS_MAX 288
 
 STATIC_ASSERT(CALCDATA_NODES_MAX <= UINT8_MAX, "CalcData node index capacity");
 
@@ -91,6 +91,7 @@ typedef struct {
 typedef struct {
     ecu_core_calcdata_node_id_t node;
     uint8_t group;
+    uint8_t cylinder;
     ecu_core_calcdata_step_id_t step;
     ecu_bank_t bank;
 }ecu_core_calcdata_location_t;
@@ -117,6 +118,6 @@ typedef struct {
 }ecu_core_calcdata_registry_t;
 
 error_t calcdata_nodes_register(ecu_core_calcdata_registry_t *registry,
-    const ecu_core_calcdata_node_get_func_t *roots, uint32_t count, ecu_bank_t banks);
+    const ecu_core_calcdata_node_get_func_t *roots, uint32_t count, const ecu_config_cylinders_t *cylinders);
 
 #endif /* CORE_CALCDATA_CORE_INC_CALCDATA_NODE_H_ */

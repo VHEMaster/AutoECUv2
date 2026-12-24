@@ -99,6 +99,7 @@ static calcdata_simulation_sensor_t simulated_sensors[] = {
     },
 };
 
+static calcdata_simulation_parameter_t simulated_calcdata_cylinders[ECU_CYLINDER_MAX][ECU_CALCDATA_CYLINDER_READ_PARAM_MAX];
 static calcdata_simulation_parameter_t simulated_calcdata_global[ECU_CALCDATA_GLOBAL_READ_PARAM_MAX];
 
 static calcdata_simulation_parameter_t simulated_calcdata_banks[ECU_BANK_MAX][ECU_CALCDATA_BANK_READ_PARAM_MAX] = {
@@ -168,5 +169,8 @@ void core_calcdata_simulation(ecu_core_ctx_t *ctx)
   calcdata_simulation_parameters_apply(&params_base->calcdata[ECU_CALCDATA_TYPE_GLOBAL][0], simulated_calcdata_global, apply);
   for(ecu_bank_t b = 0; b < ECU_BANK_MAX; b++) {
     calcdata_simulation_parameters_apply(&params_base->calcdata[ECU_CALCDATA_TYPE_BANK][b], simulated_calcdata_banks[b], apply);
+  }
+  for(ecu_cylinder_t cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
+    calcdata_simulation_parameters_apply(&params_base->calcdata[ECU_CALCDATA_TYPE_CYLINDER][cy], simulated_calcdata_cylinders[cy], apply);
   }
 }

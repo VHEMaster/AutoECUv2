@@ -299,6 +299,9 @@ static void calcdata_timing_write_ignition(ecu_core_ctx_t *ctx, void *userdata)
     }
     input_ctx->ignition_advance.valid = params_wr_ctx[param_index].valid;
   }
+  for(ecu_cylinder_t cy = 0; cy < ctx->runtime.global.cylinders_count; cy++) {
+    dst_ctx->advance_additive[cy] = ecu_get_value_safe(&params_wr_ctx[ECU_TIMING_IGNITION_WRITE_PARAM_CY1_ADVANCE_ADDITIVE + cy], 0.0f);
+  }
 }
 
 static void calcdata_timing_write_injection(ecu_core_ctx_t *ctx, void *userdata)
@@ -352,6 +355,9 @@ static void calcdata_timing_write_injection(ecu_core_ctx_t *ctx, void *userdata)
 
     param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_FUEL_TEMPERATURE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
     input_ctx->fuel_temperatures[ECU_CONFIG_IO_FTS_PRIMARY] = params_wr_ctx[param_index];
+  }
+  for(ecu_cylinder_t cy = 0; cy < ctx->runtime.global.cylinders_count; cy++) {
+    dst_ctx->fuel_factor[cy] = ecu_get_value_safe(&params_wr_ctx[ECU_TIMING_INJECTION_WRITE_PARAM_CY1_FUEL_FACTOR + cy], 1.0f);
   }
 }
 

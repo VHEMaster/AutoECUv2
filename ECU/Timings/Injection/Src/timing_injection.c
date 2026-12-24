@@ -374,7 +374,8 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
   float performance_initial_us_gr;
   float injection_mass_us_gr;
   float injection_mass_gr;
-  float injection_time_gr_b[ECU_BANK_MAX];
+  float injection_time_gr_cy[ECU_CYLINDER_MAX];
+  float performance_gr_b[ECU_BANK_MAX];
 
   float injector_input_pressure_gr;
   float injector_output_pressure_gr;
@@ -567,25 +568,32 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                 injection_mass_us_gr *= group_config->performance_fuel_mass_per_cc * 0.001f;
               }
 
-              injection_mass_gr = input_injection_mass_b[b];
-
-              if(injection_mass_gr >= group_config->inject_mass_low_threshold &&
-                  isfinite(injection_mass_us_gr) && injection_mass_us_gr > 0.0f) {
-                injection_mass_gr -= group_config->inject_mass_reduction;
-                injection_time_gr_b[b] = injection_mass_gr / injection_mass_us_gr;
-              } else {
-                injection_time_gr_b[b] = 0.0f;
-              }
-
-              if(!isfinite(injection_time_gr_b[b]) || injection_time_gr_b[b] < 0.0f) {
-                injection_time_gr_b[b] = 0.0f;
-              }
-              injection_time_gr_mean += injection_time_gr_b[b];
+              performance_gr_b[b] = injection_mass_us_gr;
               injection_phase_gr_mean += injection_phase_gr_b[b];
               runtime_gr->phase_banked[b] = injection_phase_gr_b[b];
             }
 
-            injection_time_gr_mean *= banks_count_r;
+            for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
+              bank_cy = calibration_config->cylinders.cylinders[cy].bank;
+              injection_mass_us_gr = performance_gr_b[bank_cy];
+              injection_mass_gr = input_injection_mass_b[bank_cy] * runtime->fuel_factor[cy];
+
+              if(injection_mass_gr > 0.0f && injection_mass_gr >= group_config->inject_mass_low_threshold &&
+                  isfinite(injection_mass_us_gr) && injection_mass_us_gr > 0.0f) {
+                injection_mass_gr -= group_config->inject_mass_reduction;
+                injection_time_gr_cy[cy] = injection_mass_gr / injection_mass_us_gr;
+              } else {
+                injection_time_gr_cy[cy] = 0.0f;
+              }
+
+              if(!isfinite(injection_time_gr_cy[cy]) || injection_time_gr_cy[cy] < 0.0f) {
+                injection_time_gr_cy[cy] = 0.0f;
+              }
+              injection_time_gr_mean += injection_time_gr_cy[cy];
+            }
+            if(cylinders_count) {
+              injection_time_gr_mean /= cylinders_count;
+            }
             injection_phase_gr_mean *= banks_count_r;
             injector_input_pressure_gr_mean *= banks_count_r;
             injector_output_pressure_gr_mean *= banks_count_r;
@@ -721,7 +729,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                     lag_time_cy *= cy_config->performance_dynamic_mul;
                     lag_time_cy += cy_config->performance_dynamic_add;
 
-                    injection_time_cy = injection_time_gr_b[bank_cy];
+                    injection_time_cy = injection_time_gr_cy[cy];
                     injection_time_cy *= cy_config->performance_static_mul;
 
                     dutycycle_period_inv_cy = dutycycle_period_inv;

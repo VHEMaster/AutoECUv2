@@ -81,7 +81,8 @@ error_t calcdata_builder_input(ecu_core_calcdata_builder_t *builder, const ecu_c
     err = calcdata_capacity(scheduler, workspace.inputs, CALCDATA_INPUTS_MAX);
     BREAK_IF(err != E_OK);
     binding = &scheduler->inputs[workspace.inputs];
-    err = calcdata_resolve(builder->ctx, instance->location.bank, &input->parameter, binding);
+    err = calcdata_resolve(builder->ctx, instance->location.bank, instance->location.cylinder,
+        &input->parameter, binding);
     scheduler->diagnostic.parameter = binding->id;
     BREAK_IF(err != E_OK);
     BREAK_IF_ACTION(input->time == CALCDATA_DEPENDENCY_CURRENT &&
@@ -128,7 +129,8 @@ error_t calcdata_builder_output(ecu_core_calcdata_builder_t *builder, const ecu_
     err = calcdata_capacity(scheduler, workspace.outputs, CALCDATA_OUTPUTS_MAX);
     BREAK_IF(err != E_OK);
     binding = &scheduler->outputs[workspace.outputs];
-    err = calcdata_resolve(builder->ctx, instance->location.bank, output, binding);
+    err = calcdata_resolve(builder->ctx, instance->location.bank, instance->location.cylinder,
+        output, binding);
     scheduler->diagnostic.parameter = binding->id;
     BREAK_IF(err != E_OK);
     BREAK_IF_ACTION((binding->id.bitfield.entity == ECU_COMMON_ENTITY_CALCDATA) !=
@@ -245,7 +247,11 @@ static bool calcdata_before(const ecu_core_calcdata_location_t *a, const ecu_cor
     return a->step < b->step;
   }
 
-  return a->bank < b->bank;
+  if(a->bank != b->bank) {
+    return a->bank < b->bank;
+  }
+
+  return a->cylinder < b->cylinder;
 }
 
 static error_t calcdata_cycle(ecu_core_calcdata_scheduler_t *scheduler, uint32_t index)

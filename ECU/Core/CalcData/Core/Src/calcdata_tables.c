@@ -10,6 +10,8 @@
 #include "interpolation.h"
 
 #define CALCDATA_AXES_MAX 96
+#define CALCDATA_TABLE_BINDINGS_MAX ((CALCDATA_TABLE_COMMON_MAX + CALCDATA_TABLE_BANK_MAX) * ECU_BANK_MAX + \
+    CALCDATA_TABLE_CYLINDER_MAX * ECU_CYLINDER_MAX)
 
 typedef enum {
   CALCDATA_TABLE_OUTPUT_VALUE = 0,
@@ -27,35 +29,52 @@ typedef struct {
 
 typedef struct {
     const ecu_config_calcdata_table_t *config;
+    const float *data[CALCDATA_MULTIMAP_MAX];
+    uint8_t size;
+}ecu_core_calcdata_table_definition_t;
+
+typedef struct {
+    ecu_core_runtime_value_ctx_t x;
+    ecu_core_runtime_value_ctx_t y;
+    ecu_core_runtime_value_ctx_t result;
+    bool ready;
+}ecu_core_calcdata_table_sample_t;
+
+typedef struct {
+    const ecu_core_calcdata_table_definition_t *definition;
+    ecu_core_calcdata_table_sample_t *sample;
     const float *data;
     ecu_core_calcdata_axis_t *x;
     ecu_core_calcdata_axis_t *y;
 }ecu_core_calcdata_table_t;
 
 typedef struct {
-    const ecu_config_calcdata_table_t *definitions;
+    ecu_core_calcdata_table_definition_t common[CALCDATA_TABLE_COMMON_MAX];
+    ecu_core_calcdata_table_definition_t banks[ECU_BANK_MAX][CALCDATA_TABLE_BANK_MAX];
+    ecu_core_calcdata_table_definition_t cylinders[ECU_CYLINDER_MAX][CALCDATA_TABLE_CYLINDER_MAX];
+    ecu_core_calcdata_table_sample_t samples[CALCDATA_TABLE_COMMON_MAX];
     ecu_core_calcdata_axis_t axes[CALCDATA_AXES_MAX];
     uint32_t axes_count;
-    ecu_core_calcdata_table_t bindings[CALCDATA_TABLE_MAX][ECU_BANK_MAX];
-    uint8_t table_sizes[CALCDATA_TABLE_MAX];
-
-    // Map changes only replace data pointers. Axis bindings and graph edges stay fixed.
-    const float *multimap_data[CALCDATA_MULTIMAP_MAX][CALCDATA_TABLE_MAX];
+    ecu_core_calcdata_table_t bindings[CALCDATA_TABLE_BINDINGS_MAX];
+    uint32_t bindings_count;
+    bool share_common;
     uint32_t multimap_count;
     ecu_config_calcdata_multimap_t requested_multimap;
     ecu_config_calcdata_multimap_t active_multimap;
 }ecu_core_calcdata_tables_ctx_t;
 
-static error_t table_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder);
+static error_t table_common_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder);
+static error_t table_bank_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder);
+static error_t table_cylinder_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder);
 static void table_process(ecu_core_ctx_t *ctx, const void *userdata);
 
 static BSS_SECTION ecu_core_calcdata_tables_ctx_t tables_ctx;
 
-#define CALCDATA_TABLE_STEP(table_id, parameter_id) \
+#define CALCDATA_TABLE_BANK_OUTPUT(table_id, parameter_id, configure_func) \
     { \
         .id = table_id, \
         .scope = CALCDATA_SCOPE_BANK, \
-        .configure = table_configure, \
+        .configure = configure_func, \
         .process = table_process, \
         .outputs = (const ecu_core_calcdata_parameter_ref_t[]) { \
             [CALCDATA_TABLE_OUTPUT_VALUE] = { \
@@ -69,7 +88,31 @@ static BSS_SECTION ecu_core_calcdata_tables_ctx_t tables_ctx;
         .outputs_count = CALCDATA_TABLE_OUTPUT_MAX \
     }
 
-static const ecu_core_calcdata_step_t table_steps[] = {
+#define CALCDATA_TABLE_STEP(table_id, parameter_id) \
+    CALCDATA_TABLE_BANK_OUTPUT(table_id, parameter_id, table_common_configure)
+
+#define CALCDATA_TABLE_BANK_STEP(table_id, parameter_id) \
+    CALCDATA_TABLE_BANK_OUTPUT(table_id, parameter_id, table_bank_configure)
+
+#define CALCDATA_TABLE_CYLINDER_STEP(table_id, parameter_id) \
+    { \
+        .id = table_id, \
+        .scope = CALCDATA_SCOPE_CYLINDER, \
+        .configure = table_cylinder_configure, \
+        .process = table_process, \
+        .outputs = (const ecu_core_calcdata_parameter_ref_t[]) { \
+            [CALCDATA_TABLE_OUTPUT_VALUE] = { \
+                .address = CALCDATA_ADDRESS_CYLINDER, \
+                .cylinder = { \
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_CYLINDER, \
+                    .parameter = parameter_id \
+                } \
+            } \
+        }, \
+        .outputs_count = CALCDATA_TABLE_OUTPUT_MAX \
+    }
+
+static const ecu_core_calcdata_step_t common_steps[] = {
     CALCDATA_TABLE_STEP(CALCDATA_TABLE_IAT_ALPHA_CHARGE,
         ECU_CALCDATA_BANK_READ_PARAM_IAT_ALPHA_CHARGE),
     CALCDATA_TABLE_STEP(CALCDATA_TABLE_IAT_ALPHA_MAF,
@@ -81,7 +124,7 @@ static const ecu_core_calcdata_step_t table_steps[] = {
     CALCDATA_TABLE_STEP(CALCDATA_TABLE_VE_TPS,
         ECU_CALCDATA_BANK_READ_PARAM_VE_TPS),
     CALCDATA_TABLE_STEP(CALCDATA_TABLE_IGNITION_ADVANCE,
-        ECU_CALCDATA_BANK_READ_PARAM_IGNITION_ADVANCE),
+        ECU_CALCDATA_BANK_READ_PARAM_IGNITION_BASE_ADVANCE),
     CALCDATA_TABLE_STEP(CALCDATA_TABLE_AIR_TO_FUEL_RATIO,
         ECU_CALCDATA_BANK_READ_PARAM_AIR_TO_FUEL_RATIO),
     CALCDATA_TABLE_STEP(CALCDATA_TABLE_INJECTION_PHASE,
@@ -182,10 +225,72 @@ static const ecu_core_calcdata_step_t table_steps[] = {
         ECU_CALCDATA_BANK_READ_PARAM_KNOCK_WINDOW_END),
 };
 
+static const ecu_core_calcdata_node_t common_node = {
+    .id = CALCDATA_TABLE_TYPE_COMMON,
+    .steps = common_steps,
+    .steps_count = ITEMSOF(common_steps)
+};
+
+static error_t table_common_get_node(const ecu_core_calcdata_node_t **node)
+{
+  RETURN_IF(node == NULL, E_PARAM);
+  *node = &common_node;
+
+  return E_OK;
+}
+
+static const ecu_core_calcdata_step_t bank_steps[] = {
+    CALCDATA_TABLE_BANK_STEP(CALCDATA_TABLE_BANK_IGNITION_ADDITIVE,
+        ECU_CALCDATA_BANK_READ_PARAM_IGNITION_ADDITIVE),
+    CALCDATA_TABLE_BANK_STEP(CALCDATA_TABLE_BANK_FUEL_TRIM,
+        ECU_CALCDATA_BANK_READ_PARAM_FUEL_TRIM),
+};
+
+static const ecu_core_calcdata_node_t bank_node = {
+    .id = CALCDATA_TABLE_TYPE_BANK,
+    .steps = bank_steps,
+    .steps_count = ITEMSOF(bank_steps)
+};
+
+static error_t table_bank_get_node(const ecu_core_calcdata_node_t **node)
+{
+  RETURN_IF(node == NULL, E_PARAM);
+  *node = &bank_node;
+
+  return E_OK;
+}
+
+static const ecu_core_calcdata_step_t cylinder_steps[] = {
+    CALCDATA_TABLE_CYLINDER_STEP(CALCDATA_TABLE_CYLINDER_IGNITION_ADDITIVE,
+        ECU_CALCDATA_CYLINDER_READ_PARAM_IGNITION_TABLE_ADDITIVE),
+    CALCDATA_TABLE_CYLINDER_STEP(CALCDATA_TABLE_CYLINDER_FUEL_TRIM,
+        ECU_CALCDATA_CYLINDER_READ_PARAM_FUEL_TRIM),
+};
+
+static const ecu_core_calcdata_node_t cylinder_node = {
+    .id = CALCDATA_TABLE_TYPE_CYLINDER,
+    .steps = cylinder_steps,
+    .steps_count = ITEMSOF(cylinder_steps)
+};
+
+static error_t table_cylinder_get_node(const ecu_core_calcdata_node_t **node)
+{
+  RETURN_IF(node == NULL, E_PARAM);
+  *node = &cylinder_node;
+
+  return E_OK;
+}
+
+static const ecu_core_calcdata_node_get_func_t children[] = {
+    [CALCDATA_TABLE_TYPE_COMMON] = table_common_get_node,
+    [CALCDATA_TABLE_TYPE_BANK] = table_bank_get_node,
+    [CALCDATA_TABLE_TYPE_CYLINDER] = table_cylinder_get_node,
+};
+
 static const ecu_core_calcdata_node_t calcdata_node_tables = {
     .id = CALCDATA_NODE_TABLES,
-    .steps = table_steps,
-    .steps_count = ITEMSOF(table_steps)
+    .children = children,
+    .children_count = ITEMSOF(children)
 };
 
 error_t core_calcdata_multimap_request(ecu_config_calcdata_multimap_t multimap)
@@ -222,14 +327,20 @@ void calcdata_tables_begin(void)
   ecu_config_calcdata_multimap_t next = __atomic_load_n(&tables_ctx.requested_multimap, __ATOMIC_ACQUIRE);
 
   if(next != __atomic_load_n(&tables_ctx.active_multimap, __ATOMIC_ACQUIRE)) {
-    for(uint32_t i = 0; i < CALCDATA_TABLE_MAX; i++) {
-      for(ecu_bank_t bank = 0; bank < ECU_BANK_MAX; bank++) {
-        tables_ctx.bindings[i][bank].data = tables_ctx.multimap_data[next][i];
+    for(uint32_t i = 0; i < tables_ctx.bindings_count; i++) {
+      tables_ctx.bindings[i].data = tables_ctx.bindings[i].definition->data[next];
+      if(!tables_ctx.bindings[i].data) {
+        tables_ctx.bindings[i].data = tables_ctx.bindings[i].definition->data[CALCDATA_MULTIMAP_BASE];
       }
     }
     __atomic_store_n(&tables_ctx.active_multimap, next, __ATOMIC_RELEASE);
   }
 
+  if(tables_ctx.share_common) {
+    for(uint32_t i = 0; i < CALCDATA_TABLE_COMMON_MAX; i++) {
+      tables_ctx.samples[i].ready = false;
+    }
+  }
   for(uint32_t i = 0; i < tables_ctx.axes_count; i++) {
     tables_ctx.axes[i].ready = false;
   }
@@ -282,37 +393,69 @@ static error_t table_data(const ecu_config_tables_t *tables, ecu_config_tables_t
   return err;
 }
 
+static error_t table_definitions(const ecu_config_engine_calibration_t *cal,
+    const ecu_config_calcdata_table_t *config, ecu_core_calcdata_table_definition_t *definitions, uint32_t count)
+{
+  const ecu_config_calcdata_table_t *base;
+  ecu_core_calcdata_table_definition_t *definition;
+  error_t err = E_OK;
+
+  for(uint32_t i = 0; i < count; i++) {
+    base = &config[i];
+    definition = &definitions[i];
+    definition->config = base;
+    if(base->type == CALCDATA_OUTPUT_TYPE_NONE || base->type == CALCDATA_OUTPUT_TYPE_FAILSAFE) {
+      continue;
+    }
+    BREAK_IF_ACTION(base->type != CALCDATA_OUTPUT_TYPE_1D && base->type != CALCDATA_OUTPUT_TYPE_2D, err = E_PARAM);
+    BREAK_IF_ACTION((base->type == CALCDATA_OUTPUT_TYPE_1D) !=
+        (base->table_index >= ECU_CONFIG_TABLE_1D_32_START), err = E_PARAM);
+    err = table_data(&cal->tables, base->table_index, &definition->size, &definition->data[CALCDATA_MULTIMAP_BASE]);
+    BREAK_IF(err != E_OK);
+  }
+
+  return err;
+}
+
+static ecu_core_calcdata_table_definition_t *table_override(const ecu_config_calcdata_multimap_override_t *item)
+{
+  switch(item->type) {
+    case CALCDATA_TABLE_TYPE_COMMON:
+      RETURN_IF(item->instance || (uint32_t)item->common >= CALCDATA_TABLE_COMMON_MAX, NULL);
+      return &tables_ctx.common[item->common];
+    case CALCDATA_TABLE_TYPE_BANK:
+      RETURN_IF(item->instance >= ECU_BANK_MAX || (uint32_t)item->bank >= CALCDATA_TABLE_BANK_MAX, NULL);
+      return &tables_ctx.banks[item->instance][item->bank];
+    case CALCDATA_TABLE_TYPE_CYLINDER:
+      RETURN_IF(item->instance >= ECU_CYLINDER_MAX || (uint32_t)item->cylinder >= CALCDATA_TABLE_CYLINDER_MAX, NULL);
+      return &tables_ctx.cylinders[item->instance][item->cylinder];
+    default:
+      return NULL;
+  }
+}
+
 static error_t table_multimap(const ecu_config_tables_t *tables, const ecu_config_calcdata_multimap_config_t *multimap,
-    const float **data)
+    ecu_config_calcdata_multimap_t map)
 {
   uint8_t size;
   error_t err = E_OK;
   const ecu_config_calcdata_multimap_override_t *item;
-  uint32_t id;
+  ecu_core_calcdata_table_definition_t *definition;
 
   do {
     BREAK_IF_ACTION(multimap->count > CALCDATA_MULTIMAP_OVERRIDES_MAX, err = E_OVERFLOW);
-
-    memcpy(data, tables_ctx.multimap_data[CALCDATA_MULTIMAP_BASE], sizeof(tables_ctx.multimap_data[CALCDATA_MULTIMAP_BASE]));
     for(uint32_t i = 0; i < multimap->count; i++) {
       item = &multimap->overrides[i];
-      id = item->table;
-
-      BREAK_IF_ACTION(id >= CALCDATA_TABLE_MAX || data[id] == NULL, err = E_PARAM);
-
-      for(uint32_t j = 0; j < i; j++) {
-        BREAK_IF_ACTION(multimap->overrides[j].table == id, err = E_EXISTS);
-      }
-      BREAK_IF(err != E_OK);
-      BREAK_IF_ACTION((tables_ctx.definitions[id].type == CALCDATA_OUTPUT_TYPE_1D) !=
+      definition = table_override(item);
+      BREAK_IF_ACTION(definition == NULL || definition->data[CALCDATA_MULTIMAP_BASE] == NULL, err = E_PARAM);
+      BREAK_IF_ACTION(definition->data[map] != NULL, err = E_EXISTS);
+      BREAK_IF_ACTION((definition->config->type == CALCDATA_OUTPUT_TYPE_1D) !=
           (item->table_index >= ECU_CONFIG_TABLE_1D_32_START), err = E_PARAM);
 
-      err = table_data(tables, item->table_index, &size, &data[id]);
+      err = table_data(tables, item->table_index, &size, &definition->data[map]);
       BREAK_IF(err != E_OK);
-      BREAK_IF_ACTION(size != tables_ctx.table_sizes[id], err = E_PARAM);
-
+      BREAK_IF_ACTION(size != definition->size, err = E_PARAM);
     }
-
   } while(0);
 
   return err;
@@ -322,7 +465,6 @@ error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
 {
   const ecu_config_calcdata_t *config = &cal->calcdata;
   error_t err = E_OK;
-  const ecu_config_calcdata_table_t *base;
 
   do {
     BREAK_IF_ACTION(config->multimaps_count >= CALCDATA_MULTIMAP_MAX, err = E_OVERFLOW);
@@ -331,30 +473,27 @@ error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
     }
     BREAK_IF(err != E_OK);
 
-    tables_ctx.definitions = config->tables;
-    for(uint32_t i = 0; i < CALCDATA_TABLE_MAX; i++) {
-      base = &tables_ctx.definitions[i];
-
-      tables_ctx.multimap_data[CALCDATA_MULTIMAP_BASE][i] = NULL;
-      if(base->type == CALCDATA_OUTPUT_TYPE_NONE || base->type == CALCDATA_OUTPUT_TYPE_FAILSAFE) {
-        continue;
-      }
-      BREAK_IF_ACTION(base->type != CALCDATA_OUTPUT_TYPE_1D && base->type != CALCDATA_OUTPUT_TYPE_2D, err = E_PARAM);
-      BREAK_IF_ACTION((base->type == CALCDATA_OUTPUT_TYPE_1D) !=
-          (base->table_index >= ECU_CONFIG_TABLE_1D_32_START), err = E_PARAM);
-      err = table_data(&cal->tables, base->table_index, &tables_ctx.table_sizes[i], &tables_ctx.multimap_data[CALCDATA_MULTIMAP_BASE][i]);
+    memset(&tables_ctx, 0, sizeof(tables_ctx));
+    err = table_definitions(cal, config->tables.common, tables_ctx.common, CALCDATA_TABLE_COMMON_MAX);
+    BREAK_IF(err != E_OK);
+    for(ecu_bank_t bank = 0; bank < ECU_BANK_MAX; bank++) {
+      err = table_definitions(cal, config->tables.banks[bank], tables_ctx.banks[bank], CALCDATA_TABLE_BANK_MAX);
+      BREAK_IF(err != E_OK);
+    }
+    BREAK_IF(err != E_OK);
+    for(ecu_cylinder_t cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
+      err = table_definitions(cal, config->tables.cylinders[cy], tables_ctx.cylinders[cy], CALCDATA_TABLE_CYLINDER_MAX);
       BREAK_IF(err != E_OK);
     }
     BREAK_IF(err != E_OK);
 
     for(uint32_t i = 0; i < config->multimaps_count; i++) {
-      err = table_multimap(&cal->tables, &config->multimaps[i], tables_ctx.multimap_data[i + 1]);
+      err = table_multimap(&cal->tables, &config->multimaps[i], i + 1);
       BREAK_IF(err != E_OK);
     }
     BREAK_IF(err != E_OK);
 
-    tables_ctx.axes_count = 0;
-    memset(tables_ctx.bindings, 0, sizeof(tables_ctx.bindings));
+    tables_ctx.share_common = cal->cylinders.banks_count > 1;
     tables_ctx.multimap_count = config->multimaps_count;
     __atomic_store_n(&tables_ctx.active_multimap, CALCDATA_MULTIMAP_BASE, __ATOMIC_RELEASE);
     __atomic_store_n(&tables_ctx.requested_multimap, CALCDATA_MULTIMAP_BASE, __ATOMIC_RELEASE);
@@ -413,27 +552,59 @@ static error_t table_axis(ecu_core_calcdata_builder_t *builder, const ecu_config
   return err;
 }
 
-static error_t table_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
+static error_t table_bind(ecu_core_calcdata_builder_t *builder,
+    const ecu_core_calcdata_table_definition_t *definition, ecu_core_calcdata_table_sample_t *sample)
 {
-  ecu_config_calcdata_table_id_t id = builder->instance->step->id;
-  ecu_core_calcdata_table_t *table = &tables_ctx.bindings[id][builder->instance->location.bank];
-  const ecu_config_calcdata_table_t *config = &tables_ctx.definitions[id];
+  ecu_core_calcdata_table_t *table;
+  const ecu_config_calcdata_table_t *config = definition->config;
   error_t err = E_OK;
 
   do {
+    BREAK_IF_ACTION(tables_ctx.bindings_count >= CALCDATA_TABLE_BINDINGS_MAX, err = E_OVERFLOW);
+    table = &tables_ctx.bindings[tables_ctx.bindings_count++];
     builder->instance->userdata = table;
-    table->config = config;
-    table->data = tables_ctx.multimap_data[CALCDATA_MULTIMAP_BASE][id];
+    table->definition = definition;
+    table->data = definition->data[CALCDATA_MULTIMAP_BASE];
     BREAK_IF(table->data == NULL);
 
-    err = table_axis(builder, &config->axis_x, tables_ctx.table_sizes[id], &table->x);
+    table->sample = sample;
+    err = table_axis(builder, &config->axis_x, definition->size, &table->x);
     BREAK_IF(err != E_OK);
     if(config->type == CALCDATA_OUTPUT_TYPE_2D) {
-      err = table_axis(builder, &config->axis_y, tables_ctx.table_sizes[id], &table->y);
+      err = table_axis(builder, &config->axis_y, definition->size, &table->y);
     }
   } while(0);
 
   return err;
+}
+
+static error_t table_common_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
+{
+  ecu_config_calcdata_table_common_t id = builder->instance->step->id;
+
+  RETURN_IF(id >= CALCDATA_TABLE_COMMON_MAX, E_PARAM);
+
+  return table_bind(builder, &tables_ctx.common[id], tables_ctx.share_common ? &tables_ctx.samples[id] : NULL);
+}
+
+static error_t table_bank_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
+{
+  ecu_config_calcdata_table_bank_t id = builder->instance->step->id;
+  ecu_bank_t bank = builder->instance->location.bank;
+
+  RETURN_IF(id >= CALCDATA_TABLE_BANK_MAX || bank >= ECU_BANK_MAX, E_PARAM);
+
+  return table_bind(builder, &tables_ctx.banks[bank][id], NULL);
+}
+
+static error_t table_cylinder_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
+{
+  ecu_config_calcdata_table_cylinder_t id = builder->instance->step->id;
+  ecu_cylinder_t cy = builder->instance->location.cylinder;
+
+  RETURN_IF(id >= CALCDATA_TABLE_CYLINDER_MAX || cy >= ECU_CYLINDER_MAX, E_PARAM);
+
+  return table_bind(builder, &tables_ctx.cylinders[cy][id], NULL);
 }
 
 STATIC_INLINE void table_prepare_axis(ecu_core_calcdata_axis_t *axis)
@@ -448,9 +619,16 @@ static void table_process(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
   const ecu_core_calcdata_table_t *table = step->userdata;
-  const ecu_config_calcdata_table_t *config = table->config;
+  const ecu_config_calcdata_table_t *config = table->definition->config;
+  ecu_core_calcdata_table_sample_t *sample = table->sample;
   ecu_core_runtime_value_ctx_t result = config->failsafe;
   uint32_t size;
+
+  if(sample && sample->ready && ecu_value_equals(&sample->x, table->x->source) &&
+      (!table->y || ecu_value_equals(&sample->y, table->y->source))) {
+    calcdata_step_publish(ctx, step, CALCDATA_TABLE_OUTPUT_VALUE, sample->result);
+    return;
+  }
 
   if(config->type == CALCDATA_OUTPUT_TYPE_NONE) {
     result.valid = false;
@@ -468,6 +646,16 @@ static void table_process(ecu_core_ctx_t *ctx, const void *userdata)
       result.value = math_interpolate_1d_ex(&table->x->interpolation, table->data, config->interpolation_limit);
     }
     result.valid = true;
+  }
+
+  // Cache only the internal result. Source selection is independent for each bank.
+  if(sample) {
+    sample->x = *table->x->source;
+    if(table->y) {
+      sample->y = *table->y->source;
+    }
+    sample->result = result;
+    sample->ready = true;
   }
   calcdata_step_publish(ctx, step, CALCDATA_TABLE_OUTPUT_VALUE, result);
 }

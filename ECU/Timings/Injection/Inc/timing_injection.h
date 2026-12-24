@@ -69,6 +69,7 @@ typedef struct {
 
 typedef struct {
     injection_runtime_input_ctx_t input_banked[ECU_BANK_MAX];
+    float fuel_factor[ECU_CYLINDER_MAX];
 
     bool inhibited;
     float power_voltage;

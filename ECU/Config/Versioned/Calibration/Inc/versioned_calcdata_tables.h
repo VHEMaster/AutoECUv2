@@ -75,8 +75,27 @@ typedef enum {
   CALCDATA_TABLE_STEPPER_IDLEVALVE_RUNUP_MOVE_TIME,
   CALCDATA_TABLE_KNOCK_WINDOW_START,
   CALCDATA_TABLE_KNOCK_WINDOW_END,
-  CALCDATA_TABLE_MAX
-}ecu_config_calcdata_table_id_t;
+  CALCDATA_TABLE_COMMON_MAX
+}ecu_config_calcdata_table_common_t;
+
+typedef enum {
+  CALCDATA_TABLE_BANK_IGNITION_ADDITIVE = 0,
+  CALCDATA_TABLE_BANK_FUEL_TRIM,
+  CALCDATA_TABLE_BANK_MAX
+}ecu_config_calcdata_table_bank_t;
+
+typedef enum {
+  CALCDATA_TABLE_CYLINDER_IGNITION_ADDITIVE = 0,
+  CALCDATA_TABLE_CYLINDER_FUEL_TRIM,
+  CALCDATA_TABLE_CYLINDER_MAX
+}ecu_config_calcdata_table_cylinder_t;
+
+typedef enum {
+  CALCDATA_TABLE_TYPE_COMMON = 0,
+  CALCDATA_TABLE_TYPE_BANK,
+  CALCDATA_TABLE_TYPE_CYLINDER,
+  CALCDATA_TABLE_TYPE_MAX
+}ecu_config_calcdata_table_type_t;
 
 typedef struct {
     ecu_core_calcdata_parameter_ref_t parameter;
@@ -95,7 +114,19 @@ typedef struct {
 }ecu_config_calcdata_table_t;
 
 typedef struct {
-    ecu_config_calcdata_table_id_t table;
+    ecu_config_calcdata_table_t common[CALCDATA_TABLE_COMMON_MAX];
+    ecu_config_calcdata_table_t banks[ECU_BANK_MAX][CALCDATA_TABLE_BANK_MAX];
+    ecu_config_calcdata_table_t cylinders[ECU_CYLINDER_MAX][CALCDATA_TABLE_CYLINDER_MAX];
+}ecu_config_calcdata_tables_t;
+
+typedef struct {
+    ecu_config_calcdata_table_type_t type;
+    uint32_t instance;
+    union {
+        ecu_config_calcdata_table_common_t common;
+        ecu_config_calcdata_table_bank_t bank;
+        ecu_config_calcdata_table_cylinder_t cylinder;
+    };
     ecu_config_tables_table_index_t table_index;
 }ecu_config_calcdata_multimap_override_t;
 

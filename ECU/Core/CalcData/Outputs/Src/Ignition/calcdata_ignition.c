@@ -8,19 +8,19 @@
 #include "Ignition/calcdata_ignition.h"
 #include "Ignition/calcdata_ignition_startup.h"
 #include "Ignition/calcdata_ignition_running.h"
-#include "Ignition/calcdata_ignition_transition.h"
 #include "Ignition/calcdata_ignition_pid.h"
 #include "Ignition/calcdata_ignition_idle.h"
-#include "Ignition/calcdata_ignition_final.h"
+#include "Ignition/calcdata_ignition_advance.h"
+#include "Ignition/calcdata_ignition_cy.h"
 #include "Ignition/calcdata_ignition_write.h"
 
 static const ecu_core_calcdata_node_get_func_t children[] = {
     [CALCDATA_IGNITION_CHILD_STARTUP] = calcdata_ignition_startup_get_node,
     [CALCDATA_IGNITION_CHILD_RUNNING] = calcdata_ignition_running_get_node,
-    [CALCDATA_IGNITION_CHILD_TRANSITION] = calcdata_ignition_transition_get_node,
     [CALCDATA_IGNITION_CHILD_PID] = calcdata_ignition_pid_get_node,
     [CALCDATA_IGNITION_CHILD_IDLE] = calcdata_ignition_idle_get_node,
-    [CALCDATA_IGNITION_CHILD_FINAL] = calcdata_ignition_final_get_node,
+    [CALCDATA_IGNITION_CHILD_ADVANCE] = calcdata_ignition_advance_get_node,
+    [CALCDATA_IGNITION_CHILD_CY] = calcdata_ignition_cy_get_node,
     [CALCDATA_IGNITION_CHILD_WRITE] = calcdata_ignition_write_get_node,
 };
 

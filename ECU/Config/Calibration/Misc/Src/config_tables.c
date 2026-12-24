@@ -1429,10 +1429,10 @@ static const ecu_config_tables_t ecu_tables_config_default = {
     },
     .tables_1d_8 = {
         [ECU_CONFIG_TABLE_1D_8_0 - ECU_CONFIG_TABLE_1D_8_START] = {
-            .table = { 0, 0, 0, 0, 0, 0, 0, 0, },
+            .table = { 600, 1000, 1500, 2200, 3200, 4500, 6200, 8500, },
         },
         [ECU_CONFIG_TABLE_1D_8_1 - ECU_CONFIG_TABLE_1D_8_START] = {
-            .table = { 0, 0, 0, 0, 0, 0, 0, 0, },
+            .table = { 30, 100, 180, 280, 400, 550, 800, 1200, },
         },
         [ECU_CONFIG_TABLE_1D_8_2 - ECU_CONFIG_TABLE_1D_8_START] = {
             .table = { 0, 0, 0, 0, 0, 0, 0, 0, },

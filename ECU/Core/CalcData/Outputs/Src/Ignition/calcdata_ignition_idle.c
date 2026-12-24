@@ -53,7 +53,7 @@ static const ecu_core_calcdata_parameter_ref_t outputs[] = {
         .address = CALCDATA_ADDRESS_BANK,
         .bank = {
             .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
-            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IGNITION_IDLE
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_IGNITION_IDLE_ADVANCE
         }
     },
 };

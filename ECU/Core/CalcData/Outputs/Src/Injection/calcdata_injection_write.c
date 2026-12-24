@@ -11,6 +11,60 @@
 #include "config_global.h"
 
 typedef enum {
+  CALCDATA_INJECTION_WRITE_STEP_ALLOWED = 0,
+  CALCDATA_INJECTION_WRITE_STEP_COMMAND,
+  CALCDATA_INJECTION_WRITE_STEP_CYLINDER
+}ecu_core_calcdata_injection_write_step_t;
+
+typedef enum {
+  CALCDATA_INJECTION_ALLOWED_INPUT_MASS = 0,
+  CALCDATA_INJECTION_ALLOWED_INPUT_FINAL_PHASE,
+
+  CALCDATA_INJECTION_ALLOWED_INPUT_MAX
+}ecu_core_calcdata_injection_allowed_input_t;
+
+typedef enum {
+  CALCDATA_INJECTION_ALLOWED_OUTPUT_ALLOWED = 0,
+
+  CALCDATA_INJECTION_ALLOWED_OUTPUT_MAX
+}ecu_core_calcdata_injection_allowed_output_t;
+
+static void fuel_allowed(ecu_core_ctx_t *ctx, const void *userdata);
+
+static const ecu_core_calcdata_dependency_t allowed_dependencies[] = {
+    [CALCDATA_INJECTION_ALLOWED_INPUT_MASS] = {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_MASS
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    [CALCDATA_INJECTION_ALLOWED_INPUT_FINAL_PHASE] = {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_FINAL_PHASE
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+};
+
+static const ecu_core_calcdata_parameter_ref_t allowed_outputs[] = {
+    [CALCDATA_INJECTION_ALLOWED_OUTPUT_ALLOWED] = {
+        .address = CALCDATA_ADDRESS_BANK,
+        .bank = {
+            .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+            .parameter = ECU_CALCDATA_BANK_READ_PARAM_INJECTION_ALLOWED
+        }
+    },
+};
+
+typedef enum {
   CALCDATA_INJECTION_WRITE_INPUT_ALLOWED = 0,
   CALCDATA_INJECTION_WRITE_INPUT_MASS,
   CALCDATA_INJECTION_WRITE_INPUT_FINAL_PHASE,
@@ -26,7 +80,7 @@ typedef enum {
 static error_t injection_write_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder);
 static void injection_write(ecu_core_ctx_t *ctx, const void *userdata);
 
-static const ecu_core_calcdata_dependency_t dependencies[] = {
+static const ecu_core_calcdata_dependency_t write_dependencies[] = {
     [CALCDATA_INJECTION_WRITE_INPUT_ALLOWED] = {
         .parameter = {
             .address = CALCDATA_ADDRESS_BANK,
@@ -106,19 +160,93 @@ static const ecu_core_calcdata_dependency_t dependencies[] = {
     },
 };
 
-static const ecu_core_calcdata_step_t step_config = {
-    .scope = CALCDATA_SCOPE_BANK,
-    .process = injection_write,
-    .configure = injection_write_configure,
-    .dependencies = dependencies,
-    .dependencies_count = ITEMSOF(dependencies)
+typedef enum {
+  CALCDATA_INJECTION_CYLINDER_WRITE_INPUT_FUEL_FACTOR = 0
+}ecu_core_calcdata_injection_cylinder_write_input_t;
+
+static const ecu_core_calcdata_dependency_t cylinder_write_dependencies[] = {
+    [CALCDATA_INJECTION_CYLINDER_WRITE_INPUT_FUEL_FACTOR] = {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_CYLINDER,
+            .cylinder = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_CYLINDER,
+                .parameter = ECU_CALCDATA_CYLINDER_READ_PARAM_FUEL_FACTOR
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+};
+
+static error_t injection_cylinder_write_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
+{
+  ecu_core_calcdata_parameter_ref_t output = {
+      .address = CALCDATA_ADDRESS_DIRECT,
+      .direct.bitfield = {
+          .entity = ECU_COMMON_ENTITY_TIMING,
+          .type = ECU_TIMING_TYPE_INJECTION,
+          .instance = ECU_TIMING_INJECTION_1,
+          .read_write = ECU_COMMON_WRITE,
+          .parameter = ECU_TIMING_INJECTION_WRITE_PARAM_CY1_FUEL_FACTOR + builder->instance->location.cylinder
+      }
+  };
+
+  return calcdata_builder_output(builder, &output);
+}
+
+static void injection_cylinder_write(ecu_core_ctx_t *ctx, const void *userdata)
+{
+  const ecu_core_calcdata_instance_t *step = userdata;
+  ecu_core_runtime_value_ctx_t *params = ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL]
+      .timings[ECU_TIMING_TYPE_INJECTION][ECU_TIMING_INJECTION_1].params[ECU_COMMON_WRITE];
+
+  params[ECU_TIMING_INJECTION_WRITE_PARAM_CY1_FUEL_FACTOR + step->location.cylinder] =
+      *step->inputs[CALCDATA_INJECTION_CYLINDER_WRITE_INPUT_FUEL_FACTOR].value;
+}
+
+static const ecu_core_calcdata_step_t steps[] = {
+    {
+        .id = CALCDATA_INJECTION_WRITE_STEP_ALLOWED,
+        .scope = CALCDATA_SCOPE_BANK,
+        .process = fuel_allowed,
+        .dependencies = allowed_dependencies,
+        .dependencies_count = ITEMSOF(allowed_dependencies),
+        .outputs = allowed_outputs,
+        .outputs_count = ITEMSOF(allowed_outputs)
+    },
+    {
+        .id = CALCDATA_INJECTION_WRITE_STEP_COMMAND,
+        .scope = CALCDATA_SCOPE_BANK,
+        .process = injection_write,
+        .configure = injection_write_configure,
+        .dependencies = write_dependencies,
+        .dependencies_count = ITEMSOF(write_dependencies)
+    },
+    {
+        .id = CALCDATA_INJECTION_WRITE_STEP_CYLINDER,
+        .scope = CALCDATA_SCOPE_CYLINDER,
+        .process = injection_cylinder_write,
+        .configure = injection_cylinder_write_configure,
+        .dependencies = cylinder_write_dependencies,
+        .dependencies_count = ITEMSOF(cylinder_write_dependencies)
+    }
 };
 
 static const ecu_core_calcdata_node_t node_config = {
     .id = CALCDATA_INJECTION_CHILD_WRITE,
-    .steps = &step_config,
-    .steps_count = 1
+    .steps = steps,
+    .steps_count = ITEMSOF(steps)
 };
+
+static void fuel_allowed(ecu_core_ctx_t *ctx, const void *userdata)
+{
+  const ecu_core_calcdata_instance_t *step = userdata;
+  const ecu_core_runtime_value_ctx_t *mass = step->inputs[CALCDATA_INJECTION_ALLOWED_INPUT_MASS].value;
+  const ecu_core_runtime_value_ctx_t *phase = step->inputs[CALCDATA_INJECTION_ALLOWED_INPUT_FINAL_PHASE].value;
+  calcdata_step_publish(ctx, step, CALCDATA_INJECTION_ALLOWED_OUTPUT_ALLOWED, (ecu_core_runtime_value_ctx_t) {
+      .value = mass->valid && phase->valid,
+      .valid = true
+  });
+}
 
 static error_t injection_write_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
 {

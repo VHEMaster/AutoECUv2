@@ -301,6 +301,7 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
             ignition_advance_gr_requested_mean = 0;
             for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
               ignition_advance_gr_requested = runtime_gr->advance_input_cy[cy] + group_config->advance_add;
+              ignition_advance_gr_requested += runtime->advance_additive[cy];
               ignition_advance_gr_requested_mean += ignition_advance_gr_requested;
               runtime_gr->advance_requested_cy[cy] = ignition_advance_gr_requested;
               slew_adder_valid = false;

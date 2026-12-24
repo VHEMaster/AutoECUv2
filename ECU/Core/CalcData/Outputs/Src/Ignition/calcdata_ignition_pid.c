@@ -73,7 +73,7 @@ static const ecu_core_calcdata_dependency_t dependencies[] = {
             .address = CALCDATA_ADDRESS_BANK,
             .bank = {
                 .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
-                .parameter = ECU_CALCDATA_BANK_READ_PARAM_IGNITION_TRANSITION
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_IGNITION_TRANSITION_ADVANCE
             }
         },
         .time = CALCDATA_DEPENDENCY_CURRENT
