@@ -23,6 +23,15 @@ typedef enum {
   CALCDATA_INJECTION_CHILD_MAX
 }ecu_core_calcdata_injection_child_t;
 
+STATIC_INLINE float calcdata_injection_fuel_factor(const ecu_core_runtime_value_ctx_t *fuel_trim,
+    const ecu_core_runtime_value_ctx_t *lambda_trim)
+{
+  float fuel = ecu_get_value_safe(fuel_trim, 0.0f);
+  float lambda = ecu_get_value_safe(lambda_trim, 0.0f);
+
+  return MAX(0.0f, 1.0f + fuel) * MAX(0.0f, 1.0f + lambda);
+}
+
 error_t calcdata_injection_get_node(const ecu_core_calcdata_node_t **node);
 
 #endif /* CORE_CALCDATA_INJECTION_INC_CALCDATA_INJECTION_H_ */

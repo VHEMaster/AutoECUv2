@@ -19,7 +19,8 @@ typedef enum {
   CALCDATA_INJECTION_MASS_INPUT_STARTUP_SMALL_INJ_CHARGE,
   CALCDATA_INJECTION_MASS_INPUT_RUNNING_TIME_CURRENT,
   CALCDATA_INJECTION_MASS_INPUT_STARTUP_RUNUP_INJ_DURATION,
-  CALCDATA_INJECTION_MASS_INPUT_TRIM,
+  CALCDATA_INJECTION_MASS_INPUT_FUEL_TRIM,
+  CALCDATA_INJECTION_MASS_INPUT_LAMBDA_TRIM,
 
   CALCDATA_INJECTION_MASS_INPUT_MAX
 }ecu_core_calcdata_injection_mass_input_t;
@@ -108,12 +109,22 @@ static const ecu_core_calcdata_dependency_t dependencies[] = {
         },
         .time = CALCDATA_DEPENDENCY_CURRENT
     },
-    [CALCDATA_INJECTION_MASS_INPUT_TRIM] = {
+    [CALCDATA_INJECTION_MASS_INPUT_FUEL_TRIM] = {
         .parameter = {
             .address = CALCDATA_ADDRESS_BANK,
             .bank = {
                 .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
                 .parameter = ECU_CALCDATA_BANK_READ_PARAM_FUEL_TRIM
+            }
+        },
+        .time = CALCDATA_DEPENDENCY_CURRENT
+    },
+    [CALCDATA_INJECTION_MASS_INPUT_LAMBDA_TRIM] = {
+        .parameter = {
+            .address = CALCDATA_ADDRESS_BANK,
+            .bank = {
+                .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                .parameter = ECU_CALCDATA_BANK_READ_PARAM_LAMBDA_TRIM
             }
         },
         .time = CALCDATA_DEPENDENCY_CURRENT
@@ -155,7 +166,8 @@ static const ecu_core_calcdata_node_t node_config = {
 static void fuel_mass(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
-  const ecu_core_runtime_value_ctx_t *trim = step->inputs[CALCDATA_INJECTION_MASS_INPUT_TRIM].value;
+  const ecu_core_runtime_value_ctx_t *fuel_trim = step->inputs[CALCDATA_INJECTION_MASS_INPUT_FUEL_TRIM].value;
+  const ecu_core_runtime_value_ctx_t *lambda_trim = step->inputs[CALCDATA_INJECTION_MASS_INPUT_LAMBDA_TRIM].value;
   const ecu_core_runtime_value_ctx_t *runup = step->inputs[CALCDATA_INJECTION_MASS_INPUT_RUNUP_FLAG].value;
   const ecu_core_runtime_value_ctx_t *startup = step->inputs[CALCDATA_INJECTION_MASS_INPUT_STARTUP_MASS].value;
   const ecu_core_runtime_value_ctx_t *base = step->inputs[CALCDATA_INJECTION_MASS_INPUT_BASE_MASS].value;
@@ -178,7 +190,7 @@ static void fuel_mass(ecu_core_ctx_t *ctx, const void *userdata)
       mass = BLEND(small->value, mass, factor);
     }
   }
-  mass *= MAX(0.0f, 100.0f + ecu_get_value_safe(trim, 0.0f)) * 0.01f;
+  mass *= calcdata_injection_fuel_factor(fuel_trim, lambda_trim);
   result = ctx->calibration->calcdata.setup.injection_mass_failsafe;
   if(runup->valid && valid && mass > 0.0f) {
     result.value = mass;

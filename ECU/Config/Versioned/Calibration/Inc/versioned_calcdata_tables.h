@@ -80,13 +80,13 @@ typedef enum {
 
 typedef enum {
   CALCDATA_TABLE_BANK_IGNITION_ADDITIVE = 0,
-  CALCDATA_TABLE_BANK_FUEL_TRIM,
+  CALCDATA_TABLE_BANK_FUEL_TRIM, // fractional correction, 0.1 = +10%
   CALCDATA_TABLE_BANK_MAX
 }ecu_config_calcdata_table_bank_t;
 
 typedef enum {
   CALCDATA_TABLE_CYLINDER_IGNITION_ADDITIVE = 0,
-  CALCDATA_TABLE_CYLINDER_FUEL_TRIM,
+  CALCDATA_TABLE_CYLINDER_FUEL_TRIM, // fractional correction, 0.1 = +10%
   CALCDATA_TABLE_CYLINDER_MAX
 }ecu_config_calcdata_table_cylinder_t;
 
