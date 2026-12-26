@@ -96,7 +96,7 @@ static void air_model(ecu_core_ctx_t *ctx, const void *userdata)
   for(uint32_t i = 0; i < step->inputs_count; i++) {
     if(step->inputs[i].value->valid) {
       ve = *step->inputs[i].value;
-      model.value = i;
+      model.value = ctx->calibration->calcdata.setup.air_calc_model.sources[i].model;
       model.valid = true;
       break;
     }

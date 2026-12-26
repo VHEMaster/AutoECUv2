@@ -129,20 +129,18 @@ static void air_charge(ecu_core_ctx_t *ctx, const void *userdata)
   float pressure = setup->normal_conditions.absolute_pressure;
   float density = math_calc_air_density_mgcc(setup->normal_conditions.air_temperature, pressure);
   uint32_t input = CALCDATA_AIR_CHARGE_INPUT_MAX;
-  uint32_t index;
   const ecu_config_calcdata_setup_air_calc_model_source_t *source;
   const ecu_core_runtime_value_ctx_t *temperature;
 
-  if(ve->valid && model->valid && model->value >= 0 && model->value < ITEMSOF(setup->sources)) {
-    index = model->value;
-    for(uint32_t i = 0; i <= index; i++) {
+  if(ve->valid && model->valid) {
+    for(uint32_t i = 0; i < ITEMSOF(setup->sources); i++) {
       source = &setup->sources[i];
       if(source->model == CALCDATA_AIR_CALC_MODEL_SOURCE_NONE) {
         break;
       }
       if(source->iat_influence.direct_type != CALCDATA_IAT_DIRECT_INFLUENCE_TYPE_NONE) {
         temperature = step->inputs[input++].value;
-        if(i == index && temperature->valid) {
+        if(source->model == model->value && temperature->valid) {
           if(source->iat_influence.direct_type == CALCDATA_IAT_DIRECT_INFLUENCE_TYPE_RECALC) {
             density = math_calc_air_density_mgcc(temperature->value, pressure);
           } else {
@@ -150,9 +148,10 @@ static void air_charge(ecu_core_ctx_t *ctx, const void *userdata)
           }
         }
       }
-      if(i == index) {
+      if(source->model == model->value) {
         result.value = ve->value * density * (ctx->calibration->cylinders.engine_displacement / ctx->runtime.global.cylinders_count);
         result.valid = true;
+        break;
       }
     }
   }
