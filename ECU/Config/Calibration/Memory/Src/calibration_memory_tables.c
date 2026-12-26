@@ -74,21 +74,20 @@ error_t ecu_calibration_memory_resolve(ecu_calibration_memory_address_t address,
     BREAK_IF_ACTION(config->multimaps_count >= CALCDATA_MULTIMAP_MAX, err = E_BADVALUE);
     BREAK_IF_ACTION((uint32_t)address.bitfield.multimap > config->multimaps_count, err = E_PARAM);
 
+    memset(view, 0, sizeof(*view));
     switch(address.bitfield.type) {
       case ECU_CALIBRATION_MEMORY_TYPE_TABLE_COMMON:
         table = &tables->common[address.bitfield.index];
         break;
       case ECU_CALIBRATION_MEMORY_TYPE_TABLE_BANK:
         if(address.bitfield.instance >= calibration->cylinders.banks_count) {
-          err = E_PARAM;
-          break;
+          header->flags |= ECU_CALIBRATION_MEMORY_FLAG_INACTIVE;
         }
         table = &tables->banks[address.bitfield.instance][address.bitfield.index];
         break;
       case ECU_CALIBRATION_MEMORY_TYPE_TABLE_CYLINDER:
         if(address.bitfield.instance >= calibration->cylinders.cylinders_count) {
-          err = E_PARAM;
-          break;
+          header->flags |= ECU_CALIBRATION_MEMORY_FLAG_INACTIVE;
         }
         table = &tables->cylinders[address.bitfield.instance][address.bitfield.index];
         break;
@@ -98,7 +97,6 @@ error_t ecu_calibration_memory_resolve(ecu_calibration_memory_address_t address,
     }
     BREAK_IF(err != E_OK);
 
-    memset(view, 0, sizeof(*view));
     view->config = table;
     header->requested_multimap = address.bitfield.multimap;
     header->type = (uint8_t)table->type;
@@ -268,7 +266,9 @@ error_t ecu_calibration_memory_table_write(const ecu_calibration_memory_view_t *
     BREAK_IF_ACTION(data == NULL || bytes == 0u || bytes > ECU_CALIBRATION_MEMORY_BYTES_MAX, err = E_PARAM);
     BREAK_IF_ACTION(offset % sizeof(float) || bytes % sizeof(float) ||
         offset > sizeof(ecu_calibration_memory_table_t) - bytes, err = E_PARAM);
-    BREAK_IF_ACTION(view->values == NULL || (header->flags & ECU_CALIBRATION_MEMORY_FLAG_INHERITED), err = E_INVALACT);
+    BREAK_IF_ACTION(view->values == NULL, err = E_INVALACT);
+    BREAK_IF_ACTION(header->flags & (ECU_CALIBRATION_MEMORY_FLAG_INHERITED |
+        ECU_CALIBRATION_MEMORY_FLAG_INACTIVE), err = E_INVALACT);
 
     if(offset >= offsetof(ecu_calibration_memory_table_t, values_2d)) {
       offset -= offsetof(ecu_calibration_memory_table_t, values_2d);
