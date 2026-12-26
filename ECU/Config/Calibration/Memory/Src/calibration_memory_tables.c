@@ -7,6 +7,7 @@
 #ifdef CORE_CM7
 #include "calibration_memory_private.h"
 #include "config_tables.h"
+#include "config_global_ipc.h"
 #include <stddef.h>
 
 STATIC_ASSERT(ECU_CONFIG_TABLE_MAX <= ECU_CALIBRATION_MEMORY_INDEX_NONE, "Calibration index width");
@@ -237,6 +238,70 @@ error_t ecu_calibration_memory_table_read(const ecu_calibration_memory_view_t *v
       read_region(&request, offsetof(ecu_calibration_memory_table_t, values_1d), view->values,
           header->size_x * sizeof(float));
     }
+
+  } while(0);
+
+  return err;
+}
+
+static error_t validate_axis(const float *points, uint8_t count, uint32_t offset, const void *data, uint32_t bytes)
+{
+  float updated[ECU_CALIBRATION_MEMORY_SIZE_MAX];
+
+  memcpy(updated, points, count * sizeof(float));
+  memcpy((uint8_t *)updated + offset, data, bytes);
+
+  return ecu_calibration_tables_validate_axis(updated, count);
+}
+
+error_t ecu_calibration_memory_table_write(const ecu_calibration_memory_view_t *view,
+    const ecu_config_tables_t *tables, uint32_t offset, const void *data, uint32_t bytes)
+{
+  const ecu_calibration_memory_header_t *header = &view->header;
+  const float *target;
+  uint32_t count;
+  uint32_t destination;
+  bool axis = false;
+  error_t err;
+
+  do {
+    BREAK_IF_ACTION(data == NULL || bytes == 0u || bytes > ECU_CALIBRATION_MEMORY_BYTES_MAX, err = E_PARAM);
+    BREAK_IF_ACTION(offset % sizeof(float) || bytes % sizeof(float) ||
+        offset > sizeof(ecu_calibration_memory_table_t) - bytes, err = E_PARAM);
+    BREAK_IF_ACTION(view->values == NULL || (header->flags & ECU_CALIBRATION_MEMORY_FLAG_INHERITED), err = E_INVALACT);
+
+    if(offset >= offsetof(ecu_calibration_memory_table_t, values_2d)) {
+      offset -= offsetof(ecu_calibration_memory_table_t, values_2d);
+      target = view->values;
+      count = header->size_x * header->size_y;
+    } else if(offset >= offsetof(ecu_calibration_memory_table_t, values_1d)) {
+      offset -= offsetof(ecu_calibration_memory_table_t, values_1d);
+      target = view->values;
+      count = header->size_y == 0u ? header->size_x : 0u;
+    } else if(offset >= offsetof(ecu_calibration_memory_table_t, axis_y)) {
+      offset -= offsetof(ecu_calibration_memory_table_t, axis_y);
+      target = view->axis_y;
+      count = header->size_y;
+      axis = true;
+    } else if(offset >= offsetof(ecu_calibration_memory_table_t, axis_x)) {
+      offset -= offsetof(ecu_calibration_memory_table_t, axis_x);
+      target = view->axis_x;
+      count = header->size_x;
+      axis = true;
+    } else {
+      err = E_INVALACT;
+      break;
+    }
+
+    BREAK_IF_ACTION(offset + bytes > count * sizeof(float), err = E_INVALACT);
+    if(axis) {
+      err = validate_axis(target, count, offset, data, bytes);
+      BREAK_IF(err != E_OK);
+    }
+
+    destination = (uintptr_t)target - (uintptr_t)tables + offset;
+    err = ecu_config_global_write(ECU_CONFIG_TYPE_CALIBRATION, ECU_CONFIG_CALIB_TYPE_TABLES,
+        0u, destination, data, bytes);
 
   } while(0);
 

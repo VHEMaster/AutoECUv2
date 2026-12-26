@@ -24,6 +24,8 @@ error_t ecu_calibration_memory_resolve(ecu_calibration_memory_address_t address,
     const ecu_config_engine_calibration_t *calibration, ecu_calibration_memory_view_t *view);
 error_t ecu_calibration_memory_table_read(const ecu_calibration_memory_view_t *view,
     uint32_t offset, void *data, uint32_t bytes);
+error_t ecu_calibration_memory_table_write(const ecu_calibration_memory_view_t *view,
+    const ecu_config_tables_t *tables, uint32_t offset, const void *data, uint32_t bytes);
 #endif /* CORE_CM7 */
 
 #endif /* CONFIG_CALIBRATION_MEMORY_INC_CALIBRATION_MEMORY_PRIVATE_H_ */
