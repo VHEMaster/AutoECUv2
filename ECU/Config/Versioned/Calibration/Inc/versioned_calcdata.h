@@ -154,15 +154,19 @@ typedef struct {
 }ecu_config_calcdata_setup_idle_t;
 
 typedef struct {
+    float runup_rpm_threshold_low;
+    float runup_rpm_threshold_high;
+    float large_revs;
+    float large_to_small_trans_revs;
+    float transition_reset;
+}ecu_config_calcdata_setup_startup_t;
+
+typedef struct {
     ecu_config_calcdata_setup_iat_t iat_model;
     ecu_config_calcdata_setup_ect_t ect_model;
     ecu_config_calcdata_setup_air_calc_model_t air_calc_model;
     ecu_config_calcdata_setup_idle_t idle;
-    float runup_rpm_threshold_low;
-    float runup_rpm_threshold_high;
-    float startup_large_revs;
-    float startup_large_to_small_trans_revs;
-    float startup_transition_reset;
+    ecu_config_calcdata_setup_startup_t startup;
     ecu_core_runtime_value_ctx_t injection_mass_failsafe;
 }ecu_config_calcdata_setup_t;
 

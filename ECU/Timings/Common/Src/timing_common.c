@@ -241,7 +241,7 @@ ITCM_FUNC error_t timing_calculate_cylinders_positions(timing_base_ctx_t *ctx, b
 
   if(sequential) {
     for(ecu_cylinder_t cy = 0; cy < calibration_config->cylinders.cylinders_count; cy++) {
-      pos_offset = calibration_config->cylinders.cylinders[cy].pos_offset;
+      pos_offset = calibration_config->cylinders.setup.cylinders[cy].pos_offset;
 
       sequentialed = &ctx->data.sequentialed[TIMING_RUNTIME_CYLINDER_SEQUENTIAL].cylinders[cy];
       err = timing_calculate_offset_position_from_snapshot(ctx, &snapshot,
@@ -254,7 +254,7 @@ ITCM_FUNC error_t timing_calculate_cylinders_positions(timing_base_ctx_t *ctx, b
 
   if(semisequential) {
     for(ecu_cylinder_t cy = 0; cy < calibration_config->cylinders.cylinders_count; cy++) {
-      pos_offset = calibration_config->cylinders.cylinders[cy].pos_offset;
+      pos_offset = calibration_config->cylinders.setup.cylinders[cy].pos_offset;
 
       sequentialed = &ctx->data.sequentialed[TIMING_RUNTIME_CYLINDER_SEMISEQUENTIAL_DISTRIBUTOR].cylinders[cy];
       err = timing_calculate_offset_position_from_snapshot(ctx, &snapshot,

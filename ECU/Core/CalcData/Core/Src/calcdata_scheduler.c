@@ -359,7 +359,7 @@ error_t calcdata_scheduler_build(const ecu_core_ctx_t *ctx, ecu_core_calcdata_sc
     cal = ctx->calibration;
     BREAK_IF_ACTION(!cal->cylinders.cylinders_count || cal->cylinders.cylinders_count > ECU_CYLINDER_MAX, err = E_PARAM);
     for(uint32_t i = 0; i < cal->cylinders.cylinders_count; i++) {
-      BREAK_IF_ACTION(cal->cylinders.cylinders[i].bank >= cal->cylinders.banks_count, err = E_PARAM);
+      BREAK_IF_ACTION(cal->cylinders.setup.cylinders[i].bank >= cal->cylinders.banks_count, err = E_PARAM);
     }
     BREAK_IF(err != E_OK);
 

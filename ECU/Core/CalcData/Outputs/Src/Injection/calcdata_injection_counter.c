@@ -90,7 +90,7 @@ static void fuel_counter(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_runtime_value_ctx_t *runup = step->inputs[CALCDATA_INJECTION_COUNTER_INPUT_RUNUP_FLAG].value;
   const ecu_core_runtime_value_ctx_t *speed = step->inputs[CALCDATA_INJECTION_COUNTER_INPUT_RPM].value;
   const ecu_core_runtime_value_ctx_t *revs = step->inputs[CALCDATA_INJECTION_COUNTER_INPUT_REVS_COUNT].value;
-  const ecu_config_calcdata_setup_t *setup = &ctx->calibration->calcdata.setup;
+  const ecu_config_calcdata_setup_startup_t *startup = &ctx->calibration->calcdata.setup.startup;
   uint32_t count = ctx->runtime.state.global.injection_startup_revs_counter;
   uint32_t current = revs->valid && revs->value >= 0 && revs->value < 4294967296.0f ? (uint32_t)revs->value : 0;
 
@@ -98,7 +98,7 @@ static void fuel_counter(ecu_core_ctx_t *ctx, const void *userdata)
     count = 0;
   } else {
     count += current - ctx->runtime.state.global.injection_revs_counter;
-    if(count >= setup->startup_transition_reset && count >= setup->startup_large_revs) {
+    if(count >= startup->transition_reset && count >= startup->large_revs) {
       count = 0;
     }
   }

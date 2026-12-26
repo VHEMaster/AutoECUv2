@@ -216,7 +216,7 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
     runtime->signal_prepare_advance = signal_prepare_advance;
 
     for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
-      bank_cy = calibration_config->cylinders.cylinders[cy].bank;
+      bank_cy = calibration_config->cylinders.setup.cylinders[cy].bank;
       ignition_acceptance_cy = &runtime->cylinders[cy].ignition_acceptance;
       ignition_inhibition_cy = &runtime->cylinders[cy].ignition_inhibition;
       if(use_ignition_acceptance) {
@@ -392,14 +392,14 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
 
             if(!needtoclear) {
               for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
-                bank_cy = calibration_config->cylinders.cylinders[cy].bank;
+                bank_cy = calibration_config->cylinders.setup.cylinders[cy].bank;
                 runtime_cy = &runtime_gr->cylinders[cy];
                 ignition_acceptance_gr_cy = &runtime_cy->ignition_acceptance;
                 ignition_inhibition_gr_cy = &runtime_cy->ignition_inhibition;
                 if(!group_config->cylinders[cy].disabled) {
                   ignition_advance_cy_add = group_config->cylinders[cy].advance_add;
 
-                  cy_opposite = calibration_config->cylinders.cylinders[cy].cy_opposed;
+                  cy_opposite = calibration_config->cylinders.setup.cylinders[cy].cy_opposed;
                   if(cy_opposite < ECU_CYLINDER_MAX && cy != cy_opposite &&
                       sequentialed_mode == TIMING_RUNTIME_CYLINDER_SEMISEQUENTIAL_DISTRIBUTOR) {
                     if(cy_opposite > cy && !group_config->cylinders[cy_opposite].disabled) {

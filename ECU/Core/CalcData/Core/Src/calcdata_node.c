@@ -47,7 +47,7 @@ static error_t calcdata_steps_register(ecu_core_calcdata_registry_t *registry,
         registry->current.cylinder = ECU_CYLINDER_MAX;
         if(step->scope == CALCDATA_SCOPE_CYLINDER) {
           registry->current.cylinder = j;
-          registry->current.bank = cylinders->cylinders[j].bank;
+          registry->current.bank = cylinders->setup.cylinders[j].bank;
         }
         instance = &registry->instances[registry->count++];
         instance->location = registry->current;

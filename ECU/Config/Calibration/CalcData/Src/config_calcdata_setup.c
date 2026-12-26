@@ -114,11 +114,13 @@ static const ecu_config_calcdata_setup_t cfg_setup = {
         .pos_flag_thr_l = 0.1f,
         .pos_flag_thr_h = 0.1f,
     },
-    .runup_rpm_threshold_low = 400.0f,
-    .runup_rpm_threshold_high = 600.0f,
-    .startup_large_revs = 4,
-    .startup_large_to_small_trans_revs = 8,
-    .startup_transition_reset = 32,
+    .startup = {
+        .runup_rpm_threshold_low = 400.0f,
+        .runup_rpm_threshold_high = 600.0f,
+        .large_revs = 4,
+        .large_to_small_trans_revs = 8,
+        .transition_reset = 32,
+    },
 };
 
 error_t ecu_calibration_calcdata_setup_get_default_config(ecu_calibration_instance_t instance, ecu_config_calcdata_setup_t *config)

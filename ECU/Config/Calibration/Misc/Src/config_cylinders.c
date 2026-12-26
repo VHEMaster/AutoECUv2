@@ -12,27 +12,29 @@
 static const ecu_config_cylinders_t ecu_calibration_cylinders_config_default = {
     .banks_count = 2,
     .cylinders_count = 4,
-    .engine_displacement = 1770.0f,
-    .cylinders = {
-        [ECU_CYLINDER_1] = {
-            .bank = ECU_BANK_1,
-            .pos_offset = 360.0f,
-            .cy_opposed = ECU_CYLINDER_4,
-        },
-        [ECU_CYLINDER_2] = {
-            .bank = ECU_BANK_2,
-            .pos_offset = 540.0f,
-            .cy_opposed = ECU_CYLINDER_3,
-        },
-        [ECU_CYLINDER_3] = {
-            .bank = ECU_BANK_2,
-            .pos_offset = 180.0f,
-            .cy_opposed = ECU_CYLINDER_2,
-        },
-        [ECU_CYLINDER_4] = {
-            .bank = ECU_BANK_1,
-            .pos_offset = 0.0f,
-            .cy_opposed = ECU_CYLINDER_1,
+    .setup = {
+        .engine_displacement = 1770.0f,
+        .cylinders = {
+            [ECU_CYLINDER_1] = {
+                .bank = ECU_BANK_1,
+                .pos_offset = 360.0f,
+                .cy_opposed = ECU_CYLINDER_4,
+            },
+            [ECU_CYLINDER_2] = {
+                .bank = ECU_BANK_2,
+                .pos_offset = 540.0f,
+                .cy_opposed = ECU_CYLINDER_3,
+            },
+            [ECU_CYLINDER_3] = {
+                .bank = ECU_BANK_2,
+                .pos_offset = 180.0f,
+                .cy_opposed = ECU_CYLINDER_2,
+            },
+            [ECU_CYLINDER_4] = {
+                .bank = ECU_BANK_1,
+                .pos_offset = 0.0f,
+                .cy_opposed = ECU_CYLINDER_1,
+            },
         },
     },
 };

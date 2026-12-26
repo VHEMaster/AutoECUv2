@@ -23,15 +23,4 @@ error_t ecu_calibration_memory_read(ecu_calibration_memory_address_t address,
 error_t ecu_calibration_memory_write(ecu_calibration_memory_address_t address,
     uint32_t offset, const void *data, uint32_t bytes);
 
-#ifdef CORE_CM7
-typedef struct {
-    uint32_t size;
-    error_t (*read)(uint32_t offset, void *data, uint32_t bytes);
-    error_t (*write)(uint32_t offset, const void *data, uint32_t bytes);
-}ecu_calibration_parameter_page_t;
-
-error_t ecu_calibration_memory_register_page(ecu_calibration_parameter_t parameter,
-    const ecu_calibration_parameter_page_t *page);
-#endif /* CORE_CM7 */
-
 #endif /* CONFIG_CALIBRATION_MEMORY_INC_CALIBRATION_MEMORY_H_ */

@@ -149,7 +149,7 @@ static void air_charge(ecu_core_ctx_t *ctx, const void *userdata)
         }
       }
       if(source->model == model->value) {
-        result.value = ve->value * density * (ctx->calibration->cylinders.engine_displacement / ctx->runtime.global.cylinders_count);
+        result.value = ve->value * density * (ctx->calibration->cylinders.setup.engine_displacement / ctx->runtime.global.cylinders_count);
         result.valid = true;
         break;
       }

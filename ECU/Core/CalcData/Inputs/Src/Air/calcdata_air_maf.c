@@ -118,7 +118,7 @@ static void air_bank_maf(ecu_core_ctx_t *ctx, const void *userdata)
   uint32_t count = 0;
 
   for(uint32_t i = 0; i < ctx->runtime.global.cylinders_count; i++) {
-    if(ctx->calibration->cylinders.cylinders[i].bank == bank) {
+    if(ctx->calibration->cylinders.setup.cylinders[i].bank == bank) {
       count++;
     }
   }

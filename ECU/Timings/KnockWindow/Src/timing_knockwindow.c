@@ -162,7 +162,7 @@ ITCM_FUNC void knockwindow_signal_update_callback(knockwindow_ctx_t *ctx, const 
 
         CONTINUE_IF(cy_config->enabled == false && setup_runtime->cylinder_occupied != cy);
 
-        bank_cy = calibration_config->cylinders.cylinders[cy].bank;
+        bank_cy = calibration_config->cylinders.setup.cylinders[cy].bank;
         inputs = &runtime->input_banked[bank_cy];
         crankshaft_data = &timing_base_data->sequentialed[TIMING_RUNTIME_CYLINDER_SEQUENTIAL].cylinders[cy].crankshaft_data;
         runtime_cy = &setup_runtime->cylinder[cy];

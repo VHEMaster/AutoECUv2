@@ -574,7 +574,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
             }
 
             for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
-              bank_cy = calibration_config->cylinders.cylinders[cy].bank;
+              bank_cy = calibration_config->cylinders.setup.cylinders[cy].bank;
               injection_mass_us_gr = performance_gr_b[bank_cy];
               injection_mass_gr = input_injection_mass_b[bank_cy] * runtime->fuel_factor[cy];
 
@@ -685,7 +685,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
 
                     injection_phase_cy_add = cy_config->phase_add;
 
-                    cy_opposite = calibration_config->cylinders.cylinders[cy].cy_opposed;
+                    cy_opposite = calibration_config->cylinders.setup.cylinders[cy].cy_opposed;
                     if(cy_opposite < ECU_CYLINDER_MAX && cy != cy_opposite &&
                         sequentialed_mode_cy == TIMING_RUNTIME_CYLINDER_SEMISEQUENTIAL_DISTRIBUTOR) {
                       if(cy_opposite > cy && !group_config->cylinders[cy_opposite].disabled) {
@@ -711,7 +711,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                       }
                     }
 
-                    bank_cy = calibration_config->cylinders.cylinders[cy].bank;
+                    bank_cy = calibration_config->cylinders.setup.cylinders[cy].bank;
                     injection_phase_cy = injection_phase_gr_b[bank_cy] + injection_phase_cy_add;
                     crankshaft_data_cy = &timing_base_data->sequentialed[sequentialed_mode_cy].cylinders[cy].crankshaft_data;
                     position_cy = crankshaft_data_cy->sensor_data.current_position;
@@ -869,7 +869,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                               timing_position_clamp(injection_phase_gr_b[bank_cy] +
                                   injection_phase_cy_add -
                                   crankshaft->sensor_data.current.position -
-                                  calibration_config->cylinders.cylinders[cy].pos_offset,
+                                  calibration_config->cylinders.setup.cylinders[cy].pos_offset,
                                   true, &phase_distance);
 
                               if(fabsf(phase_distance) < 90.0f) {

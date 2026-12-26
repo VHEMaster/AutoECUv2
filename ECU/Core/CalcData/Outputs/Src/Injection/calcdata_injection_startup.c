@@ -99,17 +99,17 @@ static void fuel_startup(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_runtime_value_ctx_t *large = step->inputs[CALCDATA_INJECTION_STARTUP_INPUT_STARTUP_LARGE_INJ_CHARGE].value;
   const ecu_core_runtime_value_ctx_t *small = step->inputs[CALCDATA_INJECTION_STARTUP_INPUT_STARTUP_SMALL_INJ_CHARGE].value;
   const ecu_core_runtime_value_ctx_t *position = step->inputs[CALCDATA_INJECTION_STARTUP_INPUT_STARTUP_POS_INJ_INFLUENCE].value;
-  const ecu_config_calcdata_setup_t *setup = &ctx->calibration->calcdata.setup;
-  float delta = count->value - setup->startup_large_revs;
+  const ecu_config_calcdata_setup_startup_t *startup = &ctx->calibration->calcdata.setup.startup;
+  float delta = count->value - startup->large_revs;
   float mass = large->value;
   bool valid = large->valid;
 
-  if(delta >= setup->startup_large_to_small_trans_revs) {
+  if(delta >= startup->large_to_small_trans_revs) {
     valid = small->valid;
     mass = small->value;
   } else if(delta >= 0.0f) {
     valid &= small->valid;
-    mass = BLEND(large->value, small->value, delta / setup->startup_large_to_small_trans_revs);
+    mass = BLEND(large->value, small->value, delta / startup->large_to_small_trans_revs);
   }
   if(position->valid) {
     mass *= position->value;

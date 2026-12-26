@@ -23,10 +23,14 @@ typedef struct {
 }ecu_config_cylinder_t;
 
 typedef struct {
-    uint8_t banks_count;
-    uint8_t cylinders_count;
     float engine_displacement;
     ecu_config_cylinder_t cylinders[ECU_CYLINDER_MAX];
+}ecu_config_cylinders_setup_t;
+
+typedef struct {
+    uint8_t banks_count;
+    uint8_t cylinders_count;
+    ecu_config_cylinders_setup_t setup;
 
     uint32_t align ALIGNED_CACHE;
 }ecu_config_cylinders_v1_t ALIGNED_CACHE;

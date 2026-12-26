@@ -77,14 +77,14 @@ static void engine_rotation(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
   const ecu_core_runtime_value_ctx_t *rpm = step->inputs[CALCDATA_ENGINE_ROTATION_INPUT_RPM].value;
-  const ecu_config_calcdata_setup_t *setup = &ctx->calibration->calcdata.setup;
+  const ecu_config_calcdata_setup_startup_t *startup = &ctx->calibration->calcdata.setup.startup;
   bool runup = ctx->runtime.state.global.runup;
   bool rundown = ctx->runtime.state.global.rundown;
   ecu_powermoding_mode_t mode;
 
-  if(!rpm->valid || rpm->value < setup->runup_rpm_threshold_low) {
+  if(!rpm->valid || rpm->value < startup->runup_rpm_threshold_low) {
     runup = false;
-  } else if(rpm->value > setup->runup_rpm_threshold_high) {
+  } else if(rpm->value > startup->runup_rpm_threshold_high) {
     runup = true;
   }
   if(powermoding_mode_get(&mode) == E_OK) {
