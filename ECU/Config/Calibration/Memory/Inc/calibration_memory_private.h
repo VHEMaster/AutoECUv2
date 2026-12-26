@@ -26,6 +26,8 @@ error_t ecu_calibration_memory_table_read(const ecu_calibration_memory_view_t *v
     uint32_t offset, void *data, uint32_t bytes);
 error_t ecu_calibration_memory_table_write(const ecu_calibration_memory_view_t *view,
     const ecu_config_tables_t *tables, uint32_t offset, const void *data, uint32_t bytes);
+error_t ecu_calibration_memory_parameter_access(ecu_calibration_parameter_t parameter,
+    uint32_t offset, void *response, const void *argument, uint32_t bytes);
 #endif /* CORE_CM7 */
 
 #endif /* CONFIG_CALIBRATION_MEMORY_INC_CALIBRATION_MEMORY_PRIVATE_H_ */
