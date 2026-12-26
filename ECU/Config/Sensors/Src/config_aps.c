@@ -20,21 +20,21 @@ static const aps_config_t ecu_sensors_aps_config_default = {
     .signals_used_count = 2,
     .signals = {
         {
-            .voltage_pos_min = 1.252f,
-            .voltage_pos_max = 4.360f,
+            .voltage_pos_min = 0.77f,
+            .voltage_pos_max = 4.40f,
 
-            .voltage_low_thr = 1.15f,
-            .voltage_high_thr = 4.45f,
+            .voltage_low_thr = 0.55f,
+            .voltage_high_thr = 4.70f,
         },
         {
-            .voltage_pos_min = 0.884f,
-            .voltage_pos_max = 2.519f,
+            .voltage_pos_min = 0.38f,
+            .voltage_pos_max = 2.20f,
 
-            .voltage_low_thr = 0.80f,
+            .voltage_low_thr = 0.20f,
             .voltage_high_thr = 2.60f,
         },
     },
-    .signals_position_imbalance_max = 1.0f,
+    .signals_position_imbalance_max = 3.0f,
     .signals_position_imbalance_timewindow = 5 * TIME_US_IN_MS,
 
     .position_min = 0.0f,
