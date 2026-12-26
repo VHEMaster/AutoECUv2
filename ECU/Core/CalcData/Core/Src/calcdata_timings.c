@@ -155,7 +155,9 @@ static void calcdata_timing_read_injection(ecu_core_ctx_t *ctx, void *userdata)
   const injection_runtime_group_cylinder_ctx_t *runtime_cy;
   ecu_timing_injection_read_params_t param_index;
   ecu_timing_injection_read_params_t param_index_base;
+  ecu_timing_injection_read_params_t param_index_base_b;
   ecu_timing_injection_read_params_t param_index_base_cy;
+  bool valid;
 
   // TODO: assign proper instance
   err = ecu_timings_injection_get_runtime_data_ptr(ECU_TIMING_INJECTION_1, &dst_ctx);
@@ -201,6 +203,19 @@ static void calcdata_timing_read_injection(ecu_core_ctx_t *ctx, void *userdata)
     param_index = param_index_base + ECU_TIMING_INJECTION_READ_PARAM_GR1_INJECTOR_PRESSURE_DIFF_MEAN - ECU_TIMING_INJECTION_READ_PARAM_GR1_START;
     params_rd_ctx[param_index].value = dst_ctx->groups[i].injector_pressure_diff_mean;
     params_rd_ctx[param_index].valid = true;
+
+    for(ecu_bank_t b = 0; b < ECU_BANK_MAX; b++) {
+      param_index_base_b = param_index_base + ECU_TIMING_INJECTION_READ_PARAM_GR1_B1_START + ((ECU_TIMING_INJECTION_READ_PARAM_GR1_B1_END - ECU_TIMING_INJECTION_READ_PARAM_GR1_B1_START + 1) * b);
+      valid = dst_ctx->groups[i].initialized && b < ctx->calibration->cylinders.banks_count;
+
+      param_index = param_index_base_b + ECU_TIMING_INJECTION_READ_PARAM_GR1_B1_PERFORMANCE_CALC_STRATEGY - ECU_TIMING_INJECTION_READ_PARAM_GR1_B1_START;
+      params_rd_ctx[param_index].value = dst_ctx->groups[i].performance_calc_strategy_banked[b];
+      params_rd_ctx[param_index].valid = valid;
+
+      param_index = param_index_base_b + ECU_TIMING_INJECTION_READ_PARAM_GR1_B1_INJECTOR_PRESSURE_DIFF - ECU_TIMING_INJECTION_READ_PARAM_GR1_B1_START;
+      params_rd_ctx[param_index].value = dst_ctx->groups[i].injector_pressure_diff[b];
+      params_rd_ctx[param_index].valid = valid;
+    }
 
     for(ecu_cylinder_t cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
       runtime_cy = &dst_ctx->groups[i].cylinders[cy];
