@@ -9,7 +9,12 @@
 
 #include "calibration_memory.h"
 
+error_t ecu_calibration_memory_rpc(ecu_calibration_memory_address_t address, uint32_t offset, void *response,
+    const void *argument, uint32_t bytes);
+
 #ifdef CORE_CM7
+error_t ecu_calibration_memory_access(ecu_calibration_memory_address_t address, uint32_t offset, void *response,
+    const void *argument, uint32_t bytes);
 #include "config_engine.h"
 
 typedef struct {

@@ -13,6 +13,16 @@ error_t ecu_calibration_memory_get_count(ecu_calibration_memory_type_t type, uin
 error_t ecu_calibration_memory_get_instances(ecu_calibration_memory_type_t type, uint32_t *instances);
 error_t ecu_calibration_memory_address_validate(ecu_calibration_memory_address_t address);
 
+error_t ecu_calibration_memory_get_size(ecu_calibration_memory_address_t address, uint32_t *size);
+error_t ecu_calibration_memory_get_header(ecu_calibration_memory_address_t address,
+    ecu_calibration_memory_header_t *header);
+error_t ecu_calibration_memory_get_indices(ecu_calibration_memory_address_t address,
+    ecu_calibration_memory_indices_t *indices);
+error_t ecu_calibration_memory_read(ecu_calibration_memory_address_t address,
+    uint32_t offset, void *data, uint32_t bytes);
+error_t ecu_calibration_memory_write(ecu_calibration_memory_address_t address,
+    uint32_t offset, const void *data, uint32_t bytes);
+
 #ifdef CORE_CM7
 typedef struct {
     uint32_t size;

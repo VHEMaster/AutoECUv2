@@ -5,6 +5,7 @@
  */
 
 #include "config_global_ipc.h"
+#include "calibration_memory_private.h"
 #include "config_ipc.h"
 #include "ipc_rpc_pack.h"
 #ifdef CORE_CM7
@@ -16,7 +17,10 @@
 
 typedef struct {
     ecu_config_type_t type;
-    ecu_index_type_t index;
+    union {
+        ecu_index_type_t index;
+        ecu_calibration_memory_address_t address;
+    };
     ecu_instance_t instance;
     uint32_t offset;
     uint32_t bytes;
@@ -41,6 +45,13 @@ typedef struct {
 }ecu_config_global_rpc_ctx_t;
 
 static ecu_config_global_rpc_ctx_t ecu_config_global_rpc_ctx = {0};
+
+STATIC_ASSERT(ECU_CALIBRATION_MEMORY_BYTES_MAX <= ECU_CONFIG_GLOBAL_IPC_BYTES_MAX, "Calibration RPC payload");
+
+static bool ecu_config_global_rpc_is_write(ecu_ipc_rpc_func_t func)
+{
+  return func == ECU_IPC_RPC_FUNC_CONFIG_GLOBAL_WRITE || func == ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_WRITE;
+}
 
 #ifdef CORE_CM7
 static error_t ecu_config_global_rpc_item(ecu_config_global_rpc_ctx_t *ctx,
@@ -118,6 +129,12 @@ static error_t ecu_config_global_rpc_access(ecu_ipc_rpc_func_t func,
 
   do {
     BREAK_IF_ACTION(ctx->global == NULL || ctx->global->global_ready == false, err = E_NOTRDY);
+    if(func == ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_READ || func == ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_WRITE) {
+      BREAK_IF_ACTION(ecu_config_global_rpc_is_write(func) && (argument == NULL || request->bytes == 0u), err = E_PARAM);
+      err = ecu_calibration_memory_access(request->address, request->offset, response, argument, request->bytes);
+      break;
+    }
+
     if(func == ECU_IPC_RPC_FUNC_CONFIG_GLOBAL_GET_TYPE_MAX) {
       memcpy(response, &type_max, sizeof(type_max));
       break;
@@ -192,7 +209,7 @@ static error_t ecu_config_global_rpc_execute(ecu_config_global_rpc_ctx_t *ctx,
 {
   ctx->response_bytes = response_bytes;
   *p_result = ecu_config_global_rpc_access(func, &ctx->request, ctx->response, ctx->argument);
-  *p_resp_count = *p_result == E_OK && func != ECU_IPC_RPC_FUNC_CONFIG_GLOBAL_WRITE ? 1u : 0u;
+  *p_resp_count = *p_result == E_OK && !ecu_config_global_rpc_is_write(func) ? 1u : 0u;
 
   return E_OK;
 }
@@ -245,6 +262,21 @@ static error_t ecu_config_global_rpc_write_execute(uint32_t *p_resp_count, error
       0u, p_resp_count, p_result);
 }
 
+static error_t calibration_read_execute(uint32_t *p_resp_count, error_t *p_result, void *usrdata)
+{
+  ecu_config_global_rpc_ctx_t *ctx = usrdata;
+  uint32_t bytes = ctx->request.bytes == 0u ? sizeof(uint32_t) : ctx->request.bytes;
+
+  return ecu_config_global_rpc_execute(ctx, ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_READ,
+      bytes, p_resp_count, p_result);
+}
+
+static error_t calibration_write_execute(uint32_t *p_resp_count, error_t *p_result, void *usrdata)
+{
+  return ecu_config_global_rpc_execute(usrdata, ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_WRITE,
+      0u, p_resp_count, p_result);
+}
+
 static error_t ecu_config_global_rpc_pack(uint32_t arg_index, void *buffer,
     uint32_t capacity, uint32_t *p_pos, void *usrdata)
 {
@@ -287,6 +319,14 @@ error_t ecu_config_global_ipc_init(ecu_config_global_runtime_ctx_t *ctx)
         ecu_config_global_rpc_unpack, ecu_config_global_rpc_write_execute, ecu_config_global_rpc_pack, rpc_ctx);
     BREAK_IF(err != E_OK);
 
+    err = ecu_ipc_rpc_executor_register_func(ECU_IPC_RPC_EXECUTOR_1, ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_READ, 1u,
+        ecu_config_global_rpc_unpack, calibration_read_execute, ecu_config_global_rpc_pack, rpc_ctx);
+    BREAK_IF(err != E_OK);
+
+    err = ecu_ipc_rpc_executor_register_func(ECU_IPC_RPC_EXECUTOR_1, ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_WRITE, 2u,
+        ecu_config_global_rpc_unpack, calibration_write_execute, ecu_config_global_rpc_pack, rpc_ctx);
+    BREAK_IF(err != E_OK);
+
   } while(0);
 
   return err;
@@ -299,7 +339,7 @@ static error_t ecu_config_global_rpc_start(uint32_t *func_id, uint32_t *args_cou
   ecu_config_global_rpc_ctx_t *ctx = usrdata;
 
   *func_id = ctx->func;
-  *args_count = ctx->func == ECU_IPC_RPC_FUNC_CONFIG_GLOBAL_WRITE ? 2u : 1u;
+  *args_count = ecu_config_global_rpc_is_write(ctx->func) ? 2u : 1u;
 
   return E_OK;
 }
@@ -326,7 +366,7 @@ static error_t ecu_config_global_rpc_unpack(uint32_t arg_index, error_t result,
   ecu_config_global_rpc_ctx_t *ctx = usrdata;
 
   RETURN_IF(result != E_OK || ctx->fsm.resp_count != 1u || arg_index != 0u ||
-      ctx->func == ECU_IPC_RPC_FUNC_CONFIG_GLOBAL_WRITE || bytes != ctx->response_bytes, E_BADRESP);
+      ecu_config_global_rpc_is_write(ctx->func) || bytes != ctx->response_bytes, E_BADRESP);
   return ipc_rpc_unpack(buffer, bytes, ctx->response, ctx->response_bytes, p_pos, 1u);
 }
 
@@ -334,23 +374,15 @@ static void ecu_config_global_rpc_finish(error_t result, void *usrdata)
 {
   ecu_config_global_rpc_ctx_t *ctx = usrdata;
 
-  if(result == E_OK && ctx->fsm.arg_index != (ctx->func == ECU_IPC_RPC_FUNC_CONFIG_GLOBAL_WRITE ? 0u : 1u)) {
+  if(result == E_OK && ctx->fsm.arg_index != (ecu_config_global_rpc_is_write(ctx->func) ? 0u : 1u)) {
     ctx->fsm.result = E_BADRESP;
   }
 }
 #endif /* CORE_CM4 */
 
-static error_t ecu_config_global_rpc_call(ecu_ipc_rpc_func_t func, ecu_config_type_t type,
-    ecu_index_type_t index, ecu_instance_t instance, uint32_t offset, uint32_t bytes,
+static error_t ecu_config_global_rpc_submit(ecu_ipc_rpc_func_t func, const ecu_config_global_rpc_request_t *request,
     void *response, uint32_t response_bytes, const void *argument)
 {
-  ecu_config_global_rpc_request_t request = {
-      .type = type,
-      .index = index,
-      .instance = instance,
-      .offset = offset,
-      .bytes = bytes,
-  };
 #ifdef CORE_CM4
   error_t err = E_OK;
   ecu_config_global_rpc_ctx_t *ctx = &ecu_config_global_rpc_ctx;
@@ -362,13 +394,15 @@ static error_t ecu_config_global_rpc_call(ecu_ipc_rpc_func_t func, ecu_config_ty
       BREAK_IF_ACTION(ctx->caller == NULL, err = E_NOTRDY);
 
       ctx->func = func;
-      ctx->request = request;
+      ctx->request = *request;
       ctx->response = response;
       ctx->response_bytes = response_bytes;
       ctx->argument = argument;
     } else {
-      BREAK_IF_ACTION(ctx->func != func || ctx->request.type != type || ctx->request.index != index ||
-          ctx->request.instance != instance || ctx->request.offset != offset || ctx->request.bytes != bytes ||
+      BREAK_IF_ACTION(ctx->func != func || ctx->request.type != request->type ||
+          ctx->request.index != request->index ||
+          ctx->request.instance != request->instance || ctx->request.offset != request->offset ||
+          ctx->request.bytes != request->bytes ||
           ctx->response != response || ctx->response_bytes != response_bytes || ctx->argument != argument, err = E_BUSY);
     }
 
@@ -381,8 +415,23 @@ static error_t ecu_config_global_rpc_call(ecu_ipc_rpc_func_t func, ecu_config_ty
 #endif /* CORE_CM4 */
 #ifdef CORE_CM7
   (void)response_bytes;
-  return ecu_config_global_rpc_access(func, &request, response, argument);
+  return ecu_config_global_rpc_access(func, request, response, argument);
 #endif /* CORE_CM7 */
+}
+
+static error_t ecu_config_global_rpc_call(ecu_ipc_rpc_func_t func, ecu_config_type_t type,
+    ecu_index_type_t index, ecu_instance_t instance, uint32_t offset, uint32_t bytes,
+    void *response, uint32_t response_bytes, const void *argument)
+{
+  ecu_config_global_rpc_request_t request = {
+      .type = type,
+      .index = index,
+      .instance = instance,
+      .offset = offset,
+      .bytes = bytes,
+  };
+
+  return ecu_config_global_rpc_submit(func, &request, response, response_bytes, argument);
 }
 
 error_t ecu_config_global_get_type_max(ecu_config_type_t *type_max)
@@ -428,4 +477,33 @@ error_t ecu_config_global_write(ecu_config_type_t type, ecu_index_type_t index,
   RETURN_IF(bytes > ECU_CONFIG_GLOBAL_IPC_BYTES_MAX || (bytes != 0u && data == NULL), E_PARAM);
   return ecu_config_global_rpc_call(ECU_IPC_RPC_FUNC_CONFIG_GLOBAL_WRITE, type, index, instance, offset, bytes,
       NULL, 0u, data);
+}
+
+error_t ecu_calibration_memory_rpc(ecu_calibration_memory_address_t address, uint32_t offset, void *response,
+    const void *argument, uint32_t bytes)
+{
+  ecu_config_global_rpc_request_t request = {
+      .type = ECU_CONFIG_TYPE_CALIBRATION,
+      .address = address,
+      .offset = offset,
+      .bytes = bytes,
+  };
+  ecu_ipc_rpc_func_t func;
+  uint32_t response_bytes;
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(bytes > ECU_CALIBRATION_MEMORY_BYTES_MAX || (argument == NULL) == (response == NULL), err = E_PARAM);
+    err = ecu_calibration_memory_address_validate(address);
+    BREAK_IF(err != E_OK);
+
+    func = argument != NULL ? ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_WRITE : ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_READ;
+    response_bytes = bytes == 0u ? sizeof(uint32_t) : bytes;
+
+    err = ecu_config_global_rpc_submit(func, &request,
+        response, argument != NULL ? 0u : response_bytes, argument);
+
+  } while(0);
+
+  return err;
 }
