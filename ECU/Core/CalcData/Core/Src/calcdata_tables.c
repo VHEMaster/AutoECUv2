@@ -8,6 +8,7 @@
 #include "calcdata_tables.h"
 #include "config_global.h"
 #include "interpolation.h"
+#include "config_tables.h"
 
 #define CALCDATA_AXES_MAX 96
 #define CALCDATA_TABLE_BINDINGS_MAX ((CALCDATA_TABLE_COMMON_MAX + CALCDATA_TABLE_BANK_MAX) * ECU_BANK_MAX + \
@@ -347,52 +348,6 @@ void calcdata_tables_begin(void)
 
 }
 
-static error_t table_data(const ecu_config_tables_t *tables, ecu_config_tables_table_index_t index,
-    uint8_t *size, const float **data)
-{
-  error_t err = E_OK;
-
-  do {
-    BREAK_IF_ACTION((uint32_t)index >= ECU_CONFIG_TABLE_MAX, err = E_PARAM);
-
-    if(index < ECU_CONFIG_TABLE_2D_32X32_END) {
-      *size = 32;
-      *data = (const float *)&tables->tables_2d_32x32[index - ECU_CONFIG_TABLE_2D_32X32_START];
-      break;
-    }
-    if(index < ECU_CONFIG_TABLE_2D_16X16_END) {
-      *size = 16;
-      *data = (const float *)&tables->tables_2d_16x16[index - ECU_CONFIG_TABLE_2D_16X16_START];
-      break;
-    }
-    if(index < ECU_CONFIG_TABLE_2D_8X8_END) {
-      *size = 8;
-      *data = (const float *)&tables->tables_2d_8x8[index - ECU_CONFIG_TABLE_2D_8X8_START];
-      break;
-    }
-    if(index < ECU_CONFIG_TABLE_1D_32_END) {
-      *size = 32;
-      *data = (const float *)&tables->tables_1d_32[index - ECU_CONFIG_TABLE_1D_32_START];
-      break;
-    }
-    if(index < ECU_CONFIG_TABLE_1D_16_END) {
-      *size = 16;
-      *data = (const float *)&tables->tables_1d_16[index - ECU_CONFIG_TABLE_1D_16_START];
-      break;
-    }
-    if(index < ECU_CONFIG_TABLE_1D_8_END) {
-      *size = 8;
-      *data = (const float *)&tables->tables_1d_8[index - ECU_CONFIG_TABLE_1D_8_START];
-      break;
-    }
-
-    err = E_PARAM;
-
-  } while(0);
-
-  return err;
-}
-
 static error_t table_definitions(const ecu_config_engine_calibration_t *cal,
     const ecu_config_calcdata_table_t *config, ecu_core_calcdata_table_definition_t *definitions, uint32_t count)
 {
@@ -410,7 +365,7 @@ static error_t table_definitions(const ecu_config_engine_calibration_t *cal,
     BREAK_IF_ACTION(base->type != CALCDATA_OUTPUT_TYPE_1D && base->type != CALCDATA_OUTPUT_TYPE_2D, err = E_PARAM);
     BREAK_IF_ACTION((base->type == CALCDATA_OUTPUT_TYPE_1D) !=
         (base->table_index >= ECU_CONFIG_TABLE_1D_32_START), err = E_PARAM);
-    err = table_data(&cal->tables, base->table_index, &definition->size, &definition->data[CALCDATA_MULTIMAP_BASE]);
+    err = ecu_calibration_tables_get_data(&cal->tables, base->table_index, &definition->size, &definition->data[CALCDATA_MULTIMAP_BASE]);
     BREAK_IF(err != E_OK);
   }
 
@@ -452,7 +407,7 @@ static error_t table_multimap(const ecu_config_tables_t *tables, const ecu_confi
       BREAK_IF_ACTION((definition->config->type == CALCDATA_OUTPUT_TYPE_1D) !=
           (item->table_index >= ECU_CONFIG_TABLE_1D_32_START), err = E_PARAM);
 
-      err = table_data(tables, item->table_index, &size, &definition->data[map]);
+      err = ecu_calibration_tables_get_data(tables, item->table_index, &size, &definition->data[map]);
       BREAK_IF(err != E_OK);
       BREAK_IF_ACTION(size != definition->size, err = E_PARAM);
     }
@@ -517,7 +472,7 @@ static error_t table_axis(ecu_core_calcdata_builder_t *builder, const ecu_config
 
   do {
     BREAK_IF_ACTION(axis->table_index < ECU_CONFIG_TABLE_1D_32_START, err = E_PARAM);
-    err = table_data(&builder->ctx->calibration->tables, axis->table_index, &length, &points);
+    err = ecu_calibration_tables_get_data(&builder->ctx->calibration->tables, axis->table_index, &length, &points);
     BREAK_IF(err != E_OK);
     BREAK_IF_ACTION(size != length, err = E_PARAM);
     err = calcdata_builder_input(builder, &dependency);
@@ -533,9 +488,7 @@ static error_t table_axis(ecu_core_calcdata_builder_t *builder, const ecu_config
     }
     BREAK_IF(*result != NULL);
 
-    for(uint32_t i = 1; i < length; i++) {
-      BREAK_IF_ACTION(!(points[i] > points[i - 1]), err = E_BADVALUE);
-    }
+    err = ecu_calibration_tables_validate_axis(points, length);
     BREAK_IF(err != E_OK);
     if(tables_ctx.axes_count >= CALCDATA_AXES_MAX) {
       builder->scheduler->diagnostic.required = tables_ctx.axes_count + 1;
