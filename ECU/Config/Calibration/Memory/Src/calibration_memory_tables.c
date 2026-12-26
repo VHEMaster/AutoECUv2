@@ -7,6 +7,7 @@
 #ifdef CORE_CM7
 #include "calibration_memory_private.h"
 #include "config_tables.h"
+#include <stddef.h>
 
 STATIC_ASSERT(ECU_CONFIG_TABLE_MAX <= ECU_CALIBRATION_MEMORY_INDEX_NONE, "Calibration index width");
 
@@ -141,6 +142,100 @@ error_t ecu_calibration_memory_resolve(ecu_calibration_memory_address_t address,
       header->size_y = header->size_x;
       err = table_axis(&calibration->tables, table->axis_y.table_index, header->size_y,
           &header->indices.axis_y_index, &view->axis_y);
+    }
+
+  } while(0);
+
+  return err;
+}
+
+typedef struct {
+    uint8_t *data;
+    uint32_t begin;
+    uint32_t end;
+}ecu_calibration_memory_read_t;
+
+static void read_region(const ecu_calibration_memory_read_t *request, uint32_t offset,
+    const void *data, uint32_t bytes)
+{
+  uint32_t begin = request->begin > offset ? request->begin : offset;
+  uint32_t end = request->end < offset + bytes ? request->end : offset + bytes;
+
+  if(begin < end) {
+    memcpy(request->data + (begin - request->begin), (const uint8_t *)data + (begin - offset), end - begin);
+  }
+}
+
+static void read_axis(const ecu_calibration_memory_read_t *request, uint32_t info_offset,
+    uint32_t offset, const ecu_config_calcdata_axis_t *axis, const float *points, uint8_t count)
+{
+  const ecu_core_calcdata_parameter_ref_t *ref = &axis->parameter;
+  ecu_calibration_memory_axis_info_t info = {
+      .address = ref->address,
+      .time = axis->time,
+  };
+
+  switch(ref->address) {
+    case CALCDATA_ADDRESS_DIRECT:
+      info.parameter = ref->direct.id;
+      break;
+    case CALCDATA_ADDRESS_GLOBAL:
+      info.parameter = ref->global;
+      break;
+    case CALCDATA_ADDRESS_IO:
+      info.parameter = ref->io.parameter;
+      info.instance_mode = ref->io.instance_mode;
+      info.instance = ref->io.instance;
+      info.role = ref->io.role;
+      info.slot = ref->io.slot;
+      info.read_write = ref->io.read_write;
+      break;
+    case CALCDATA_ADDRESS_BANK:
+      info.parameter = ref->bank.parameter;
+      info.instance_mode = ref->bank.instance_mode;
+      info.instance = ref->bank.instance;
+      break;
+    case CALCDATA_ADDRESS_CYLINDER:
+      info.parameter = ref->cylinder.parameter;
+      info.instance_mode = ref->cylinder.instance_mode;
+      info.instance = ref->cylinder.instance;
+      break;
+    default:
+      break;
+  }
+
+  read_region(request, info_offset, &info, sizeof(info));
+  read_region(request, offset, points, count * sizeof(float));
+}
+
+error_t ecu_calibration_memory_table_read(const ecu_calibration_memory_view_t *view,
+    uint32_t offset, void *data, uint32_t bytes)
+{
+  const ecu_calibration_memory_header_t *header = &view->header;
+  ecu_calibration_memory_read_t request = {
+      .data = data,
+      .begin = offset,
+      .end = offset + bytes,
+  };
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(data == NULL || bytes == 0u || bytes > ECU_CALIBRATION_MEMORY_BYTES_MAX, err = E_PARAM);
+    BREAK_IF_ACTION(offset > sizeof(ecu_calibration_memory_table_t) - bytes, err = E_PARAM);
+    memset(data, 0, bytes);
+    read_region(&request, 0u, header, sizeof(*header));
+    BREAK_IF(view->values == NULL);
+
+    read_axis(&request, offsetof(ecu_calibration_memory_table_t, axis_x_info),
+        offsetof(ecu_calibration_memory_table_t, axis_x), &view->config->axis_x, view->axis_x, header->size_x);
+    if(view->axis_y != NULL) {
+      read_axis(&request, offsetof(ecu_calibration_memory_table_t, axis_y_info),
+          offsetof(ecu_calibration_memory_table_t, axis_y), &view->config->axis_y, view->axis_y, header->size_y);
+      read_region(&request, offsetof(ecu_calibration_memory_table_t, values_2d), view->values,
+          header->size_x * header->size_y * sizeof(float));
+    } else {
+      read_region(&request, offsetof(ecu_calibration_memory_table_t, values_1d), view->values,
+          header->size_x * sizeof(float));
     }
 
   } while(0);
