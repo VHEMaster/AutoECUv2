@@ -1,0 +1,27 @@
+/*
+ * calibration_memory_private.h
+ *
+ *  Created on: Dec 26, 2026
+ */
+
+#ifndef CONFIG_CALIBRATION_MEMORY_INC_CALIBRATION_MEMORY_PRIVATE_H_
+#define CONFIG_CALIBRATION_MEMORY_INC_CALIBRATION_MEMORY_PRIVATE_H_
+
+#include "calibration_memory.h"
+
+#ifdef CORE_CM7
+#include "config_engine.h"
+
+typedef struct {
+    ecu_calibration_memory_header_t header;
+    const ecu_config_calcdata_table_t *config;
+    const float *axis_x;
+    const float *axis_y;
+    const float *values;
+}ecu_calibration_memory_view_t;
+
+error_t ecu_calibration_memory_resolve(ecu_calibration_memory_address_t address,
+    const ecu_config_engine_calibration_t *calibration, ecu_calibration_memory_view_t *view);
+#endif /* CORE_CM7 */
+
+#endif /* CONFIG_CALIBRATION_MEMORY_INC_CALIBRATION_MEMORY_PRIVATE_H_ */
