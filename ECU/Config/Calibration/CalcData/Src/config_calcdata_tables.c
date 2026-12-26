@@ -942,8 +942,8 @@ static const ecu_config_calcdata_tables_t ecu_calcdata_default_tables = {
             },
         },
         [CALCDATA_TABLE_ETC_RUNNING_POS] = {
-            .type = CALCDATA_OUTPUT_TYPE_1D,
-            .table_index = ECU_CONFIG_TABLE_1D_16_51,
+            .type = CALCDATA_OUTPUT_TYPE_2D,
+            .table_index = ECU_CONFIG_TABLE_2D_16X16_3,
             .interpolation_limit = true,
             .failsafe = {
                 .value = 0.0f,
@@ -955,6 +955,19 @@ static const ecu_config_calcdata_tables_t ecu_calcdata_default_tables = {
                     .global = ECU_CALCDATA_GLOBAL_READ_PARAM_APS_PEDAL_POSITION
                 },
                 .table_index = ECU_CONFIG_TABLE_1D_16_0,
+                .time = CALCDATA_DEPENDENCY_CURRENT
+            },
+            .axis_y = {
+                .parameter = {
+                    .address = CALCDATA_ADDRESS_IO,
+                    .io = {
+                        .role = CALCDATA_IO_ROLE_CKP,
+                        .slot = ECU_CONFIG_IO_CKP_PRIMARY,
+                        .read_write = ECU_COMMON_READ,
+                        .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
+                    }
+                },
+                .table_index = ECU_CONFIG_TABLE_1D_16_1,
                 .time = CALCDATA_DEPENDENCY_CURRENT
             },
         },

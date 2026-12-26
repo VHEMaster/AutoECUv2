@@ -95,18 +95,18 @@ static const ecu_config_calcdata_setup_t cfg_setup = {
     },
     .idle = {
         .regulator_mode = CALCDATA_IDLE_REGULATOR_ETC,
-        .use_reg_pid_rpm = false,
+        .use_reg_pid_rpm = true,
         .use_reg_pid_maf = true,
         .use_ign_pid_rpm = true,
 
-        .reg_pid_rpm_min = -10,
-        .reg_pid_rpm_max = 10,
-        .reg_pid_maf_min = -10,
-        .reg_pid_maf_max = 10,
-        .reg_pid_min = -10,
-        .reg_pid_max = 10,
+        .reg_pid_rpm_min = -1,
+        .reg_pid_rpm_max = 2,
+        .reg_pid_maf_min = -1,
+        .reg_pid_maf_max = 2,
+        .reg_pid_min = -1,
+        .reg_pid_max = 2,
         .ign_pid_rpm_min = -10,
-        .ign_pid_rpm_max = 10,
+        .ign_pid_rpm_max = 12,
 
         .ignition_ctrl_source = CALCDATA_IDLE_IGN_CTRL_SRC_APS,
         .pos_flag_mode = CALCDATA_IDLE_POS_FLAG_MODE_APS,
@@ -115,9 +115,10 @@ static const ecu_config_calcdata_setup_t cfg_setup = {
         .pos_flag_thr_h = 0.1f,
     },
     .runup_rpm_threshold_low = 400.0f,
-    .runup_rpm_threshold_high = 600.0f,
-    .startup_large_revs = 4,
-    .startup_large_to_small_trans_revs = 8,
+    .runup_rpm_threshold_high = 650.0f,
+    /* AutoECU counts half-turns and blends over transition + 2. */
+    .startup_large_revs = 3.5f,
+    .startup_large_to_small_trans_revs = 9.0f,
     .startup_transition_reset = 32,
 };
 

@@ -52,13 +52,13 @@ static const timing_base_config_t ecu_timings_base_config_default = {
     .camshafts = {
         [ECU_SENSOR_CMP_1] = {
           .enabled = true,
-          .use_for_phased_sync = true,
+          .use_for_phased_sync = false,
           .pos_rel_min = -3.0f,
           .pos_rel_max = 3.0f,
         },
     },
-    .phased_syncmode = TIMING_BASE_CONFIG_PHASEDSYNCMODE_CAMSHAFT,
-    .phased_only = true,
+    .phased_syncmode = TIMING_BASE_CONFIG_PHASEDSYNCMODE_DISABLED,
+    .phased_only = false,
 };
 
 static const bool ecu_timings_base_enabled_default[ECU_TIMING_BASE_MAX] = {
