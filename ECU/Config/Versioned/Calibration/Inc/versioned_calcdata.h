@@ -16,15 +16,6 @@
 #define CALCDATA_SOURCE_POLICIES_MAX 1024
 
 typedef enum {
-  CALCDATA_MULTIMAP_BASE = 0,
-  CALCDATA_MULTIMAP_1,
-  CALCDATA_MULTIMAP_2,
-  CALCDATA_MULTIMAP_3,
-
-  CALCDATA_MULTIMAP_MAX
-}ecu_config_calcdata_multimap_t;
-
-typedef enum {
   ECU_CONFIG_CALCDATA_VERSION_V1 = 0,
   ECU_CONFIG_CALCDATA_VERSION_MAX
 }ecu_config_calcdata_versions_t;
