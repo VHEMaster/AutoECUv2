@@ -13,8 +13,7 @@
 typedef enum {
   CALCDATA_INJECTION_CORRECTIONS_STEP_AFTERSTART = 0,
   CALCDATA_INJECTION_CORRECTIONS_STEP_WARMUP,
-  CALCDATA_INJECTION_CORRECTIONS_STEP_LAMBDA_BANK,
-  CALCDATA_INJECTION_CORRECTIONS_STEP_LAMBDA_CYLINDER
+  CALCDATA_INJECTION_CORRECTIONS_STEP_LAMBDA_BANK
 }ecu_core_calcdata_injection_corrections_step_t;
 
 typedef enum {
@@ -134,16 +133,6 @@ static const ecu_core_calcdata_parameter_ref_t lambda_bank_outputs[] = {
     }
 };
 
-static const ecu_core_calcdata_parameter_ref_t lambda_cylinder_outputs[] = {
-    [CALCDATA_INJECTION_LAMBDA_OUTPUT_TRIM] = {
-        .address = CALCDATA_ADDRESS_CYLINDER,
-        .cylinder = {
-            .instance_mode = CALCDATA_INSTANCE_CURRENT_CYLINDER,
-            .parameter = ECU_CALCDATA_CYLINDER_READ_PARAM_LAMBDA_TRIM
-        }
-    }
-};
-
 static const ecu_core_calcdata_step_t steps[] = {
     {
         .id = CALCDATA_INJECTION_CORRECTIONS_STEP_AFTERSTART,
@@ -169,13 +158,6 @@ static const ecu_core_calcdata_step_t steps[] = {
         .process = fuel_lambda_trim,
         .outputs = lambda_bank_outputs,
         .outputs_count = ITEMSOF(lambda_bank_outputs)
-    },
-    {
-        .id = CALCDATA_INJECTION_CORRECTIONS_STEP_LAMBDA_CYLINDER,
-        .scope = CALCDATA_SCOPE_CYLINDER,
-        .process = fuel_lambda_trim,
-        .outputs = lambda_cylinder_outputs,
-        .outputs_count = ITEMSOF(lambda_cylinder_outputs)
     }
 };
 

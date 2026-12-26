@@ -66,16 +66,16 @@ static const ecu_core_calcdata_parameter_ref_t outputs[] = {
 };
 
 typedef enum {
-  CALCDATA_IGNITION_CYLINDER_WRITE_INPUT_IGNITION_ADDITIVE = 0
+  CALCDATA_IGNITION_CYLINDER_WRITE_INPUT_IGNITION_ADVANCE_ADDITIVE = 0
 }ecu_core_calcdata_ignition_cylinder_write_input_t;
 
 static const ecu_core_calcdata_dependency_t cylinder_write_dependencies[] = {
-    [CALCDATA_IGNITION_CYLINDER_WRITE_INPUT_IGNITION_ADDITIVE] = {
+    [CALCDATA_IGNITION_CYLINDER_WRITE_INPUT_IGNITION_ADVANCE_ADDITIVE] = {
         .parameter = {
             .address = CALCDATA_ADDRESS_CYLINDER,
             .cylinder = {
                 .instance_mode = CALCDATA_INSTANCE_CURRENT_CYLINDER,
-                .parameter = ECU_CALCDATA_CYLINDER_READ_PARAM_IGNITION_ADDITIVE
+                .parameter = ECU_CALCDATA_CYLINDER_READ_PARAM_IGNITION_ADVANCE_ADDITIVE
             }
         },
         .time = CALCDATA_DEPENDENCY_CURRENT
@@ -105,7 +105,7 @@ static void ignition_cylinder_write(ecu_core_ctx_t *ctx, const void *userdata)
       .timings[ECU_TIMING_TYPE_IGNITION][ECU_TIMING_IGNITION_1].params[ECU_COMMON_WRITE];
 
   params[ECU_TIMING_IGNITION_WRITE_PARAM_CY1_ADVANCE_ADDITIVE + step->location.cylinder] =
-      *step->inputs[CALCDATA_IGNITION_CYLINDER_WRITE_INPUT_IGNITION_ADDITIVE].value;
+      *step->inputs[CALCDATA_IGNITION_CYLINDER_WRITE_INPUT_IGNITION_ADVANCE_ADDITIVE].value;
 }
 
 static const ecu_core_calcdata_step_t steps[] = {

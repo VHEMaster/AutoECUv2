@@ -190,7 +190,7 @@ static void fuel_mass(ecu_core_ctx_t *ctx, const void *userdata)
       mass = BLEND(small->value, mass, factor);
     }
   }
-  mass *= calcdata_injection_fuel_factor(fuel_trim, lambda_trim);
+  mass *= calcdata_injection_trim_factor(fuel_trim) * calcdata_injection_trim_factor(lambda_trim);
   result = ctx->calibration->calcdata.setup.injection_mass_failsafe;
   if(runup->valid && valid && mass > 0.0f) {
     result.value = mass;

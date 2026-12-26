@@ -11,8 +11,7 @@
 #include "config_global.h"
 
 typedef enum {
-  CALCDATA_INJECTION_CYLINDER_INPUT_FUEL_TRIM = 0,
-  CALCDATA_INJECTION_CYLINDER_INPUT_LAMBDA_TRIM
+  CALCDATA_INJECTION_CYLINDER_INPUT_FUEL_TRIM = 0
 }ecu_core_calcdata_injection_cylinder_input_t;
 
 typedef enum {
@@ -28,16 +27,6 @@ static const ecu_core_calcdata_dependency_t dependencies[] = {
             .cylinder = {
                 .instance_mode = CALCDATA_INSTANCE_CURRENT_CYLINDER,
                 .parameter = ECU_CALCDATA_CYLINDER_READ_PARAM_FUEL_TRIM
-            }
-        },
-        .time = CALCDATA_DEPENDENCY_CURRENT
-    },
-    [CALCDATA_INJECTION_CYLINDER_INPUT_LAMBDA_TRIM] = {
-        .parameter = {
-            .address = CALCDATA_ADDRESS_CYLINDER,
-            .cylinder = {
-                .instance_mode = CALCDATA_INSTANCE_CURRENT_CYLINDER,
-                .parameter = ECU_CALCDATA_CYLINDER_READ_PARAM_LAMBDA_TRIM
             }
         },
         .time = CALCDATA_DEPENDENCY_CURRENT
@@ -73,10 +62,9 @@ static void injection_cylinder(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
   const ecu_core_runtime_value_ctx_t *fuel_trim = step->inputs[CALCDATA_INJECTION_CYLINDER_INPUT_FUEL_TRIM].value;
-  const ecu_core_runtime_value_ctx_t *lambda_trim = step->inputs[CALCDATA_INJECTION_CYLINDER_INPUT_LAMBDA_TRIM].value;
 
   calcdata_step_publish(ctx, step, CALCDATA_INJECTION_CYLINDER_OUTPUT_FUEL_FACTOR, (ecu_core_runtime_value_ctx_t) {
-      .value = calcdata_injection_fuel_factor(fuel_trim, lambda_trim),
+      .value = calcdata_injection_trim_factor(fuel_trim),
       .valid = true
   });
 }

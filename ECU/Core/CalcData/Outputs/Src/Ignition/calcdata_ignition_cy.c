@@ -11,23 +11,23 @@
 #include "config_global.h"
 
 typedef enum {
-  CALCDATA_IGNITION_CYLINDER_INPUT_IGNITION_TABLE_ADDITIVE = 0,
+  CALCDATA_IGNITION_CYLINDER_INPUT_IGNITION_BASE_ADVANCE_ADDITIVE = 0,
   CALCDATA_IGNITION_CYLINDER_INPUT_KNOCK_RETARD
 }ecu_core_calcdata_ignition_cylinder_input_t;
 
 typedef enum {
-  CALCDATA_IGNITION_CYLINDER_OUTPUT_IGNITION_ADDITIVE = 0
+  CALCDATA_IGNITION_CYLINDER_OUTPUT_IGNITION_ADVANCE_ADDITIVE = 0
 }ecu_core_calcdata_ignition_cylinder_output_t;
 
 static void ignition_cylinder(ecu_core_ctx_t *ctx, const void *userdata);
 
 static const ecu_core_calcdata_dependency_t dependencies[] = {
-    [CALCDATA_IGNITION_CYLINDER_INPUT_IGNITION_TABLE_ADDITIVE] = {
+    [CALCDATA_IGNITION_CYLINDER_INPUT_IGNITION_BASE_ADVANCE_ADDITIVE] = {
         .parameter = {
             .address = CALCDATA_ADDRESS_CYLINDER,
             .cylinder = {
                 .instance_mode = CALCDATA_INSTANCE_CURRENT_CYLINDER,
-                .parameter = ECU_CALCDATA_CYLINDER_READ_PARAM_IGNITION_TABLE_ADDITIVE
+                .parameter = ECU_CALCDATA_CYLINDER_READ_PARAM_IGNITION_BASE_ADVANCE_ADDITIVE
             }
         },
         .time = CALCDATA_DEPENDENCY_CURRENT
@@ -45,11 +45,11 @@ static const ecu_core_calcdata_dependency_t dependencies[] = {
 };
 
 static const ecu_core_calcdata_parameter_ref_t outputs[] = {
-    [CALCDATA_IGNITION_CYLINDER_OUTPUT_IGNITION_ADDITIVE] = {
+    [CALCDATA_IGNITION_CYLINDER_OUTPUT_IGNITION_ADVANCE_ADDITIVE] = {
         .address = CALCDATA_ADDRESS_CYLINDER,
         .cylinder = {
             .instance_mode = CALCDATA_INSTANCE_CURRENT_CYLINDER,
-            .parameter = ECU_CALCDATA_CYLINDER_READ_PARAM_IGNITION_ADDITIVE
+            .parameter = ECU_CALCDATA_CYLINDER_READ_PARAM_IGNITION_ADVANCE_ADDITIVE
         }
     }
 };
@@ -72,10 +72,10 @@ static const ecu_core_calcdata_node_t node_config = {
 static void ignition_cylinder(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
-  const ecu_core_runtime_value_ctx_t *advance = step->inputs[CALCDATA_IGNITION_CYLINDER_INPUT_IGNITION_TABLE_ADDITIVE].value;
+  const ecu_core_runtime_value_ctx_t *advance = step->inputs[CALCDATA_IGNITION_CYLINDER_INPUT_IGNITION_BASE_ADVANCE_ADDITIVE].value;
   const ecu_core_runtime_value_ctx_t *knock = step->inputs[CALCDATA_IGNITION_CYLINDER_INPUT_KNOCK_RETARD].value;
 
-  calcdata_step_publish(ctx, step, CALCDATA_IGNITION_CYLINDER_OUTPUT_IGNITION_ADDITIVE, (ecu_core_runtime_value_ctx_t) {
+  calcdata_step_publish(ctx, step, CALCDATA_IGNITION_CYLINDER_OUTPUT_IGNITION_ADVANCE_ADDITIVE, (ecu_core_runtime_value_ctx_t) {
       .value = ecu_get_value_safe(advance, 0.0f) - MAX(0.0f, ecu_get_value_safe(knock, 0.0f)),
       .valid = true
   });

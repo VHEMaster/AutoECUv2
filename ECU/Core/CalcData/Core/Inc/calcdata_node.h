@@ -50,7 +50,7 @@ typedef error_t (*ecu_core_calcdata_step_configure_func_t)(
 typedef struct {
     ecu_core_calcdata_step_id_t id;
     ecu_core_calcdata_scope_t scope;
-    time_delta_ms_t interval_ms; // One call per ms. Both 0 and 1 run every call.
+    time_delta_ms_t interval_ms;
 
     ecu_core_calcdata_step_process_func_t process;
     ecu_core_calcdata_step_configure_func_t configure;
