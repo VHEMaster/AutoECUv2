@@ -49,6 +49,7 @@ static calcdata_simulation_sensor_t simulated_sensors[] = {
         .value = 15.0f,
         .trusted = true,
     },
+    /*
     {
         .type = ECU_SENSOR_TYPE_MAF,
         .instance = ECU_SENSOR_MAF_1,
@@ -73,6 +74,7 @@ static calcdata_simulation_sensor_t simulated_sensors[] = {
         .value = 28.0f,
         .trusted = true,
     },
+    */
     {
         .type = ECU_SENSOR_TYPE_EGT,
         .instance = ECU_SENSOR_EGT_1,
@@ -141,7 +143,7 @@ static void calcdata_simulation_parameters_apply(ecu_core_runtime_global_instanc
   }
 }
 
-volatile bool calcdata_simulation_apply = false;
+volatile bool calcdata_simulation_apply = true;
 
 void core_calcdata_simulation(ecu_core_ctx_t *ctx)
 {
