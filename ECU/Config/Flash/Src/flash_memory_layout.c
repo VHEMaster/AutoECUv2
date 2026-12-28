@@ -956,7 +956,7 @@ static BSS_SECTION uint32_t flash_mem_layout_section_type_to_address[FLASH_SECTI
 static BSS_SECTION uint32_t flash_mem_layout_block_index_to_address[ECU_FLASH_BLOCKS_COUNT];
 
 static const flash_mem_layout_t flash_mem_layout = {
-    .mem_size = ECU_FLASH_SIZE * ECU_FLASH_DIES_COUNT,
+    .mem_size = ECU_FLASH_SIZE,
     .sector_size = ECU_FLASH_SECTOR_SIZE,
     .blocks = ITEMSOF(flash_mem_layout_blocks),
     .blocks_info = flash_mem_layout_blocks,
@@ -994,55 +994,40 @@ error_t flash_mem_layout_init(void)
       address += layout->blocks_info[b].block_size;
     }
 
-    for(flash_section_type_t t = 0; t < layout->section_type_max; t++) {
-      for(flash_section_index_t i = 0; i < layout->section_index_max; i++) {
-        index = ECU_FLASH_SECTION_TYPE_INDEX_TO_LAYOUT(layout, t, i);
-        for(int s = 0; s < layout->sections; s++) {
-          block_index = layout->sections_info[s].block_index;
-          if(layout->sections_info[s].section_type == t &&
-              layout->sections_info[s].section_index == i) {
-            if(layout->section_type_to_section_layout[index] == 0xFFFF && layout->section_type_to_addresses[index] == 0xFFFFFFFF) {
-              if(layout->sections_info[s].sector_index < layout->blocks_info[block_index].sectors_count) {
-                if(layout->sections_info[s].block_index < layout->blocks) {
-                  if(layout->sections_info[s].uses_full_block == true || (layout->sector_size * layout->sections_info[s].sector_index + layout->sections_info[s].section_length <= layout->blocks_info[block_index].block_size)) {
-                    if(layout->sections_info[s].uses_full_block == false || (layout->sections_info[s].sector_index == 0 && layout->sections_info[s].section_length <= layout->blocks_info[block_index].block_size)) {
-                      address = layout->blocks_addresses[block_index];
-                      address += layout->sector_size * layout->sections_info[s].sector_index;
-                      layout->section_type_to_addresses[index] = address;
-                      layout->section_type_to_section_layout[index] = s;
-                    } else {
-                      err = E_INVALACT;
-                      // TODO: DTC here!!!
-                      // Full block usage: Block size overflowed or index is non-zero
-                      break;
-                    }
-                  } else {
-                    err = E_INVALACT;
-                    // TODO: DTC here!!!
-                    // Non-full block usage: Block size overflowed
-                    break;
-                  }
-                } else {
-                  err = E_INVALACT;
-                  // TODO: DTC here!!!
-                  // Block index overflow
-                  break;
-                }
-              } else {
-                err = E_INVALACT;
-                // TODO: DTC here!!!
-                // Sector index overflow
-                break;
-              }
-            } else {
-              err = E_INVALACT;
-              // TODO: DTC here!!!
-              // Section is reused previously
-              break;
-            }
-          }
+    BREAK_IF_ACTION(address != layout->mem_size / 2u, err = E_INVALACT);
+
+    for(uint32_t s = 0; s < layout->sections; s++) {
+      const flash_mem_layout_section_info_t *section = &layout->sections_info[s];
+      uint32_t length = section->section_length;
+      uint32_t offset = section->sector_index * layout->sector_size;
+
+      block_index = section->block_index;
+      BREAK_IF_ACTION(block_index >= layout->blocks || section->section_type >= layout->section_type_max ||
+          section->section_index >= layout->section_index_max || length == 0 || length % layout->sector_size, err = E_INVALACT);
+      index = ECU_FLASH_SECTION_TYPE_INDEX_TO_LAYOUT(layout, section->section_type, section->section_index);
+      BREAK_IF_ACTION(layout->section_type_to_section_layout[index] != 0xFFFF, err = E_INVALACT);
+      address = layout->blocks_addresses[block_index] + offset;
+
+      if(section->uses_full_block) {
+        BREAK_IF_ACTION(offset != 0, err = E_INVALACT);
+        while(block_index < layout->blocks && length >= layout->blocks_info[block_index].block_size) {
+          length -= layout->blocks_info[block_index++].block_size;
         }
+        BREAK_IF_ACTION(length != 0, err = E_INVALACT);
+      } else {
+        BREAK_IF_ACTION(offset + length > layout->blocks_info[block_index].block_size, err = E_INVALACT);
       }
+
+      for(uint32_t i = 0; i < s; i++) {
+        const flash_mem_layout_section_info_t *other = &layout->sections_info[i];
+        uint32_t start = layout->blocks_addresses[other->block_index] + other->sector_index * layout->sector_size;
+
+        BREAK_IF_ACTION(start < address + section->section_length && address < start + other->section_length, err = E_INVALACT);
+      }
+      BREAK_IF(err != E_OK);
+
+      layout->section_type_to_addresses[index] = address;
+      layout->section_type_to_section_layout[index] = s;
     }
   } while(0);
 

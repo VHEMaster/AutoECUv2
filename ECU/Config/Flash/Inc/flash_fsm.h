@@ -101,6 +101,7 @@ typedef struct {
     crc_checksum_t checksum;
 
     uint32_t cmd_xaddress;
+    uint16_t cmd_block_index;
     uint8_t cmd_dupl_index;
 
     flash_runtime_dma_ctx_t *dma_ctx;

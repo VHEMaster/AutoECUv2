@@ -14,6 +14,7 @@
 error_t flash_fsm(flash_runtime_ctx_t *ctx)
 {
   error_t err = E_OK;
+  const flash_mem_layout_t *layout;
   uint32_t insector_addr_mask;
   uint32_t address;
 
@@ -50,6 +51,11 @@ error_t flash_fsm(flash_runtime_ctx_t *ctx)
       case FLASH_FSM_SECTION_INFO:
         err = flash_mem_layout_get_section_info(&ctx->cmd_section, ctx->cmd_section_type, ctx->cmd_section_index);
         if(err == E_OK) {
+          if(ctx->cmd_length > ctx->cmd_section->section_length - ECU_FLASH_SECTION_HEADER_LENGTH) {
+            ctx->cmd_errcode_internal = E_PARAM;
+            ctx->fsm_process = FLASH_FSM_FLASH_UNLOCK;
+            continue;
+          }
           ctx->cmd_erase_type = ctx->cmd_section->uses_full_block ? FLASH_ERASE_TYPE_BLOCK : FLASH_ERASE_TYPE_SECTOR;
           ctx->fsm_process = FLASH_FSM_SECTION_ADDR;
           ctx->cmd_dupl_index = 0;
@@ -91,7 +97,9 @@ error_t flash_fsm(flash_runtime_ctx_t *ctx)
               ctx->fsm_process = FLASH_FSM_READ_HEADER;
               break;
             case FLASH_CMD_WRITE:
-              ctx->cmd_left_len = ctx->cmd_length + ECU_FLASH_SECTION_HEADER_LENGTH;
+              ctx->cmd_block_index = ctx->cmd_section->block_index;
+              ctx->cmd_left_len = ctx->cmd_section->uses_full_block ? ctx->cmd_section->section_length :
+                  ctx->cmd_length + ECU_FLASH_SECTION_HEADER_LENGTH;
 
               if(ctx->cmd_dupl_index == 0) {
                 ctx->fsm_process = FLASH_FSM_WRITE_CHECKSUM_LOCK;
@@ -278,7 +286,11 @@ error_t flash_fsm(flash_runtime_ctx_t *ctx)
           err = qspi_sector_erase(ctx->qspi_ctx, ctx->cmd_address);
           ctx->cmd_cur_len = MIN(ctx->cmd_left_len, ctx->qspi_ctx->init.erase_sector_size);
         } else if(ctx->cmd_erase_type == FLASH_ERASE_TYPE_BLOCK) {
-          err = qspi_block_erase(ctx->qspi_ctx, ctx->cmd_address);
+          err = flash_mem_layout_get(&layout);
+          if(err == E_OK) {
+            ctx->cmd_cur_len = layout->blocks_info[ctx->cmd_block_index].block_size;
+            err = qspi_block_erase(ctx->qspi_ctx, ctx->cmd_address);
+          }
         } else {
           err = E_INVALACT;
         }
@@ -294,19 +306,14 @@ error_t flash_fsm(flash_runtime_ctx_t *ctx)
       case FLASH_FSM_WRITE_ERASE_SYNC:
         err = qspi_sync(ctx->qspi_ctx);
         if(err == E_OK) {
-          if(ctx->cmd_erase_type == FLASH_ERASE_TYPE_SECTOR) {
-            ctx->cmd_address += ctx->cmd_cur_len;
-            ctx->cmd_left_len -= ctx->cmd_cur_len;
-            ctx->cmd_cur_len = MIN(ctx->cmd_left_len, ctx->qspi_ctx->init.erase_sector_size);
-            if(ctx->cmd_cur_len > 0) {
-              ctx->fsm_process = FLASH_FSM_WRITE_ERASE;
-              continue;
-            } else {
-              ctx->fsm_process = FLASH_FSM_WRITE_HEADER;
-            }
-          } else {
-            ctx->fsm_process = FLASH_FSM_WRITE_HEADER;
+          ctx->cmd_address += ctx->cmd_cur_len;
+          ctx->cmd_left_len -= ctx->cmd_cur_len;
+          if(ctx->cmd_left_len > 0) {
+            ctx->cmd_block_index++;
+            ctx->fsm_process = FLASH_FSM_WRITE_ERASE;
+            continue;
           }
+          ctx->fsm_process = FLASH_FSM_WRITE_HEADER;
           ctx->cmd_address = ctx->cmd_address_base;
           ctx->cmd_payload_tx_temp = ctx->cmd_payload_tx;
           ctx->cmd_left_len = ctx->cmd_length + ECU_FLASH_SECTION_HEADER_LENGTH;
