@@ -206,7 +206,7 @@ void temperature_loop_slow(temperature_ctx_t *ctx)
           data_valid = false;
         }
 
-        if(ctx->poll_time != 0) {
+        if(ctx->poll_time != 0 && ctx->config.slew_rate > 0.0f) {
           value_old = ctx->data.temperature;
           allowed_rate = ctx->config.slew_rate * ((float)time_delta * 0.000001f);
           value_diff = value - value_old;

@@ -506,7 +506,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
               runtime_gr->phase_requested_banked[b] = injection_phase_gr_requested;
 
               slew_adder_valid = false;
-              if(runtime_gr->initialized && crankshaft_mode >= TIMING_CRANKSHAFT_MODE_VALID && injection_phase_gr_scale > 0.0f) {
+              if(runtime_gr->initialized && crankshaft_mode >= TIMING_CRANKSHAFT_MODE_VALID && injection_phase_gr_scale > 0.0f && phase_slew_rate > 0.0f) {
                 slew_adder_valid = true;
                 injection_phase_gr_b[b] = runtime_gr->phase_banked[b];
                 injection_phase_gr_accept_vs_requested = injection_phase_gr_requested - injection_phase_gr_b[b];

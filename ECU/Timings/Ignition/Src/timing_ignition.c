@@ -306,7 +306,6 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
               runtime_gr->advance_requested_cy[cy] = ignition_advance_gr_requested;
               slew_adder_valid = false;
               if(runtime_gr->initialized && crankshaft_mode >= TIMING_CRANKSHAFT_MODE_VALID && ignition_advance_gr_scale > 0.0f) {
-                slew_adder_valid = true;
                 ignition_advance_gr_cy[cy] = runtime_gr->advance_cy[cy];
                 ignition_advance_gr_accept_vs_requested = ignition_advance_gr_requested - ignition_advance_gr_cy[cy];
                 if(ignition_advance_gr_accept_vs_requested > 0.0f) {
@@ -317,6 +316,7 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
                   ignition_advance_gr_adder = 0.0f;
                 }
 
+                slew_adder_valid = ignition_advance_gr_adder != 0.0f;
                 ignition_advance_gr_adder *= ignition_advance_gr_scale;
 
                 if(slew_adder_valid) {

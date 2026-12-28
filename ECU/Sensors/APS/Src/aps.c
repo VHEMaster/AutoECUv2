@@ -213,10 +213,14 @@ void aps_loop_slow(aps_ctx_t *ctx)
         pos_clamp = CLAMPF(pos_unfiltered, ctx->config.position_min_clamp, ctx->config.position_max_clamp);
         pos = ctx->data.position;
 
-        allowed_rate = ctx->config.slew_rate * ((float)time_delta * 0.000001f);
-        pos_diff = pos_clamp - pos;
-        pos_diff = CLAMPF(pos_diff, -allowed_rate, allowed_rate);
-        pos += pos_diff;
+        if(ctx->config.slew_rate > 0.0f) {
+          allowed_rate = ctx->config.slew_rate * ((float)time_delta * 0.000001f);
+          pos_diff = pos_clamp - pos;
+          pos_diff = CLAMPF(pos_diff, -allowed_rate, allowed_rate);
+          pos += pos_diff;
+        } else {
+          pos = pos_clamp;
+        }
 
         ctx->data.position = pos;
         ctx->poll_delta = time_delta;
