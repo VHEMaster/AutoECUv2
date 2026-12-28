@@ -15,8 +15,6 @@
 #include "rs422.h"
 #include "usb.h"
 
-typedef struct tunerstudio_ctx_tag tunerstudio_ctx_t;
-
 typedef void (*tunerstudio_error_callback_t)(tunerstudio_ctx_t *ctx, error_t error, void *userdata);
 
 typedef struct {
@@ -30,11 +28,18 @@ typedef struct {
 
 typedef struct {
     uint32_t generation;
+    uint32_t rx_generation;
 
     bool requested;
     bool available;
     error_t error_code;
 }tunerstudio_rs422_ctx_t;
+
+typedef struct {
+    uint32_t last_rx;
+    uint16_t received;
+    uint16_t discard;
+}tunerstudio_stream_t;
 
 typedef struct {
     uint32_t generation;
@@ -54,6 +59,7 @@ typedef struct tunerstudio_ctx_tag {
 
     uint32_t generation;
     tunerstudio_arbiter_t arbiter;
+    tunerstudio_stream_t stream;
     tunerstudio_rs422_ctx_t rs422;
     tunerstudio_vcp_ctx_t vcp;
 

@@ -33,7 +33,6 @@ error_t tunerstudio_init(tunerstudio_ctx_t *ctx, const tunerstudio_init_ctx_t *i
 
     memset(ctx, 0u, sizeof(tunerstudio_ctx_t));
     memcpy(&ctx->init, init, sizeof(tunerstudio_init_ctx_t));
-    tunerstudio_arbiter_reset(&ctx->arbiter, ctx->generation);
     ctx->initialized = true;
 
   } while(0);
@@ -105,7 +104,7 @@ void tunerstudio_loop_main(tunerstudio_ctx_t *ctx)
     tunerstudio_vcp_loop(ctx);
 
     BREAK_IF(!ATOMIC_TRY_LOCK(ctx->lock));
-    tunerstudio_arbiter_sync(&ctx->arbiter, ctx->generation);
+    tunerstudio_arbiter_sync(ctx);
 
     if(ctx->configured) {
       tunerstudio_protocol_loop(ctx);

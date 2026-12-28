@@ -7,40 +7,118 @@
 
 #include "tunerstudio_protocol.h"
 
-static error_t tunerstudio_protocol_process(tunerstudio_ctx_t *ctx, uint8_t *payload, uint16_t *length)
+#define TUNERSTUDIO_SIGNATURE        "rusEFI AutoECUv2-CAL-RT1070"
+#define TUNERSTUDIO_TIMEOUT_MS       1000u
+#define TUNERSTUDIO_RUNTIME_HEADER   5u
+
+static uint16_t tunerstudio_read_u16(const uint8_t *data)
 {
-  error_t err = E_OK;
+  return (uint16_t)data[0] | ((uint16_t)data[1] << 8u);
+}
 
-  do {
-    BREAK_IF_ACTION(ctx == NULL || payload == NULL || length == NULL || *length == 0u, err = E_PARAM);
+void tunerstudio_protocol_reset(tunerstudio_stream_t *stream)
+{
+  stream->received = 0u;
+  stream->discard = 0u;
+}
 
-    /* TODO: stream framing, packet validation and command dispatch. */
-    /* For now leave the bytes unchanged for the stream echo test. */
+/* Assemble one command in the shared packet. Leave subsequent bytes with the transport. */
+uint16_t tunerstudio_protocol_input(tunerstudio_stream_t *stream, uint8_t *packet,
+    const uint8_t *data, uint32_t *bytes)
+{
+  uint32_t now = HAL_GetTick();
+  uint32_t pos = 0u;
+  uint16_t expected;
+  uint16_t count;
+  uint16_t length = 0u;
 
-  } while(0);
+  if(now - stream->last_rx >= TUNERSTUDIO_TIMEOUT_MS) {
+    tunerstudio_protocol_reset(stream);
+  }
+  stream->last_rx = now;
 
-  return err;
+  while(pos < *bytes) {
+    if(stream->discard != 0u) {
+      count = MIN(stream->discard, *bytes - pos);
+      stream->discard -= count;
+      pos += count;
+      continue;
+    }
+
+    if(stream->received == 0u) {
+      packet[0] = data[pos++];
+      stream->received = 1u;
+    }
+
+    switch(packet[0]) {
+      case 'Q':
+        expected = 1u;
+        break;
+      case 'A':
+        expected = TUNERSTUDIO_RUNTIME_HEADER;
+        break;
+      case 'r':
+      case 'w':
+        expected = TUNERSTUDIO_PAGE_HEADER;
+        break;
+      default:
+        stream->received = 0u;
+        continue;
+    }
+
+    if(stream->received < expected) {
+      count = MIN((uint32_t)expected - stream->received, *bytes - pos);
+      memcpy(&packet[stream->received], &data[pos], count);
+      stream->received += count;
+      pos += count;
+      BREAK_IF(stream->received < expected);
+    }
+
+    if(packet[0] == 'w') {
+      count = tunerstudio_read_u16(&packet[7]);
+      if(count > TUNERSTUDIO_BLOCK_SIZE) {
+        stream->discard = count;
+        stream->received = 0u;
+        continue;
+      }
+      expected += count;
+      count = MIN((uint32_t)expected - stream->received, *bytes - pos);
+      memcpy(&packet[stream->received], &data[pos], count);
+      stream->received += count;
+      pos += count;
+      BREAK_IF(stream->received < expected);
+    }
+
+    length = expected;
+    stream->received = 0u;
+    break;
+  }
+
+  *bytes = pos;
+  return length;
 }
 
 void tunerstudio_protocol_loop(tunerstudio_ctx_t *ctx)
 {
-  error_t err;
-  uint8_t *payload;
-  uint16_t length;
+  tunerstudio_arbiter_t *arbiter = &ctx->arbiter;
+  uint8_t *packet = arbiter->payload;
+  uint16_t length = 0u;
+  error_t err = E_OK;
 
-  do {
-    BREAK_IF(ctx == NULL || ctx->configured == false);
+  if(!ctx->configured || arbiter->state != TUNERSTUDIO_ARBITER_RX_READY) {
+    return;
+  }
 
-    for(uint32_t i = 0; i < TUNERSTUDIO_TRANSPORT_MAX; i++) {
-      err = tunerstudio_arbiter_read(&ctx->arbiter, &payload, &length);
-      BREAK_IF(err != E_OK);
+  arbiter->state = TUNERSTUDIO_ARBITER_PROCESSING;
+  switch(packet[0]) {
+    case 'Q':
+      length = sizeof(TUNERSTUDIO_SIGNATURE) - 1u;
+      memcpy(packet, TUNERSTUDIO_SIGNATURE, length);
+      break;
+    default:
+      err = E_PARAM;
+      break;
+  }
 
-      err = tunerstudio_protocol_process(ctx, payload, &length);
-      if(err != E_OK) {
-        length = 0u;
-      }
-      (void)tunerstudio_arbiter_write(&ctx->arbiter, length);
-    }
-
-  } while(0);
+  tunerstudio_arbiter_complete(ctx, err, length);
 }

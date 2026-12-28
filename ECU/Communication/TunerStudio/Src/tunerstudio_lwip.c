@@ -14,7 +14,8 @@ static void tunerstudio_lwip_release(tunerstudio_lwip_ctx_t *ctx)
     ctx->rx = NULL;
   }
   ctx->rx_pos = 0u;
-  tunerstudio_arbiter_channel_reset(&ctx->tunerstudio_ctx->arbiter, TUNERSTUDIO_TRANSPORT_LWIP);
+  tunerstudio_arbiter_release(ctx->tunerstudio_ctx, TUNERSTUDIO_TRANSPORT_LWIP);
+  ctx->claimed = false;
   ctx->remote_closed = false;
 }
 
@@ -90,7 +91,9 @@ static err_t tunerstudio_lwip_accept_cb(void *arg, struct tcp_pcb *pcb, err_t er
     tcp_abort(pcb);
     return ERR_ABRT;
   }
-  configured = ctx->tunerstudio_ctx->configured && ctx->tunerstudio_ctx->config.lwip_enabled &&
+  tunerstudio_arbiter_sync(ctx->tunerstudio_ctx);
+  configured = ctx->tunerstudio_ctx->arbiter.owner == TUNERSTUDIO_TRANSPORT_NONE &&
+      ctx->tunerstudio_ctx->configured && ctx->tunerstudio_ctx->config.lwip_enabled &&
       ctx->generation == ctx->tunerstudio_ctx->generation;
   ATOMIC_RELEASE(ctx->tunerstudio_ctx->lock);
   if(configured == false) {
@@ -99,6 +102,7 @@ static err_t tunerstudio_lwip_accept_cb(void *arg, struct tcp_pcb *pcb, err_t er
   }
 
   ctx->pcb = pcb;
+  ctx->accepted_at = HAL_GetTick();
   ctx->error_code = E_OK;
   tcp_arg(pcb, ctx);
   tcp_recv(pcb, tunerstudio_lwip_receive_cb);
@@ -212,30 +216,30 @@ static bool tunerstudio_lwip_connection_transmit(tunerstudio_lwip_ctx_t *ctx)
 
 static bool tunerstudio_lwip_connection_receive(tunerstudio_lwip_ctx_t *ctx)
 {
-  tunerstudio_arbiter_t *arbiter = &ctx->tunerstudio_ctx->arbiter;
-  struct tcp_pcb *pcb = ctx->pcb;
-  uint8_t *rx;
-  uint16_t length;
-  error_t err;
+  tunerstudio_ctx_t *ts = ctx->tunerstudio_ctx;
+  struct pbuf *segment;
+  uint16_t offset;
+  uint32_t bytes;
 
-  if(ctx->rx != NULL) {
-    err = tunerstudio_arbiter_rx_acquire(arbiter, TUNERSTUDIO_TRANSPORT_LWIP, &rx, &length);
-    if(err == E_OK) {
-      length = MIN(length, ctx->rx->tot_len - ctx->rx_pos);
-      if(pbuf_copy_partial(ctx->rx, rx, length, ctx->rx_pos) != length ||
-          tunerstudio_arbiter_rx_commit(arbiter, TUNERSTUDIO_TRANSPORT_LWIP, length) != E_OK) {
-        ctx->error_code = E_FAULT;
-        tunerstudio_lwip_abort(ctx);
-        return false;
-      }
+  while(ctx->rx != NULL && ts->arbiter.state == TUNERSTUDIO_ARBITER_IDLE) {
+    segment = pbuf_skip(ctx->rx, ctx->rx_pos, &offset);
+    if(segment == NULL || offset >= segment->len) {
+      ctx->error_code = E_FAULT;
+      tunerstudio_lwip_abort(ctx);
+      return false;
+    }
 
-      ctx->rx_pos += length;
-      tcp_recved(pcb, length);
-      if(ctx->rx_pos == ctx->rx->tot_len) {
-        pbuf_free(ctx->rx);
-        ctx->rx = NULL;
-        ctx->rx_pos = 0u;
-      }
+    /* Leave the next command in the pbuf until the current reply drains. */
+    bytes = tunerstudio_arbiter_input(ts, TUNERSTUDIO_TRANSPORT_LWIP,
+        (const uint8_t *)segment->payload + offset, segment->len - offset);
+    BREAK_IF(bytes == 0u);
+    ctx->claimed = ts->arbiter.owner == TUNERSTUDIO_TRANSPORT_LWIP;
+    ctx->rx_pos += bytes;
+    tcp_recved(ctx->pcb, bytes);
+    if(ctx->rx_pos == ctx->rx->tot_len) {
+      pbuf_free(ctx->rx);
+      ctx->rx = NULL;
+      ctx->rx_pos = 0u;
     }
   }
 
@@ -265,14 +269,23 @@ static void tunerstudio_lwip_connection_close(tunerstudio_lwip_ctx_t *ctx)
 
 static void tunerstudio_lwip_connection_loop(tunerstudio_lwip_ctx_t *ctx)
 {
+  tunerstudio_arbiter_t *arbiter = &ctx->tunerstudio_ctx->arbiter;
+
   do {
     BREAK_IF(ctx->pcb == NULL);
+    if(!tunerstudio_arbiter_available(arbiter, TUNERSTUDIO_TRANSPORT_LWIP) ||
+        (ctx->claimed && arbiter->owner != TUNERSTUDIO_TRANSPORT_LWIP) ||
+        (!ctx->claimed && HAL_GetTick() - ctx->accepted_at >= TUNERSTUDIO_SESSION_TIMEOUT_MS)) {
+      tunerstudio_lwip_abort(ctx);
+      break;
+    }
+
     BREAK_IF(!tunerstudio_lwip_connection_transmit(ctx));
     BREAK_IF(!tunerstudio_lwip_connection_receive(ctx));
 
     (void)tcp_output(ctx->pcb);
     if(ctx->remote_closed && ctx->rx == NULL &&
-        tunerstudio_arbiter_channel_idle(&ctx->tunerstudio_ctx->arbiter, TUNERSTUDIO_TRANSPORT_LWIP)) {
+        arbiter->state == TUNERSTUDIO_ARBITER_IDLE) {
       tunerstudio_lwip_connection_close(ctx);
     }
 
@@ -285,7 +298,7 @@ void tunerstudio_lwip_loop(tunerstudio_lwip_ctx_t *ctx, bool link_up)
     BREAK_IF(ctx == NULL || ctx->tunerstudio_ctx == NULL || ctx->netif == NULL);
     BREAK_IF(!ATOMIC_TRY_LOCK(ctx->tunerstudio_ctx->lock));
 
-    tunerstudio_arbiter_sync(&ctx->tunerstudio_ctx->arbiter, ctx->tunerstudio_ctx->generation);
+    tunerstudio_arbiter_sync(ctx->tunerstudio_ctx);
 
     do {
       if(ctx->generation != ctx->tunerstudio_ctx->generation) {

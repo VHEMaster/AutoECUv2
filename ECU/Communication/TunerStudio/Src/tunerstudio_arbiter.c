@@ -5,172 +5,94 @@
  *      Author: VHEMaster
  */
 
-#include "tunerstudio_arbiter.h"
+#include "tunerstudio_protocol.h"
 
-void tunerstudio_arbiter_reset(tunerstudio_arbiter_t *ctx, uint32_t generation)
+void tunerstudio_arbiter_release(tunerstudio_ctx_t *ctx, tunerstudio_transport_t transport)
 {
-  memset(ctx, 0u, sizeof(*ctx));
-  ctx->active = TUNERSTUDIO_TRANSPORT_MAX;
-  ctx->generation = generation;
-}
+  tunerstudio_arbiter_t *arbiter = &ctx->arbiter;
 
-void tunerstudio_arbiter_sync(tunerstudio_arbiter_t *ctx, uint32_t generation)
-{
-  if(ctx->generation != generation) {
-    tunerstudio_arbiter_reset(ctx, generation);
+  if(arbiter->owner == transport) {
+    /* An outstanding IPC call still owns the packet until its final poll. */
+    arbiter->owner = TUNERSTUDIO_TRANSPORT_NONE;
+    arbiter->state = TUNERSTUDIO_ARBITER_IDLE;
+    arbiter->length = 0u;
+    arbiter->pos = 0u;
+    tunerstudio_protocol_reset(&ctx->stream);
   }
 }
 
-void tunerstudio_arbiter_channel_reset(tunerstudio_arbiter_t *ctx, tunerstudio_transport_t transport)
+void tunerstudio_arbiter_sync(tunerstudio_ctx_t *ctx)
 {
-  do {
-    BREAK_IF(ctx == NULL || transport >= TUNERSTUDIO_TRANSPORT_MAX);
+  tunerstudio_arbiter_t *arbiter = &ctx->arbiter;
 
-    ctx->channels[transport].state = TUNERSTUDIO_ARBITER_IDLE;
-    ctx->channels[transport].length = 0u;
-    ctx->channels[transport].pos = 0u;
-    if(ctx->active == transport) {
-      ctx->active = TUNERSTUDIO_TRANSPORT_MAX;
+  if(arbiter->generation != ctx->generation ||
+      (arbiter->owner != TUNERSTUDIO_TRANSPORT_NONE &&
+       HAL_GetTick() - arbiter->last_activity >= TUNERSTUDIO_SESSION_TIMEOUT_MS)) {
+    tunerstudio_arbiter_release(ctx, arbiter->owner);
+    arbiter->generation = ctx->generation;
+  }
+}
+
+bool tunerstudio_arbiter_available(const tunerstudio_arbiter_t *arbiter, tunerstudio_transport_t transport)
+{
+  return transport > TUNERSTUDIO_TRANSPORT_NONE && transport < TUNERSTUDIO_TRANSPORT_MAX &&
+      (arbiter->owner == TUNERSTUDIO_TRANSPORT_NONE || arbiter->owner == transport);
+}
+
+uint32_t tunerstudio_arbiter_input(tunerstudio_ctx_t *ctx, tunerstudio_transport_t transport,
+    const void *data, uint32_t bytes)
+{
+  tunerstudio_arbiter_t *arbiter = &ctx->arbiter;
+  uint16_t length;
+
+  RETURN_IF(bytes == 0u || !tunerstudio_arbiter_available(arbiter, transport), 0u);
+  RETURN_IF(arbiter->state != TUNERSTUDIO_ARBITER_IDLE, 0u);
+
+  length = tunerstudio_protocol_input(&ctx->stream, arbiter->payload, data, &bytes);
+  /* Ignore probe bytes until the parser recognizes a command. */
+  if(length != 0u || ctx->stream.received != 0u || ctx->stream.discard != 0u) {
+    arbiter->owner = transport;
+    arbiter->last_activity = ctx->stream.last_rx;
+    if(length != 0u) {
+      arbiter->state = TUNERSTUDIO_ARBITER_RX_READY;
     }
+  }
 
-  } while(0);
+  return bytes;
 }
 
-bool tunerstudio_arbiter_channel_idle(tunerstudio_arbiter_t *ctx, tunerstudio_transport_t transport)
+error_t tunerstudio_arbiter_tx_peek(tunerstudio_arbiter_t *arbiter, tunerstudio_transport_t transport,
+    const uint8_t **payload, uint16_t *length)
 {
-  return ctx != NULL && transport < TUNERSTUDIO_TRANSPORT_MAX &&
-      ctx->channels[transport].state == TUNERSTUDIO_ARBITER_IDLE;
+  RETURN_IF(arbiter->owner != transport || arbiter->state != TUNERSTUDIO_ARBITER_TX_READY, E_AGAIN);
+
+  *payload = &arbiter->payload[arbiter->pos];
+  *length = arbiter->length - arbiter->pos;
+  return E_OK;
 }
 
-error_t tunerstudio_arbiter_rx_acquire(tunerstudio_arbiter_t *ctx, tunerstudio_transport_t transport, uint8_t **payload, uint16_t *length)
+error_t tunerstudio_arbiter_tx_consume(tunerstudio_arbiter_t *arbiter, tunerstudio_transport_t transport,
+    uint16_t length)
 {
-  error_t err = E_OK;
-  tunerstudio_arbiter_channel_t *channel;
+  RETURN_IF(arbiter->owner != transport || arbiter->state != TUNERSTUDIO_ARBITER_TX_READY, E_AGAIN);
+  RETURN_IF(length == 0u || length > arbiter->length - arbiter->pos, E_PARAM);
 
-  do {
-    BREAK_IF_ACTION(ctx == NULL || payload == NULL || length == NULL || transport >= TUNERSTUDIO_TRANSPORT_MAX, err = E_PARAM);
+  arbiter->last_activity = HAL_GetTick();
+  arbiter->pos += length;
+  if(arbiter->pos == arbiter->length) {
+    arbiter->state = TUNERSTUDIO_ARBITER_IDLE;
+  }
 
-    channel = &ctx->channels[transport];
-    BREAK_IF_ACTION(channel->state != TUNERSTUDIO_ARBITER_IDLE, err = E_AGAIN);
-
-    *payload = channel->payload;
-    *length = sizeof(channel->payload);
-
-  } while(0);
-
-  return err;
+  return E_OK;
 }
 
-error_t tunerstudio_arbiter_rx_commit(tunerstudio_arbiter_t *ctx, tunerstudio_transport_t transport, uint16_t length)
+void tunerstudio_arbiter_complete(tunerstudio_ctx_t *ctx, error_t err, uint16_t length)
 {
-  error_t err = E_OK;
-  tunerstudio_arbiter_channel_t *channel;
+  tunerstudio_arbiter_t *arbiter = &ctx->arbiter;
 
-  do {
-    BREAK_IF_ACTION(ctx == NULL || transport >= TUNERSTUDIO_TRANSPORT_MAX ||
-        length == 0u || length > TUNERSTUDIO_ARBITER_TRANSFER_LEN, err = E_PARAM);
-
-    channel = &ctx->channels[transport];
-    BREAK_IF_ACTION(channel->state != TUNERSTUDIO_ARBITER_IDLE, err = E_AGAIN);
-
-    channel->length = length;
-    channel->pos = 0u;
-    channel->state = TUNERSTUDIO_ARBITER_RX_READY;
-
-  } while(0);
-
-  return err;
-}
-
-error_t tunerstudio_arbiter_tx_peek(tunerstudio_arbiter_t *ctx, tunerstudio_transport_t transport, const uint8_t **payload, uint16_t *length)
-{
-  error_t err = E_OK;
-  tunerstudio_arbiter_channel_t *channel;
-
-  do {
-    BREAK_IF_ACTION(ctx == NULL || payload == NULL || length == NULL || transport >= TUNERSTUDIO_TRANSPORT_MAX, err = E_PARAM);
-
-    channel = &ctx->channels[transport];
-    BREAK_IF_ACTION(channel->state != TUNERSTUDIO_ARBITER_TX_READY, err = E_AGAIN);
-
-    *payload = &channel->payload[channel->pos];
-    *length = channel->length - channel->pos;
-
-  } while(0);
-
-  return err;
-}
-
-error_t tunerstudio_arbiter_tx_consume(tunerstudio_arbiter_t *ctx, tunerstudio_transport_t transport, uint16_t length)
-{
-  error_t err = E_OK;
-  tunerstudio_arbiter_channel_t *channel;
-
-  do {
-    BREAK_IF_ACTION(ctx == NULL || transport >= TUNERSTUDIO_TRANSPORT_MAX || length == 0u, err = E_PARAM);
-
-    channel = &ctx->channels[transport];
-    BREAK_IF_ACTION(channel->state != TUNERSTUDIO_ARBITER_TX_READY, err = E_AGAIN);
-    BREAK_IF_ACTION(length > channel->length - channel->pos, err = E_PARAM);
-
-    channel->pos += length;
-    if(channel->pos == channel->length) {
-      tunerstudio_arbiter_channel_reset(ctx, transport);
-    }
-
-  } while(0);
-
-  return err;
-}
-
-error_t tunerstudio_arbiter_read(tunerstudio_arbiter_t *ctx, uint8_t **payload, uint16_t *length)
-{
-  error_t err = E_AGAIN;
-  tunerstudio_transport_t transport;
-  tunerstudio_arbiter_channel_t *channel;
-
-  do {
-    BREAK_IF_ACTION(ctx == NULL || payload == NULL || length == NULL, err = E_PARAM);
-    BREAK_IF(ctx->active != TUNERSTUDIO_TRANSPORT_MAX);
-
-    for(uint32_t i = 0; i < TUNERSTUDIO_TRANSPORT_MAX; i++) {
-      transport = (ctx->next + i) % TUNERSTUDIO_TRANSPORT_MAX;
-      channel = &ctx->channels[transport];
-      if(channel->state == TUNERSTUDIO_ARBITER_RX_READY) {
-        ctx->active = transport;
-        ctx->next = (transport + 1u) % TUNERSTUDIO_TRANSPORT_MAX;
-        *payload = channel->payload;
-        *length = channel->length;
-        err = E_OK;
-        break;
-      }
-    }
-
-  } while(0);
-
-  return err;
-}
-
-error_t tunerstudio_arbiter_write(tunerstudio_arbiter_t *ctx, uint16_t length)
-{
-  error_t err = E_OK;
-  tunerstudio_arbiter_channel_t *channel;
-
-  do {
-    BREAK_IF_ACTION(ctx == NULL || length > TUNERSTUDIO_ARBITER_TRANSFER_LEN, err = E_PARAM);
-    BREAK_IF_ACTION(ctx->active >= TUNERSTUDIO_TRANSPORT_MAX, err = E_INVALACT);
-
-    channel = &ctx->channels[ctx->active];
-    if(length == 0u) {
-      tunerstudio_arbiter_channel_reset(ctx, ctx->active);
-    } else {
-      channel->length = length;
-      channel->pos = 0u;
-      channel->state = TUNERSTUDIO_ARBITER_TX_READY;
-      ctx->active = TUNERSTUDIO_TRANSPORT_MAX;
-    }
-
-  } while(0);
-
-  return err;
+  arbiter->error_code = err;
+  arbiter->last_activity = HAL_GetTick();
+  arbiter->length = err == E_OK ? length : 0u;
+  arbiter->pos = 0u;
+  arbiter->state = arbiter->length != 0u ? TUNERSTUDIO_ARBITER_TX_READY : TUNERSTUDIO_ARBITER_IDLE;
 }

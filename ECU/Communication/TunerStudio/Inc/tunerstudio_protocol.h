@@ -10,6 +10,10 @@
 
 #include "tunerstudio_types.h"
 
+void tunerstudio_protocol_reset(tunerstudio_stream_t *stream);
+uint16_t tunerstudio_protocol_input(tunerstudio_stream_t *stream, uint8_t *packet,
+    const uint8_t *data, uint32_t *bytes);
+
 /* Called from tunerstudio_loop_main with ctx->lock held. */
 void tunerstudio_protocol_loop(tunerstudio_ctx_t *ctx);
 

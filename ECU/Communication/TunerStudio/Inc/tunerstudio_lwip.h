@@ -21,6 +21,8 @@ typedef struct {
     struct pbuf *rx;
     uint16_t rx_pos;
     bool remote_closed;
+    bool claimed;
+    uint32_t accepted_at;
     time_us_t retry_time;
     bool retry_pending;
     uint32_t generation;
