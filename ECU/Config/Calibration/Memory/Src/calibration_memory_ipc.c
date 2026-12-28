@@ -4,9 +4,6 @@
  *  Created on: Dec 26, 2026
  */
 
-#ifdef CORE_CM7
-#include "config_storage.h"
-#endif
 #include "calibration_memory_private.h"
 #include <stddef.h>
 
@@ -60,15 +57,16 @@ error_t ecu_calibration_memory_access(ecu_calibration_memory_address_t address, 
         memcpy((uint8_t *)response + size - offset, &revision, bytes - (size - offset));
         break;
       }
+      if(argument == NULL && bytes > 0 && offset > size) {
+        BREAK_IF_ACTION(offset >= size + sizeof(revision) || bytes > size + sizeof(revision) - offset, err = E_PARAM);
+        memcpy(response, (uint8_t *)&revision + (offset - size), bytes);
+        break;
+      }
       size += sizeof(revision);
     }
     if(argument != NULL) {
-      BREAK_IF_ACTION(!ecu_storage_acquire(), err = E_AGAIN);
+      // The table writer already uses ecu_config_global_write and its storage lock.
       err = ecu_calibration_memory_table_write(&view, &calibration->tables, offset, argument, bytes);
-      if(err == E_OK) {
-        ecu_storage_changed(&calibration->tables, sizeof(calibration->tables));
-      }
-      ecu_storage_release();
     } else if(bytes == 0u) {
       memcpy(response, &size, sizeof(size));
     } else {

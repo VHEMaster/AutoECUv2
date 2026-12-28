@@ -2,6 +2,7 @@
 #include "config_storage.h"
 
 #include "powermoding.h"
+#include "calibration_memory.h"
 
 typedef struct {
     const ecu_config_generic_config_t *config;
@@ -220,7 +221,7 @@ static void storage_shutdown(void)
       armed = true;
       break;
     }
-    BREAK_IF(!armed || mode != POWERMODING_MODE_AWAKE || !ecu_storage_acquire());
+    BREAK_IF(!armed || mode != POWERMODING_MODE_AWAKE || ecu_adaptation_pending() || !ecu_storage_acquire());
     err = ecu_storage_start(ECU_STORAGE_SHUTDOWN, NULL, 0);
     if(!storage.status.active) {
       ecu_storage_release();

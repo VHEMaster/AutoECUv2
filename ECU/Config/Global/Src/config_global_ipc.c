@@ -130,7 +130,7 @@ static error_t ecu_config_global_rpc_access(ecu_ipc_rpc_func_t func,
   const ecu_config_generic_config_t *config;
   ecu_config_global_header_t header;
   ecu_index_type_t item_max;
-  ecu_instance_t instance_max;
+  ecu_instance_t instance_max = 0;
   ecu_config_type_t type_max = ECU_CONFIG_TYPE_ALL;
   uint8_t *data;
 
@@ -441,7 +441,8 @@ static error_t ecu_config_global_rpc_submit(ecu_ipc_rpc_func_t func, const ecu_c
     err = ipc_rpc_caller_fsm(ctx->caller, &ctx->fsm, ecu_config_global_rpc_start, ecu_config_global_rpc_pack,
         ecu_config_global_rpc_unpack, ecu_config_global_rpc_finish, ctx);
     // A completed RPC returning E_AGAIN may be resubmitted, with no outstanding buffer.
-    BREAK_IF_ACTION(err == E_AGAIN && ctx->fsm.state == IPC_RPC_CALLER_FSM_IDLE, err = E_BUSY);
+    BREAK_IF_ACTION((func == ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_READ || func == ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_WRITE) &&
+        err == E_AGAIN && ctx->fsm.state == IPC_RPC_CALLER_FSM_IDLE, err = E_BUSY);
     if((func == ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_READ || func == ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_WRITE) &&
         err == E_AGAIN && HAL_GetTick() - ctx->started >= ECU_CALIBRATION_RPC_TIMEOUT_MS) {
       err = ecu_config_global_rpc_timeout(ctx);
