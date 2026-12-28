@@ -4,9 +4,9 @@
 
 AutoECUv2 is a modular, dual-core STM32H7 firmware project for engine management, crank-angle-based ignition and injection, sensor acquisition, actuator control, persistent calibration, and automotive communications. It is an independent hardware-specific engineering project, not a drop-in firmware image for arbitrary ECU boards.
 
-> **Project status — 8 December 2026.** This README describes the committed **[`master` at `0fce0cbd`](https://github.com/VHEMaster/AutoECUv2/commit/0fce0cbd29d08ccbe3a3194879d206942ffa9906)**. Firmware, integration and on-vehicle validation are still in development. Implemented interfaces are not necessarily complete or tested against every relevant automotive standard.
+> **Project status — 28 December 2026.** This overview covers [firmware `51367c4`](https://github.com/VHEMaster/AutoECUv2/commit/51367c4cfa2782ea530692e1f55fe134058131e8) and [TunerStudio INI 1.34](#tunerstudio). Hardware integration and on-vehicle validation are ongoing.
 
-The **Cortex-M7** handles engine calculations, time-critical scheduling, actuators, and persistent configuration. The **Cortex-M4** handles communications: Classic CAN / CAN FD, Signals and Router, ISO-TP, OBD-II / UDS, DoIP, RS-422, USB, lwIP/PPPoS and the experimental TunerStudio transport.
+The **Cortex-M7** handles engine calculations, time-critical scheduling, actuators, and persistent configuration. The **Cortex-M4** handles communications: Classic CAN / CAN FD, Signals and Router, ISO-TP, OBD-II / UDS, DoIP, RS-422, USB, lwIP/PPPoS and the TunerStudio protocol.
 
 ## Highlights
 
@@ -20,6 +20,7 @@ The **Cortex-M7** handles engine calculations, time-critical scheduling, actuato
 - Configuration stored in two external QSPI copies with metadata and CRC verification, asynchronous state machines and default recovery.
 - Classic CAN and CAN FD, configurable CAN signals, routing, ISO-TP and selected diagnostic services.
 - RS-422 DMA communication; USB Full Speed WinUSB, CDC VCP or composite; IPv4 PPPoS and DoIP.
+- [TunerStudio](#tunerstudio) dashboards, data logging and RAM calibration over USB CDC VCP, TCP or direct RS-422.
 - Dual-core IPC, inter-core RPC, MDMA-backed parameter mirroring and FIFO-based external parameter updates.
 - STM32CubeIDE dual-core build/debug configurations and Windows command-line flashing scripts.
 
@@ -41,7 +42,7 @@ The **Cortex-M7** handles engine calculations, time-critical scheduling, actuato
 | CAN | Classic CAN / CAN FD, standard/extended identifiers, configurable bitrates, signal encoding/decoding and routing. |
 | Diagnostics | ISO-TP transmit/receive, selected OBD-II / UDS services and DoIP over PPP; not complete standards conformance. |
 | USB and serial IP | DMA-backed RS-422, USB WinUSB/CDC/composite, lwIP 2.2.1 in bare-metal CM4 mode, PPPoS and TCP/UDP services. |
-| TunerStudio | Transport selection and echo-testing over TCP, RS-422 and VCP; application protocol is not implemented. |
+| [TunerStudio](#tunerstudio) | Controller identification, live data, calibration page reads and writes, curve and table editors. Changes remain in RAM. |
 | Persistent configuration | Versioned sections, dual flash copies, CRC checks, async load/save/default, memory mapping and fallback behavior. |
 | VVT / KWP | Configuration/API groundwork; operational support is incomplete. |
 
@@ -92,22 +93,24 @@ Time-critical work is split across timer/EXTI callbacks and periodic fast/slow/c
 | `INTERNAL` | ECU-measured or calculated values. |
 | `FINAL` | Resolved value used by calculations/consumers and exposed to communication services. |
 
-Validity-aware source selection keeps the internal result separately available. Calculated values are published as they are generated, allowing later stages to use current-cycle results. Global and bank parameter sources support simulation and external override; some cylinder-specific functionality remains in the timing modules rather than the CalcData parameter registry.
+[CalcData](ECU/Core/CalcData/Core/Src/calcdata_plan.c) builds an execution plan from the dependencies declared by each calculation. The scheduler orders current-cycle inputs before their consumers. Each step publishes its internal result and resolves the FINAL value using the configured source policy. [Simulation](ECU/Core/CalcData/Core/Src/calcdata_simulation.c) is enabled by default for selected inputs. Check these overrides when comparing dashboard readings with physical sensors.
+
+The default engine has two banks and four cylinders. The firmware supports up to two banks and eight cylinders. Before each slow cycle, CalcData checks the configured bank count, cylinder count and cylinder assignments against the last build attempt. A change invalidates the previous outputs and rebuilds the plan. Only a successful build activates the new topology. If the build fails, calculations stop until another topology change or a successful calibration write triggers a retry.
 
 Calculations include per-bank airflow and charge, fueling, ignition, idle targets, startup/warm-up parameters, and runtime flags. Internal airflow is represented in kg/h, manifold temperature in °C and charge/injection mass in mg per cylinder cycle. Global MAF is aggregated from active banks, not redistributed into individual banks if overridden.
 
-The December 2026 `master` calculates **ETC** stopped/rundown/startup/idle/running targets and **Stepper** rundown/startup/idle targets plus run-up movement time in the processing pipeline. A retained `RUNDOWN_FLAG` prevents a late RPM/CKP drop from immediately restoring a startup target after the shutdown sequence has begun. See [CalcData outputs](ECU/Core/CalcData/Outputs/Src/calcdata_outputs.c), [run-up/rundown input logic](ECU/Core/CalcData/Inputs/Src/calcdata_inputs_calc.c), [ETC output calculation](ECU/Core/CalcData/Outputs/Src/calcdata_outputs_etc.c), and [Stepper output calculation](ECU/Core/CalcData/Outputs/Src/calcdata_outputs_stepper.c).
+[ETC](ECU/Core/CalcData/Outputs/Src/ETC) and [Stepper](ECU/Core/CalcData/Outputs/Src/Stepper) use dedicated targets for startup, idle and rundown. The [engine rotation logic](ECU/Core/CalcData/Inputs/Src/EngineState/calcdata_engine_rotation.c) retains `RUNDOWN_FLAG` so a late drop in RPM during shutdown does not restore startup targets.
 
 ### Dual-core execution and IPC
 
 | Core | Responsibilities |
 | --- | --- |
 | **CM7** | Engine calculations, timing, sensor and actuator handling, PowerModing, calibration and external QSPI configuration storage. |
-| **CM4** | FDCAN, RS-422, USB Device, ISO-TP, Router, Signals, OBD-II/UDS, DoIP, PPPoS and TunerStudio transport. |
+| **CM4** | FDCAN, RS-422, USB Device, ISO-TP, Router, Signals, OBD-II/UDS, DoIP, PPPoS and TunerStudio protocol. |
 
 Both projects compile from the shared ECU tree with `CORE_CM7`/`CORE_CM4` selectors. [Multicore IPC](Multicore/Ipc) includes shared memory, FIFO, buffered/direct transfer and nonblocking RPC. CM7 configures many CM4 communication components via RPC; [global configuration IPC](ECU/Config/Global/Src/config_global_ipc.c) supports offset-based RAM access independently of persistent saves.
 
-CM7 owns the runtime parameter sources and mirrors five pools into shared D2 SRAM using MDMA (with CPU-copy fallback during initial publication). CM4 uses the mirror for output Signals and diagnostic reads. Publication is not an atomic multi-value snapshot: a reader can observe values from adjacent updates.
+CM7 owns the runtime parameter sources and mirrors five pools into shared D2 SRAM using MDMA (with CPU-copy fallback during initial publication). CM4 uses the mirror for output Signals, diagnostic reads and TunerStudio runtime data. Publication is not an atomic multi-value snapshot: a reader can observe values from adjacent updates.
 
 Incoming Signals follow a different path: CM4 writes parameter ID plus value/validity to IPC FIFO 1 towards CM7, which processes EXTERNAL changes before the slow CalcData pass. Normal FIFO writes are nonblocking; under sustained saturation they can be lost. Timeout invalidation uses retries.
 
@@ -243,9 +246,32 @@ Only one transport owns an active PPP session. Direct TunerStudio reserves its c
 
 Defaults permit up to eight TCP diagnostic connections and a 1024-byte diagnostic payload. Sessions are reset on PPP transport loss. This is an implemented development transport, **not a declaration of complete ISO 13400 or UDS conformance**.
 
-### TunerStudio (experimental)
+### TunerStudio
 
-The [TunerStudio transport](ECU/Communication/TunerStudio) supports TCP over PPP (default port **2000**) and direct RS-422 or CDC VCP, with CM4 configuration and inter-core control. The current protocol module **echoes input bytes for transport testing**. TunerStudio application framing, commands, ECU Definition (`.ini`) generation, calibration editing and live tuning have not yet been implemented.
+#### Connect over USB
+
+1. Use the [AutoECUv2 1.34 controller definition](Docs/TunerStudio/AutoECUv2_Calibration_1.34_RT1070.ini) when creating the TunerStudio project. Download the raw INI file from GitHub.
+2. Connect the ECU and select its USB CDC virtual COM port. Direct VCP is enabled by default and works without a PPP session.
+3. Run **Test Port**. The expected controller signature is `rusEFI AutoECUv2-CAL-RT1070`. If it differs, use the definition supplied with the installed firmware.
+4. Read the controller settings before editing. Save a local copy of the tune to keep your changes across power cycles.
+
+**Calibration writes affect RAM only.** The [protocol](ECU/Communication/TunerStudio/Src/tunerstudio_protocol.c) has no flash burn command. A write updates the stored setting in RAM, but some devices and communication drivers require reinitialization to apply it. Change engine topology with the engine stopped. Before reducing the bank count, assign every active cylinder to a remaining bank.
+
+#### Connections and data
+
+TCP is available at `10.77.0.2:2000` over the default PPP link. Direct RS-422 requires `rs422_enabled` in the [TunerStudio configuration](ECU/Config/Communication/Src/config_tunerstudio.c) and reserves that serial port for TunerStudio. The three transports share one packet buffer. The first transport to start a recognized request owns the session until release or three seconds of inactivity.
+
+CM4 assembles fragmented commands and transfers up to 512 data bytes per request. The controller supports identification (`Q`), runtime reads (`A`), page reads (`r`) and page writes (`w`). The RT1070 layout contains 853 FINAL values and 217 IO values resolved through the configured sensor and module assignments. The logger exposes the full set. The gauge menu offers a smaller selection.
+
+The definition includes 75 calibration table pages, 47 settings pages and one read-only index page for fixed-step sensor curves. CM4 serves the index page locally and forwards calibration requests to CM7 through IPC.
+
+#### Definition and parameter references
+
+| File | Purpose |
+| --- | --- |
+| [TunerStudio_INI.md](Docs/TunerStudio/TunerStudio_INI.md) | Update the controller definition after firmware changes and verify page layouts, runtime channels, units, editors and dashboard bindings. |
+| [CAN and OBD2 parameter lookup](Docs/TunerStudio/AutoECUv2_CAN_OBD2_Parameter_IDs.html) | Download and open the HTML file locally to find a parameter by log name, copy its packed ID or decode an existing ID. |
+| [AutoECUv2_CAN_OBD2_Parameter_IDs.md](Docs/TunerStudio/AutoECUv2_CAN_OBD2_Parameter_IDs.md) | Rebuild and verify the offline lookup from the controller definition, including parameter bitfields and CAN frame identifiers. |
 
 ## Configuration and persistent storage
 
@@ -255,7 +281,7 @@ The storage layer holds configuration sections in **two external QSPI copies**, 
 
 **Important development limitation:** the current startup [core initialization FSM](ECU/Core/Core/Src/core_init_fsm.c) still calls `ECU_CONFIG_OP_DEFAULT` in its configuration-read stage, with a TODO to switch to `ECU_CONFIG_OP_READ`. Flash storage can be written and read through its APIs, but a normal boot of the current firmware **applies compiled defaults rather than automatically loading saved ECU configuration**. Do not interpret a successful save as evidence that a reboot will restore that calibration until this startup path changes.
 
-The project already has versioned configuration structures. When editing them, keep existing versioning conventions, alignment, storage layouts and both-core build settings consistent. This README does not imply that experimental branch-only calibration fields exist in `master`.
+When editing configuration structures, keep field alignment and both-core build settings consistent. Recheck the calibration page offsets and lengths using the [INI maintenance guide](Docs/TunerStudio/TunerStudio_INI.md), even when the runtime channel count is unchanged.
 
 ## Repository layout
 
@@ -269,6 +295,7 @@ The project already has versioned configuration structures. When editing them, k
 | [Math](Math) | Numeric and interpolation routines. |
 | [lwip-static](lwip-static) / [usbd-static](usbd-static) | CM4 static-library projects for networking and USB classes. |
 | [Scripts](Scripts) | Launch configurations and Windows flashing scripts; see [Scripts README](Scripts/README.md). |
+| [Docs/TunerStudio](Docs/TunerStudio) | Controller definition, CAN and OBD2 parameter lookup and maintenance guides. |
 | [AutoECUv2.ioc](AutoECUv2.ioc) | STM32CubeMX configuration. |
 | [LICENSE](LICENSE), [LICENSING.md](LICENSING.md), [NOTICE](NOTICE) | License and attribution information. |
 
@@ -312,7 +339,7 @@ The following are current limitations or active work areas, not an announced rel
 - **Configuration startup:** the boot path applies defaults, rather than automatically reading stored copies, until its TODO is implemented.
 - **Knock processing:** DSP detection, filtering and closed-loop corrections remain unfinished.
 - **Communications:** broaden ISO-TP capacity if needed; improve OBD-II/UDS/DoIP coverage, interoperability, fault recovery and CAN/USB/PPPoS load testing.
-- **Tuning:** implement TunerStudio protocol commands and ECU Definition generation; current transport is a test scaffold.
+- **Tuning:** add persistent calibration writes and verify how configuration changes take effect across subsystems. Test reconnects and sustained logging on all three transports.
 - **Control modules:** finish VVT, KWP and other partial subsystem implementations.
 - **Validation:** expand regression coverage for engine timing, synchronization loss, power transitions, flash failures, cache/IPC coherency and output behavior under real load.
 
