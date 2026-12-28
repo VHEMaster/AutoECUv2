@@ -32,6 +32,9 @@ error_t ecu_modules_general_input_get_default_config(ecu_module_general_input_t 
     BREAK_IF_ACTION(instance >= ECU_MODULE_GENERAL_INPUT_MAX || config == NULL, err = E_PARAM);
 
     *config = ecu_modules_general_input_config_default;
+    for(uint32_t i = 0; i < GENERAL_INPUT_CHANNELS_MAX; i++) {
+      config->channels[i].input_type = ECU_GPIO_INPUT_TYPE_DIGITAL;
+    }
   } while(0);
 
   return err;
