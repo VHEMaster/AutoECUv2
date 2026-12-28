@@ -44,7 +44,6 @@ STATIC_ASSERT(sizeof(ecu_adaptation_status_t) == ECU_CALIBRATION_STATUS_SIZE, "A
 static ecu_adaptation_revisions_t revisions;
 static uint32_t skipped;
 
-
 typedef struct {
     ecu_calibration_memory_address_t address;
     uint32_t offset;
@@ -304,6 +303,25 @@ static error_t adaptation_reset_group(ecu_calibration_memory_address_t address, 
   } while(0);
 
   return err;
+}
+
+void ecu_adaptation_axis_changed(const float *axis)
+{
+  const ecu_config_adaptations_t *bindings = &ecu_config_global_engine.calibration.calcdata.adaptations;
+  ecu_adaptation_page_t page;
+  ecu_calibration_memory_address_t address = {0};
+
+  address.bitfield.type = ECU_CALIBRATION_MEMORY_TYPE_ADAPTATION_BANK;
+  for(uint32_t i = 0; i < CALCDATA_ADAPTATION_BANK_MAX; i++) {
+    address.bitfield.index = i;
+    for(uint32_t j = 0; j < ECU_BANK_MAX; j++) {
+      address.bitfield.instance = j;
+      if(bindings->bank[i][j].inherit_axes && adaptation_resolve(address, &page) == E_OK &&
+          (page.x == axis || page.y == axis)) {
+        (*page.revision)++;
+      }
+    }
+  }
 }
 
 uint32_t ecu_adaptation_base_revision(ecu_config_calcdata_table_common_t id)

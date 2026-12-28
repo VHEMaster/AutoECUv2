@@ -302,6 +302,9 @@ error_t ecu_calibration_memory_table_write(const ecu_calibration_memory_view_t *
     destination = (uintptr_t)target - (uintptr_t)tables + offset;
     err = ecu_config_global_write(ECU_CONFIG_TYPE_CALIBRATION, ECU_CONFIG_CALIB_TYPE_TABLES,
         0u, destination, data, bytes);
+    if(err == E_OK && axis) {
+      ecu_adaptation_axis_changed(target);
+    }
 
   } while(0);
 
