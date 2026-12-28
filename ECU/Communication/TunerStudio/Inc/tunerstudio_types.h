@@ -35,10 +35,30 @@ typedef struct {
     error_t error_code;
 }tunerstudio_rs422_ctx_t;
 
+#define TUNERSTUDIO_RUNTIME_SLOTS    853u
+#define TUNERSTUDIO_IO_BINDINGS      51u
+#define TUNERSTUDIO_IO_SLOTS         217u
+
+typedef struct {
+    uint16_t first;
+    uint16_t count;
+}tunerstudio_io_binding_t;
+
+typedef struct {
+    uint32_t milliseconds;
+    float values[TUNERSTUDIO_RUNTIME_SLOTS];
+    uint8_t valid[(TUNERSTUDIO_RUNTIME_SLOTS + 7u) / 8u];
+    uint8_t reserved;
+    uint8_t io_valid[(TUNERSTUDIO_IO_SLOTS + 7u) / 8u];
+    tunerstudio_io_binding_t io[TUNERSTUDIO_IO_BINDINGS];
+}tunerstudio_runtime_t;
+
 typedef struct {
     uint32_t last_rx;
     uint16_t received;
     uint16_t discard;
+    uint16_t runtime_next;
+    tunerstudio_runtime_t runtime;
 }tunerstudio_stream_t;
 
 typedef struct {

@@ -6,10 +6,16 @@
  */
 
 #include "tunerstudio_protocol.h"
+#include "config_common.h"
 
 #define TUNERSTUDIO_SIGNATURE        "rusEFI AutoECUv2-CAL-RT1070"
 #define TUNERSTUDIO_TIMEOUT_MS       1000u
 #define TUNERSTUDIO_RUNTIME_HEADER   5u
+#define TUNERSTUDIO_IO_OFFSET        offsetof(tunerstudio_runtime_t, io_valid)
+#define TUNERSTUDIO_RUNTIME_BYTES    (TUNERSTUDIO_IO_OFFSET + TUNERSTUDIO_IO_SLOTS * sizeof(float) + sizeof(((tunerstudio_runtime_t *)0)->io_valid))
+
+STATIC_ASSERT(TUNERSTUDIO_IO_OFFSET == 3524u, "TunerStudio IO offset");
+STATIC_ASSERT(TUNERSTUDIO_RUNTIME_BYTES == 4420u, "TunerStudio runtime layout");
 
 static uint16_t tunerstudio_read_u16(const uint8_t *data)
 {
@@ -20,6 +26,7 @@ void tunerstudio_protocol_reset(tunerstudio_stream_t *stream)
 {
   stream->received = 0u;
   stream->discard = 0u;
+  stream->runtime_next = 0u;
 }
 
 /* Assemble one command in the shared packet. Leave subsequent bytes with the transport. */
@@ -98,6 +105,186 @@ uint16_t tunerstudio_protocol_input(tunerstudio_stream_t *stream, uint8_t *packe
   return length;
 }
 
+/* One contiguous READ + WRITE range per role/scope/slot in the FINAL snapshot. */
+static error_t tunerstudio_io_collect(tunerstudio_runtime_t *runtime)
+{
+  const ecu_config_common_io_role_t *role;
+  tunerstudio_io_binding_t *binding;
+  ecu_config_parameter_id_t id = {0};
+  ecu_runtime_param_index_t count;
+  uint32_t params;
+  uint32_t first;
+  uint32_t first_scope;
+  uint32_t ranges = 0u;
+  uint32_t slot = 0u;
+  uint32_t instance;
+  error_t err;
+
+  runtime->reserved = 0u;
+  memset(runtime->io_valid, 0, sizeof(runtime->io_valid));
+  for(ecu_core_calcdata_io_role_t r = 0; r < CALCDATA_IO_ROLE_MAX; r++) {
+    role = ecu_config_common_get_io_role(r);
+    RETURN_IF(role == NULL || role->slots == 0u, E_NOTRDY);
+    RETURN_IF(role->scopes > ECU_COMMON_IO_SCOPE_MAX || role->slots > ECU_COMMON_IO_SLOTS_MAX, E_PARAM);
+
+    id.bitfield.entity = role->entity;
+    id.bitfield.type = role->type;
+    params = 0u;
+    for(ecu_config_common_read_write_t rw = 0; rw < ECU_COMMON_READ_WRITE_MAX; rw++) {
+      err = ecu_config_common_get_entity_type_params_count(role->entity, role->type, rw, &count);
+      RETURN_IF(err != E_OK, err);
+      RETURN_IF(count > TUNERSTUDIO_IO_SLOTS - params, E_PARAM);
+      if(params == 0u) {
+        id.bitfield.read_write = rw;
+      }
+      params += count;
+    }
+
+    /* Bank bindings already include the shared assignment when present. */
+    first_scope = role->scopes > 1u ? ECU_COMMON_IO_BANK_1 : ECU_COMMON_IO_SHARED;
+    for(uint32_t scope = first_scope; scope < role->scopes; scope++) {
+      for(uint32_t i = 0; i < role->slots; i++) {
+        RETURN_IF(ranges >= TUNERSTUDIO_IO_BINDINGS || params > TUNERSTUDIO_IO_SLOTS - slot, E_PARAM);
+        binding = &runtime->io[ranges++];
+        binding->first = UINT16_MAX;
+        binding->count = params;
+        instance = role->instance[scope][i];
+        if(instance != ECU_ENTITY_NONE) {
+          id.bitfield.instance = instance;
+          err = ecu_config_common_get_parameter_index_by_id(id, &first);
+          RETURN_IF(err != E_OK, err);
+          RETURN_IF(first > TUNERSTUDIO_RUNTIME_SLOTS - params, E_PARAM);
+          binding->first = first;
+          for(uint32_t j = 0; j < params; j++) {
+            if(runtime->valid[(first + j) / 8u] & (1u << ((first + j) % 8u))) {
+              runtime->io_valid[(slot + j) / 8u] |= 1u << ((slot + j) % 8u);
+            }
+          }
+        }
+        slot += params;
+      }
+    }
+  }
+
+  return ranges == TUNERSTUDIO_IO_BINDINGS && slot == TUNERSTUDIO_IO_SLOTS ? E_OK : E_PARAM;
+}
+
+/* Project only the requested bytes. A read may start or end inside a float. */
+static void tunerstudio_runtime_copy(const tunerstudio_runtime_t *runtime, uint8_t *packet,
+    uint32_t offset, uint32_t count)
+{
+  const tunerstudio_io_binding_t *binding;
+  uint32_t bytes;
+  uint32_t size;
+
+  if(offset < TUNERSTUDIO_IO_OFFSET) {
+    bytes = MIN(count, TUNERSTUDIO_IO_OFFSET - offset);
+    memcpy(packet, (const uint8_t *)runtime + offset, bytes);
+    packet += bytes;
+    offset += bytes;
+    count -= bytes;
+    if(count == 0u) {
+      return;
+    }
+  }
+
+  offset -= TUNERSTUDIO_IO_OFFSET;
+  for(uint32_t i = 0; i < TUNERSTUDIO_IO_BINDINGS && count != 0u; i++) {
+    binding = &runtime->io[i];
+    size = binding->count * sizeof(float);
+    if(offset >= size) {
+      offset -= size;
+      continue;
+    }
+    bytes = MIN(count, size - offset);
+    if(binding->first == UINT16_MAX) {
+      memset(packet, 0, bytes);
+    } else {
+      memcpy(packet, (const uint8_t *)&runtime->values[binding->first] + offset, bytes);
+    }
+    packet += bytes;
+    count -= bytes;
+    offset = 0u;
+  }
+
+  if(count != 0u) {
+    memcpy(packet, &runtime->io_valid[offset], count);
+  }
+}
+
+/* Follow the FINAL slot order used by ecu_config_common_entity(). */
+static error_t tunerstudio_runtime_collect(tunerstudio_runtime_t *runtime)
+{
+  ecu_config_common_entity_t entities;
+  ecu_config_common_entity_type_t types;
+  ecu_config_common_entity_instance_t instances;
+  ecu_core_runtime_value_ctx_t *params;
+  ecu_runtime_param_index_t count;
+  uint32_t slot = 0u;
+  error_t err;
+
+  err = ecu_config_common_get_entity_max(&entities);
+  RETURN_IF(err != E_OK, err);
+
+  memset(runtime->valid, 0, sizeof(runtime->valid));
+  for(ecu_config_common_entity_t e = 0; e < entities; e++) {
+    err = ecu_config_common_get_entity_type_max(e, &types);
+    RETURN_IF(err != E_OK, err);
+
+    for(ecu_config_common_entity_type_t t = 0; t < types; t++) {
+      err = ecu_config_common_get_entity_type_instance_max(e, t, &instances);
+      RETURN_IF(err != E_OK, err);
+
+      for(ecu_config_common_entity_instance_t i = 0; i < instances; i++) {
+        for(ecu_config_common_read_write_t rw = 0; rw < ECU_COMMON_READ_WRITE_MAX; rw++) {
+          err = ecu_config_common_get_entity_type_instance_params(e, t, i, rw, &params, &count);
+          RETURN_IF(err != E_OK, err);
+          RETURN_IF(count > TUNERSTUDIO_RUNTIME_SLOTS - slot, E_PARAM);
+
+          for(uint32_t j = 0u; j < count; j++, slot++) {
+            if(params[j].valid) {
+              runtime->values[slot] = params[j].value;
+              runtime->valid[slot / 8u] |= 1u << (slot % 8u);
+            } else {
+              runtime->values[slot] = 0.0f;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  RETURN_IF(slot != TUNERSTUDIO_RUNTIME_SLOTS, E_PARAM);
+  return tunerstudio_io_collect(runtime);
+}
+
+static error_t tunerstudio_runtime_read(tunerstudio_stream_t *stream, uint8_t *packet, uint16_t *length)
+{
+  uint16_t offset = tunerstudio_read_u16(&packet[1]);
+  uint16_t count = tunerstudio_read_u16(&packet[3]);
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF_ACTION(count == 0u || count > TUNERSTUDIO_BLOCK_SIZE ||
+        offset + count > TUNERSTUDIO_RUNTIME_BYTES, err = E_PARAM);
+
+    /* Optimized polling may skip unsubscribed ranges within a scan. */
+    if(stream->runtime_next == 0u || offset < stream->runtime_next) {
+      stream->runtime_next = 0u;
+      err = tunerstudio_runtime_collect(&stream->runtime);
+      BREAK_IF(err != E_OK);
+      stream->runtime.milliseconds = HAL_GetTick();
+    }
+
+    tunerstudio_runtime_copy(&stream->runtime, packet, offset, count);
+    stream->runtime_next = offset + count;
+    *length = count;
+
+  } while(0);
+
+  return err;
+}
+
 void tunerstudio_protocol_loop(tunerstudio_ctx_t *ctx)
 {
   tunerstudio_arbiter_t *arbiter = &ctx->arbiter;
@@ -114,6 +301,9 @@ void tunerstudio_protocol_loop(tunerstudio_ctx_t *ctx)
     case 'Q':
       length = sizeof(TUNERSTUDIO_SIGNATURE) - 1u;
       memcpy(packet, TUNERSTUDIO_SIGNATURE, length);
+      break;
+    case 'A':
+      err = tunerstudio_runtime_read(&ctx->stream, packet, &length);
       break;
     default:
       err = E_PARAM;

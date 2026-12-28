@@ -83,7 +83,7 @@ static RAM_SECTION rs422_ctx_t ecu_config_rs422_ctx[ECU_COMM_RS422_MAX] = {0};
 static RAM_SECTION lwipdrv_ctx_t ecu_config_lwipdrv_ctx[ECU_COMM_LWIPDRV_MAX] = {0};
 static RAM_D3_SECTION doip_ctx_t ecu_config_doip_ctx[ECU_COMM_DOIP_MAX] = {0};
 static RAM_SECTION usb_ctx_t ecu_config_usb_ctx[ECU_COMM_USB_MAX] = {0};
-static RAM_SECTION tunerstudio_ctx_t ecu_config_tunerstudio_ctx[ECU_COMM_TUNERSTUDIO_MAX] = {0};
+static SHARED_SECTION_EX("tunerstudio_cm4") tunerstudio_ctx_t ecu_config_tunerstudio_ctx[ECU_COMM_TUNERSTUDIO_MAX] = {0};
 
 static const ecu_config_comm_config_t ecu_config_comm = {
     .interfaces = {
