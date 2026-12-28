@@ -185,8 +185,8 @@ error_t cj125_configure(cj125_ctx_t *ctx, const cj125_config_t *config)
 
   do {
     BREAK_IF_ACTION(ctx == NULL || config == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(config->curr_to_lambda_relation.items == 0 || config->curr_to_lambda_relation.items >= CJ125_RELATION_ITEMS_MAX, err = E_PARAM);
-    BREAK_IF_ACTION(config->res_to_temp_relation.items == 0 || config->res_to_temp_relation.items >= CJ125_RELATION_ITEMS_MAX, err = E_PARAM);
+    BREAK_IF_ACTION(config->curr_to_lambda_relation.items == 0 || config->curr_to_lambda_relation.items > CJ125_RELATION_ITEMS_MAX, err = E_PARAM);
+    BREAK_IF_ACTION(config->res_to_temp_relation.items == 0 || config->res_to_temp_relation.items > CJ125_RELATION_ITEMS_MAX, err = E_PARAM);
     BREAK_IF_ACTION(config->ampfactor >= CJ125_AF_MAX, err = E_PARAM);
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
     BREAK_IF_ACTION(ctx->initialized == false, err = E_NOTRDY);
