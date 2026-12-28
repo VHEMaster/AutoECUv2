@@ -57,6 +57,66 @@ static const ecu_calibration_parameter_page_t pages[ECU_CALIBRATION_PARAMETER_MA
     [ECU_CALIBRATION_PARAMETER_STEPPER] = {
         PARAMETER_PAGE_DATA(devs.stepper),
     },
+    [ECU_CALIBRATION_PARAMETER_IO] = {
+        PARAMETER_PAGE_DATA(calibration.io),
+    },
+    [ECU_CALIBRATION_PARAMETER_SENSOR_CKP] = {
+        PARAMETER_PAGE_DATA(sens.ckp),
+    },
+    [ECU_CALIBRATION_PARAMETER_SENSOR_CMP] = {
+        PARAMETER_PAGE_DATA(sens.cmp),
+    },
+    [ECU_CALIBRATION_PARAMETER_SENSOR_EGT] = {
+        PARAMETER_PAGE_DATA(sens.egt),
+    },
+    [ECU_CALIBRATION_PARAMETER_SENSOR_MAF] = {
+        PARAMETER_PAGE_DATA(sens.maf),
+    },
+    [ECU_CALIBRATION_PARAMETER_SENSOR_TPS] = {
+        PARAMETER_PAGE_DATA(sens.tps),
+    },
+    [ECU_CALIBRATION_PARAMETER_SENSOR_VSS] = {
+        PARAMETER_PAGE_DATA(sens.vss),
+    },
+    [ECU_CALIBRATION_PARAMETER_SENSOR_APS] = {
+        PARAMETER_PAGE_DATA(sens.aps),
+    },
+    [ECU_CALIBRATION_PARAMETER_SENSOR_PRESSURE] = {
+        PARAMETER_PAGE_DATA(sens.pressure),
+    },
+    [ECU_CALIBRATION_PARAMETER_SENSOR_TEMPERATURE] = {
+        PARAMETER_PAGE_DATA(sens.temperature),
+    },
+    [ECU_CALIBRATION_PARAMETER_MODULE_VVT] = {
+        PARAMETER_PAGE_DATA(modules.vvt),
+    },
+    [ECU_CALIBRATION_PARAMETER_MODULE_COOLINGFAN] = {
+        PARAMETER_PAGE_DATA(modules.coolingfan),
+    },
+    [ECU_CALIBRATION_PARAMETER_MODULE_IGNPOWER] = {
+        PARAMETER_PAGE_DATA(modules.ignpower),
+    },
+    [ECU_CALIBRATION_PARAMETER_MODULE_WGCV] = {
+        PARAMETER_PAGE_DATA(modules.wgcv),
+    },
+    [ECU_CALIBRATION_PARAMETER_MODULE_GENERAL_INPUT] = {
+        PARAMETER_PAGE_DATA(modules.general_input),
+    },
+    [ECU_CALIBRATION_PARAMETER_MODULE_GENERAL_OUTPUT] = {
+        PARAMETER_PAGE_DATA(modules.general_output),
+    },
+    [ECU_CALIBRATION_PARAMETER_DEVICE_FLEXIO] = {
+        PARAMETER_PAGE_DATA(devs.flexio),
+    },
+    [ECU_CALIBRATION_PARAMETER_DEVICE_MOTOR] = {
+        PARAMETER_PAGE_DATA(devs.motor),
+    },
+    [ECU_CALIBRATION_PARAMETER_DEVICE_WBO2] = {
+        PARAMETER_PAGE_DATA(devs.wbo2),
+    },
+    [ECU_CALIBRATION_PARAMETER_DEVICE_TCS] = {
+        PARAMETER_PAGE_DATA(devs.tcs),
+    },
 };
 
 error_t ecu_calibration_memory_parameter_access(ecu_calibration_parameter_t parameter,
