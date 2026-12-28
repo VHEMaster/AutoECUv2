@@ -29,6 +29,11 @@ error_t ecu_calibration_memory_access(ecu_calibration_memory_address_t address, 
   do {
     BREAK_IF_ACTION(bytes > ECU_CALIBRATION_MEMORY_BYTES_MAX, err = E_PARAM);
 
+    if(address.bitfield.type >= ECU_CALIBRATION_MEMORY_TYPE_ADAPTATION_COMMON) {
+      err = ecu_adaptation_access(address, offset, response, argument, bytes);
+      break;
+    }
+
     if(address.bitfield.type == ECU_CALIBRATION_MEMORY_TYPE_PARAMETER) {
       err = ecu_calibration_memory_address_validate(address);
       BREAK_IF(err != E_OK);

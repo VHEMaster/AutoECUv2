@@ -25,6 +25,8 @@ typedef struct {
     const float *values;
 }ecu_calibration_memory_view_t;
 
+error_t ecu_adaptation_access(ecu_calibration_memory_address_t address, uint32_t offset,
+    void *response, const void *argument, uint32_t bytes);
 error_t ecu_calibration_memory_resolve(ecu_calibration_memory_address_t address,
     const ecu_config_engine_calibration_t *calibration, ecu_calibration_memory_view_t *view);
 error_t ecu_calibration_memory_table_read(const ecu_calibration_memory_view_t *view,
