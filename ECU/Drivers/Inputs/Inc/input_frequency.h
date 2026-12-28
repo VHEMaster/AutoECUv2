@@ -1,0 +1,63 @@
+#ifndef DRIVERS_INPUTS_INC_INPUT_FREQUENCY_H_
+#define DRIVERS_INPUTS_INC_INPUT_FREQUENCY_H_
+
+#include "common.h"
+#include "config_gpio.h"
+#include "time.h"
+
+#define INPUT_FREQUENCY_TIMEOUT_US (100 * TIME_US_IN_MS)
+
+typedef struct {
+    time_us_t time;
+    float frequency;
+    bool captured;
+}input_frequency_edge_t;
+
+typedef struct {
+    input_frequency_edge_t edges[2];
+    uint8_t index;
+}input_frequency_t;
+
+STATIC_INLINE void input_frequency_capture(input_frequency_t *ctx, ecu_gpio_input_level_t level)
+{
+  time_us_t now = time_now_us();
+  uint8_t index = level <= ECU_IN_LEVEL_HIGH ? level : ctx->index;
+  input_frequency_edge_t *edge = &ctx->edges[index];
+  time_delta_us_t delta = time_diff(now, edge->time);
+
+  if(!edge->captured || delta >= INPUT_FREQUENCY_TIMEOUT_US) {
+    edge->frequency = 0.0f;
+  } else if(delta > 0) {
+    edge->frequency = (float)TIME_US_IN_S / (float)delta;
+  }
+  edge->time = now;
+  edge->captured = true;
+  ctx->index ^= 1u;
+}
+
+STATIC_INLINE bool input_frequency_read(input_frequency_t *ctx, float *value)
+{
+  uint32_t prim = EnterCritical();
+  time_us_t now = time_now_us();
+  input_frequency_edge_t *edge;
+  float sum = 0.0f;
+  uint8_t count = 0;
+
+  for(uint8_t i = 0; i < ITEMSOF(ctx->edges); i++) {
+    edge = &ctx->edges[i];
+    if(edge->captured && time_diff(now, edge->time) >= INPUT_FREQUENCY_TIMEOUT_US) {
+      // Forget the previous edge before the microsecond counter wraps.
+      *edge = (input_frequency_edge_t){0};
+    }
+    if(edge->frequency > 0.0f) {
+      sum += edge->frequency;
+      count++;
+    }
+  }
+  ExitCritical(prim);
+
+  *value = count > 0 ? sum / count : 0.0f;
+  return count != 0;
+}
+
+#endif /* DRIVERS_INPUTS_INC_INPUT_FREQUENCY_H_ */
