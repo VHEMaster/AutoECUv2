@@ -130,6 +130,12 @@ static const ecu_calibration_parameter_page_t pages[ECU_CALIBRATION_PARAMETER_MA
     [ECU_CALIBRATION_PARAMETER_POWERMODING] = {
         PARAMETER_PAGE_DATA(calibration.powermoding),
     },
+    [ECU_CALIBRATION_PARAMETER_COMM_CAN] = {
+        PARAMETER_PAGE_DATA(comm.can),
+    },
+    [ECU_CALIBRATION_PARAMETER_COMM_SIGNALS] = {
+        PARAMETER_PAGE_DATA(comm.signals),
+    },
 };
 
 /* An engine write can span both counts and several cylinder assignments. */
