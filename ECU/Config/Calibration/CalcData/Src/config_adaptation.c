@@ -1,3 +1,4 @@
+#include "interpolation.h"
 #include "config_adaptation.h"
 
 #define ADAPTATION_VIEW(table, dimension) (ecu_adaptation_view_t){ \
@@ -48,4 +49,14 @@ error_t ecu_adaptation_reset(ecu_adaptation_view_t *view, uint32_t first, uint32
   memset(view->confirmed_time + first, 0, count * sizeof(*view->confirmed_time));
 
   return E_OK;
+}
+
+float ecu_adaptation_lookup(const ecu_config_adaptation_t *config, const ecu_adaptation_view_t *view,
+    float x, float y)
+{
+  uint32_t size = view->size;
+  sMathInterpolateInput ix = math_interpolate_input(x, config->axis_x, size);
+  sMathInterpolateInput iy = math_interpolate_input(y, config->axis_y, size);
+
+  return math_interpolate_2d_limit(&ix, &iy, size, (const float (*)[size])view->value);
 }

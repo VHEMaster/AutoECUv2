@@ -23,7 +23,7 @@ typedef struct {
     uint32_t *revision;
 }ecu_adaptation_page_t;
 
-STATIC_ASSERT(sizeof(ecu_adaptation_header_t) == 284u, "Virtual adaptation header");
+STATIC_ASSERT(sizeof(ecu_adaptation_header_t) == 276u, "Virtual adaptation header");
 
 typedef struct {
     uint32_t common;

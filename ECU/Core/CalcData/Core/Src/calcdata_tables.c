@@ -7,6 +7,7 @@
 
 #include "calcdata_tables.h"
 #include "config_global.h"
+#include "config_adaptation.h"
 #include "interpolation.h"
 #include "config_tables.h"
 
@@ -47,6 +48,8 @@ typedef struct {
     ecu_core_calcdata_table_sample_t *sample;
     const float *data;
     ecu_core_calcdata_axis_t *x;
+    const ecu_config_adaptation_t *adaptation;
+    ecu_adaptation_view_t correction;
     ecu_core_calcdata_axis_t *y;
 }ecu_core_calcdata_table_t;
 
@@ -544,9 +547,39 @@ static error_t table_common_configure(const ecu_core_ctx_t *ctx, ecu_core_calcda
 {
   ecu_config_calcdata_table_common_t id = builder->instance->step->id;
 
-  RETURN_IF(id >= CALCDATA_TABLE_COMMON_MAX, E_PARAM);
+  const ecu_config_adaptations_t *config = &ctx->calibration->calcdata.adaptations;
+  const ecu_config_adaptation_t *binding;
+  ecu_core_calcdata_table_t *table;
+  ecu_config_engine_runtime_t *runtime;
+  ecu_bank_t bank = builder->instance->location.bank;
+  error_t err;
 
-  return table_bind(builder, &tables_ctx.common[id], tables_ctx.share_common ? &tables_ctx.samples[id] : NULL);
+  do {
+    BREAK_IF_ACTION(id >= CALCDATA_TABLE_COMMON_MAX || bank >= ECU_BANK_MAX, err = E_PARAM);
+    err = table_bind(builder, &tables_ctx.common[id], tables_ctx.share_common ? &tables_ctx.samples[id] : NULL);
+    BREAK_IF(err != E_OK);
+    table = builder->instance->userdata;
+    table->adaptation = NULL;
+    BREAK_IF(table->data == NULL || !table->y);
+    for(uint32_t i = 0; i < CALCDATA_ADAPTATION_BANK_MAX; i++) {
+      binding = &config->bank[i][bank];
+      if(binding->base != id || binding->type == CALCDATA_CALIBRATION_TYPE_NONE ||
+          binding->calibration_table_index == ECU_CONFIG_CALIBRATION_TABLE_NONE) {
+        continue;
+      }
+      BREAK_IF_ACTION(table->adaptation != NULL, err = E_EXISTS);
+      err = ecu_config_global_get_engine_runtime_config(&runtime);
+      BREAK_IF(err != E_OK);
+      err = ecu_adaptation_get(&runtime->corrections, binding->calibration_table_index, &table->correction);
+      BREAK_IF(err != E_OK);
+      BREAK_IF_ACTION(binding->inherit_axes && table->correction.size != table->definition->size, err = E_PARAM);
+      table->adaptation = binding;
+      // A shared source and base map can have different corrections for each bank.
+      table->sample = NULL;
+    }
+  } while(0);
+
+  return err;
 }
 
 static error_t table_bank_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
@@ -577,6 +610,39 @@ STATIC_INLINE void table_prepare_axis(ecu_core_calcdata_axis_t *axis, float valu
   }
 }
 
+static float table_adapted_value(const ecu_core_calcdata_table_t *table)
+{
+  const ecu_config_adaptation_t *binding = table->adaptation;
+  const sMathInterpolateInput *x = &table->x->interpolation;
+  const sMathInterpolateInput *y = &table->y->interpolation;
+  bool limit = table->definition->config->interpolation_limit;
+  bool multiply = binding->type == CALCDATA_CALIBRATION_TYPE_MULTIPLICATIVE;
+  uint32_t size = table->x->size;
+  float nodes[2][2];
+  sMathInterpolateInput local_x = { .indexes = {0, 1}, .mult = x->mult };
+  sMathInterpolateInput local_y = { .indexes = {0, 1}, .mult = y->mult };
+
+  if(!binding->inherit_axes) {
+    float base = math_interpolate_2d_ex(x, y, size, (const float (*)[size])table->data, limit);
+    float correction = ecu_adaptation_lookup(binding, &table->correction, table->x->source->value, table->y->source->value);
+
+    return multiply ? base * (1.0f + correction) : base + correction;
+  }
+
+  // Correct each node before interpolation so folding the map preserves off-grid samples.
+  for(uint32_t j = 0; j < 2; j++) {
+    for(uint32_t i = 0; i < 2; i++) {
+      uint32_t cell = y->indexes[j] * size + x->indexes[i];
+      float base = table->data[cell];
+      float correction = table->correction.value[cell];
+
+      nodes[j][i] = multiply ? base * (1.0f + correction) : base + correction;
+    }
+  }
+
+  return math_interpolate_2d_ex(&local_x, &local_y, 2, nodes, limit);
+}
+
 static void table_process(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
@@ -604,8 +670,12 @@ static void table_process(ecu_core_ctx_t *ctx, const void *userdata)
       size = table->x->size;
 
       table_prepare_axis(table->y, table->y->source->value);
-      result.value = math_interpolate_2d_ex(&table->x->interpolation, &table->y->interpolation,
-          size, (const float (*)[size])table->data, config->interpolation_limit);
+      if(table->adaptation) {
+        result.value = table_adapted_value(table);
+      } else {
+        result.value = math_interpolate_2d_ex(&table->x->interpolation, &table->y->interpolation,
+            size, (const float (*)[size])table->data, config->interpolation_limit);
+      }
     } else {
       result.value = math_interpolate_1d_ex(&table->x->interpolation, table->data, config->interpolation_limit);
     }
