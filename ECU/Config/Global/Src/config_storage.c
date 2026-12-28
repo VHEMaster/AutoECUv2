@@ -1,6 +1,8 @@
 #ifdef CORE_CM7
 #include "config_storage.h"
 
+#include "powermoding.h"
+
 typedef struct {
     const ecu_config_generic_config_t *config;
     uint32_t count;
@@ -200,6 +202,28 @@ static error_t storage_write(uint32_t type, uint32_t instance, flash_copy_t copy
       (const uint8_t *)config->data_ptr + config->data_size * instance, config->data_size);
 }
 
+static void storage_shutdown(void)
+{
+  static bool armed;
+  ecu_powermoding_mode_t mode;
+  error_t err;
+
+  do {
+    err = powermoding_mode_get(&mode);
+    BREAK_IF(err != E_OK);
+    if(mode > POWERMODING_MODE_AWAKE) {
+      armed = true;
+      break;
+    }
+    BREAK_IF(!armed || mode != POWERMODING_MODE_AWAKE || !ecu_storage_acquire());
+    err = ecu_storage_start(ECU_STORAGE_SHUTDOWN, NULL, 0);
+    if(!storage.status.active) {
+      ecu_storage_release();
+    }
+    armed = err == E_AGAIN;
+  } while(0);
+}
+
 void ecu_storage_loop(void)
 {
   ecu_storage_section_t *section;
@@ -207,6 +231,7 @@ void ecu_storage_loop(void)
   error_t err = E_OK;
 
   if(!storage.status.active) {
+    storage_shutdown();
     return;
   }
 
