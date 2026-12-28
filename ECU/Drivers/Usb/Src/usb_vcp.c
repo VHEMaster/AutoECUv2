@@ -26,6 +26,17 @@ uint32_t usb_vcp_get_generation(const usb_ctx_t *ctx)
   return ctx != NULL ? ATOMIC_LOAD(ctx->vcp.generation) + ATOMIC_LOAD(ctx->vcp.dtr_generation) : 0u;
 }
 
+uint32_t usb_vcp_tx_available(const usb_ctx_t *ctx)
+{
+  uint32_t used;
+
+  RETURN_IF(usb_vcp_is_connected(ctx) == false, 0u);
+
+  used = ctx->vcp.tx_write_pointer - ctx->vcp.tx_read_pointer;
+
+  return used < ctx->init.vcp_tx_buffer_size ? ctx->init.vcp_tx_buffer_size - used : 0u;
+}
+
 error_t usb_vcp_tx(usb_ctx_t *ctx, const void *buffer, uint32_t length)
 {
   error_t err = E_OK;
