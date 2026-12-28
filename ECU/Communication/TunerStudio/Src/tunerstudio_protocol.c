@@ -13,6 +13,8 @@
 #define TUNERSTUDIO_TIMEOUT_MS       1000u
 #define TUNERSTUDIO_RUNTIME_HEADER   5u
 #define TUNERSTUDIO_PARAMETER_BASE   0x40000000u
+#define TUNERSTUDIO_INDEX_PAGE       0x50000000u
+#define TUNERSTUDIO_INDEX_COUNT      256u
 #define TUNERSTUDIO_IO_OFFSET        offsetof(tunerstudio_runtime_t, io_valid)
 #define TUNERSTUDIO_RUNTIME_BYTES    (TUNERSTUDIO_IO_OFFSET + TUNERSTUDIO_IO_SLOTS * sizeof(float) + sizeof(((tunerstudio_runtime_t *)0)->io_valid))
 
@@ -308,15 +310,31 @@ static void tunerstudio_rpc_prepare(tunerstudio_rpc_t *rpc, bool write)
   }
 }
 
-static error_t tunerstudio_page_request(tunerstudio_rpc_t *rpc, const uint8_t *packet)
+static error_t tunerstudio_page_request(tunerstudio_rpc_t *rpc, uint8_t *packet, uint16_t *length)
 {
   ecu_calibration_memory_address_t address;
+  uint16_t offset = tunerstudio_read_u16(&packet[5]);
+  uint16_t count = tunerstudio_read_u16(&packet[7]);
   bool write = packet[0] == 'w';
   error_t err;
 
   do {
     address.value = ((uint32_t)packet[1] << 24u) | ((uint32_t)packet[2] << 16u) |
         ((uint32_t)packet[3] << 8u) | packet[4];
+
+    BREAK_IF_ACTION(count == 0u || count > TUNERSTUDIO_BLOCK_SIZE, err = E_PARAM);
+
+    // Generate the read-only index page directly in the shared transport buffer.
+    if(address.value == TUNERSTUDIO_INDEX_PAGE) {
+      BREAK_IF_ACTION(write, err = E_INVALACT);
+      BREAK_IF_ACTION(offset + count > TUNERSTUDIO_INDEX_COUNT, err = E_PARAM);
+      for(uint16_t i = 0; i < count; i++) {
+        packet[i] = (uint8_t)(offset + i);
+      }
+      *length = count;
+      err = E_OK;
+      break;
+    }
 
     /* TunerStudio substitutes a zero first address byte on r/w commands.
      * Reserve a nonzero wire prefix for parameter pages only. */
@@ -328,10 +346,9 @@ static error_t tunerstudio_page_request(tunerstudio_rpc_t *rpc, const uint8_t *p
     BREAK_IF_ACTION(address.bitfield.multimap != CALCDATA_MULTIMAP_BASE, err = E_PARAM);
 
     rpc->address = address;
-    rpc->offset = tunerstudio_read_u16(&packet[5]);
-    rpc->count = tunerstudio_read_u16(&packet[7]);
+    rpc->offset = offset;
+    rpc->count = count;
     rpc->pos = 0u;
-    BREAK_IF_ACTION(rpc->count == 0u || rpc->count > TUNERSTUDIO_BLOCK_SIZE, err = E_PARAM);
 
     if(write && address.bitfield.type != ECU_CALIBRATION_MEMORY_TYPE_PARAMETER &&
         rpc->count + rpc->offset % sizeof(float) > sizeof(rpc->merge)) {
@@ -453,7 +470,7 @@ void tunerstudio_protocol_loop(tunerstudio_ctx_t *ctx)
       break;
     case 'r':
     case 'w':
-      err = tunerstudio_page_request(rpc, packet);
+      err = tunerstudio_page_request(rpc, packet, &length);
       if(rpc->state != TUNERSTUDIO_RPC_IDLE) {
         return;
       }
