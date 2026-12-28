@@ -136,6 +136,36 @@ static const ecu_calibration_parameter_page_t pages[ECU_CALIBRATION_PARAMETER_MA
     [ECU_CALIBRATION_PARAMETER_COMM_SIGNALS] = {
         PARAMETER_PAGE_DATA(comm.signals),
     },
+    [ECU_CALIBRATION_PARAMETER_COMM_ROUTER] = {
+        PARAMETER_PAGE_DATA(comm.router),
+    },
+    [ECU_CALIBRATION_PARAMETER_COMM_ISOTP] = {
+        PARAMETER_PAGE_DATA(comm.isotp),
+    },
+    [ECU_CALIBRATION_PARAMETER_COMM_UDS] = {
+        PARAMETER_PAGE_DATA(comm.uds),
+    },
+    [ECU_CALIBRATION_PARAMETER_COMM_OBD2] = {
+        PARAMETER_PAGE_DATA(comm.obd2),
+    },
+    [ECU_CALIBRATION_PARAMETER_COMM_KWP] = {
+        PARAMETER_PAGE_DATA(comm.kwp),
+    },
+    [ECU_CALIBRATION_PARAMETER_COMM_LWIPDRV] = {
+        PARAMETER_PAGE_DATA(comm.lwipdrv),
+    },
+    [ECU_CALIBRATION_PARAMETER_COMM_DOIP] = {
+        PARAMETER_PAGE_DATA(comm.doip),
+    },
+    [ECU_CALIBRATION_PARAMETER_COMM_RS422] = {
+        PARAMETER_PAGE_DATA(comm.rs422),
+    },
+    [ECU_CALIBRATION_PARAMETER_COMM_USB] = {
+        PARAMETER_PAGE_DATA(comm.usb),
+    },
+    [ECU_CALIBRATION_PARAMETER_COMM_TUNERSTUDIO] = {
+        PARAMETER_PAGE_DATA(comm.tunerstudio),
+    },
 };
 
 /* An engine write can span both counts and several cylinder assignments. */
