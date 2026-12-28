@@ -26,24 +26,24 @@ STATIC_INLINE void input_frequency_capture(input_frequency_t *ctx, ecu_gpio_inpu
   input_frequency_edge_t *edge;
   time_delta_us_t delta;
 
-  if(!ATOMIC_TRY_LOCK(ctx->process)) {
-    return;
-  }
+  if(ATOMIC_TRY_LOCK(ctx->process) == true) {
+    now = time_now_us();
+    index = level <= ECU_IN_LEVEL_HIGH ? level : ctx->index;
+    edge = &ctx->edges[index];
+    delta = time_diff(now, edge->time);
 
-  now = time_now_us();
-  index = level <= ECU_IN_LEVEL_HIGH ? level : ctx->index;
-  edge = &ctx->edges[index];
-  delta = time_diff(now, edge->time);
+    if(!edge->captured || delta >= INPUT_FREQUENCY_TIMEOUT_US) {
+      edge->frequency = 0.0f;
+    } else if(delta > 0) {
+      edge->frequency = (float)TIME_US_IN_S / (float)delta;
+    }
+    
+    edge->time = now;
+    edge->captured = true;
+    ctx->index ^= 1u;
 
-  if(!edge->captured || delta >= INPUT_FREQUENCY_TIMEOUT_US) {
-    edge->frequency = 0.0f;
-  } else if(delta > 0) {
-    edge->frequency = (float)TIME_US_IN_S / (float)delta;
+    ATOMIC_RELEASE(ctx->process);
   }
-  edge->time = now;
-  edge->captured = true;
-  ctx->index ^= 1u;
-  ATOMIC_RELEASE(ctx->process);
 }
 
 STATIC_INLINE error_t input_frequency_read(input_frequency_t *ctx, float *value)
@@ -53,13 +53,12 @@ STATIC_INLINE error_t input_frequency_read(input_frequency_t *ctx, float *value)
   float sum = 0.0f;
   uint8_t count = 0;
 
-  RETURN_IF(!ATOMIC_TRY_LOCK(ctx->process), E_AGAIN);
+  RETURN_IF(ATOMIC_TRY_LOCK(ctx->process) == false, E_AGAIN);
 
   now = time_now_us();
   for(uint8_t i = 0; i < ITEMSOF(ctx->edges); i++) {
     edge = &ctx->edges[i];
     if(edge->captured && time_diff(now, edge->time) >= INPUT_FREQUENCY_TIMEOUT_US) {
-      // Forget the previous edge before the microsecond counter wraps.
       *edge = (input_frequency_edge_t){0};
     }
     if(edge->frequency > 0.0f) {
@@ -70,6 +69,7 @@ STATIC_INLINE error_t input_frequency_read(input_frequency_t *ctx, float *value)
   ATOMIC_RELEASE(ctx->process);
 
   *value = count > 0 ? sum / count : 0.0f;
+
   return count > 0 ? E_OK : E_NOTRDY;
 }
 

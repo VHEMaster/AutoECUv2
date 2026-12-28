@@ -379,6 +379,7 @@ float math_interpolate_1d_step(float value, float step, const float *output, uin
   }
 
   index = (uint32_t)position;
+  
   return output[index] + (position - index) * (output[index + 1u] - output[index]);
 }
 

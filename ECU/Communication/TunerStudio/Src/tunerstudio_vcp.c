@@ -54,6 +54,7 @@ static void tunerstudio_vcp_stream_loop(tunerstudio_ctx_t *ctx)
     if(err == E_OK) {
       bytes = usb_vcp_tx_available(usb_ctx);
       BREAK_IF(bytes == 0u);
+
       length = MIN(bytes, length);
       err = usb_vcp_tx(usb_ctx, tx, length);
       BREAK_IF(err == E_AGAIN);
@@ -72,6 +73,7 @@ static void tunerstudio_vcp_stream_loop(tunerstudio_ctx_t *ctx)
       BREAK_IF(bytes == 0u);
       err = usb_vcp_rx_release(usb_ctx, bytes);
     }
+    
     if(err != E_OK) {
       tunerstudio_arbiter_release(ctx, TUNERSTUDIO_TRANSPORT_VCP);
       ctx->vcp.error_code = err;
