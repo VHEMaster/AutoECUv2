@@ -921,9 +921,9 @@ static const flash_mem_layout_section_info_t flash_mem_layout_sections[] = {
     },
     {
         .section_type = FLASH_SECTION_TYPE_CALIBRATION_CALCDATA,
-        .section_length = ECU_FLASH_SECTOR_SIZE,
-        .block_index = 12,
-        .sector_index = 7,
+        .section_length = ECU_FLASH_CALCDATA_SIZE,
+        .block_index = 14,
+        .sector_index = 0,
         .uses_full_block = false,
     },
     {

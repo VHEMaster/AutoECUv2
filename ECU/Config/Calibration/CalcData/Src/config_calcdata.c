@@ -20,7 +20,7 @@
 #define CALCDATA_PARAMETER_REF_SIZE 20
 #define CALCDATA_TABLE_SIZE         64
 
-STATIC_ASSERT(sizeof(ecu_config_calcdata_t) + ECU_FLASH_SECTION_HEADER_LENGTH <= ECU_FLASH_SECTOR_SIZE, "CalcData flash capacity");
+STATIC_ASSERT(sizeof(ecu_config_calcdata_t) + ECU_FLASH_SECTION_HEADER_LENGTH <= ECU_FLASH_CALCDATA_SIZE, "CalcData flash capacity");
 STATIC_ASSERT(sizeof(ecu_config_parameter_id_t) == CALCDATA_PARAMETER_ID_SIZE, "Parameter ID layout");
 STATIC_ASSERT(sizeof(ecu_core_calcdata_parameter_ref_t) == CALCDATA_PARAMETER_REF_SIZE, "Parameter reference layout");
 STATIC_ASSERT(sizeof(ecu_config_calcdata_table_t) == CALCDATA_TABLE_SIZE, "Table layout");

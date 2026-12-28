@@ -10,6 +10,7 @@
 
 #include "common.h"
 #include "versioned_calcdata_tables.h"
+#include "versioned_corrections.h"
 #include "config_common_types.h"
 
 #define CALCDATA_MULTIMAP_OVERRIDES_MAX 16
@@ -191,6 +192,30 @@ typedef struct {
     ecu_config_calcdata_multimap_override_t overrides[CALCDATA_MULTIMAP_OVERRIDES_MAX];
 }ecu_config_calcdata_multimap_config_t;
 
+typedef enum {
+  CALCDATA_CALIBRATION_TYPE_NONE,
+  CALCDATA_CALIBRATION_TYPE_ADDITIVE,
+  CALCDATA_CALIBRATION_TYPE_MULTIPLICATIVE,
+  CALCDATA_CALIBRATION_TYPE_MAX
+}ecu_config_adaptation_type_t;
+
+typedef struct {
+    float confirmed_threshold;
+    float cell_window;
+    uint32_t inherit_axes;
+    ecu_config_calibration_table_index_t calibration_table_index;
+    ecu_config_calcdata_table_common_t base;
+    ecu_config_adaptation_type_t type;
+    float axis_x[32];
+    float axis_y[32];
+}ecu_config_adaptation_t;
+
+typedef struct {
+    ecu_config_adaptation_t common;
+    ecu_config_adaptation_t bank[CALCDATA_ADAPTATION_BANK_MAX][ECU_BANK_MAX];
+    ecu_config_adaptation_t cylinder[CALCDATA_ADAPTATION_CYLINDER_MAX][ECU_CYLINDER_MAX];
+}ecu_config_adaptations_t;
+
 typedef struct {
     ecu_config_calcdata_source_policies_t source_policies;
     ecu_config_calcdata_tables_t tables;
@@ -198,6 +223,7 @@ typedef struct {
     uint32_t multimaps_count;
     ecu_config_calcdata_multimap_config_t multimaps[CALCDATA_MULTIMAP_MAX - 1];
 
+    ecu_config_adaptations_t adaptations;
     uint32_t align ALIGNED_CACHE;
 }ecu_config_calcdata_v1_t ALIGNED_CACHE;
 
