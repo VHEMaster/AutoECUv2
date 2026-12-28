@@ -89,12 +89,33 @@ static error_t adaptation_enqueue(ecu_calibration_memory_address_t address, uint
   return err;
 }
 
+static error_t adaptation_inherit(ecu_adaptation_page_t *page)
+{
+  ecu_config_engine_calibration_t *cal = &ecu_config_global_engine.calibration;
+  ecu_calibration_memory_view_t base;
+  ecu_calibration_memory_address_t target = {0};
+  error_t err;
+
+  do {
+    BREAK_IF_ACTION((uint32_t)page->config->base >= CALCDATA_TABLE_COMMON_MAX, err = E_BADVALUE);
+    target.bitfield.type = ECU_CALIBRATION_MEMORY_TYPE_TABLE_COMMON;
+    target.bitfield.index = page->config->base;
+    err = ecu_calibration_memory_resolve(target, cal, &base);
+    BREAK_IF(err != E_OK);
+    BREAK_IF_ACTION(base.header.size_x != page->data.size || base.header.size_y != page->data.size ||
+        base.values == NULL || base.axis_x == NULL || base.axis_y == NULL, err = E_INVALACT);
+    page->x = base.axis_x;
+    page->y = base.axis_y;
+    page->base = (float *)base.values;
+  } while(0);
+
+  return err;
+}
+
 static error_t adaptation_resolve(ecu_calibration_memory_address_t address, ecu_adaptation_page_t *page)
 {
   ecu_config_engine_calibration_t *cal = &ecu_config_global_engine.calibration;
   ecu_config_adaptations_t *bindings = &cal->calcdata.adaptations;
-  ecu_calibration_memory_view_t base;
-  ecu_calibration_memory_address_t target = {0};
   uint32_t id = address.bitfield.index;
   uint32_t instance = address.bitfield.instance;
   error_t err;
@@ -125,16 +146,7 @@ static error_t adaptation_resolve(ecu_calibration_memory_address_t address, ecu_
     page->y = page->config->axis_y;
     page->base = NULL;
     BREAK_IF(!page->config->inherit_axes);
-    BREAK_IF_ACTION((uint32_t)page->config->base >= CALCDATA_TABLE_COMMON_MAX, err = E_BADVALUE);
-    target.bitfield.type = ECU_CALIBRATION_MEMORY_TYPE_TABLE_COMMON;
-    target.bitfield.index = page->config->base;
-    err = ecu_calibration_memory_resolve(target, cal, &base);
-    BREAK_IF(err != E_OK);
-    BREAK_IF_ACTION(base.header.size_x != page->data.size || base.header.size_y != page->data.size ||
-        base.values == NULL || base.axis_x == NULL || base.axis_y == NULL, err = E_INVALACT);
-    page->x = base.axis_x;
-    page->y = base.axis_y;
-    page->base = (float *)base.values;
+    err = adaptation_inherit(page);
   } while(0);
 
   return err;
@@ -197,7 +209,19 @@ static error_t adaptation_write(ecu_adaptation_page_t *page, uint32_t offset, co
           settings.cell_window >= 0 && settings.cell_window <= 1), err = E_PARAM);
       BREAK_IF_ACTION(settings.base != page->config->base || settings.type != page->config->type ||
           settings.calibration_table_index != page->config->calibration_table_index ||
-          settings.inherit_axes != page->config->inherit_axes, err = E_INVALACT);
+          settings.inherit_axes > 1u, err = E_INVALACT);
+      if(settings.inherit_axes != page->config->inherit_axes) {
+        BREAK_IF_ACTION(offset != offsetof(ecu_adaptation_header_t, settings.inherit_axes) ||
+            bytes != sizeof(settings.inherit_axes), err = E_PARAM);
+        if(settings.inherit_axes) {
+          err = adaptation_inherit(page);
+          BREAK_IF(err != E_OK);
+        } else if(settings.axis_x[0] == settings.axis_x[1]) {
+          memcpy(settings.axis_x, page->x, data->size * sizeof(float));
+          memcpy(settings.axis_y, page->y, data->size * sizeof(float));
+        }
+        (*page->revision)++;
+      }
       if(offset + bytes > offsetof(ecu_adaptation_header_t, settings.axis_x)) {
         BREAK_IF_ACTION(settings.inherit_axes, err = E_INVALACT);
         err = ecu_calibration_tables_validate_axis(settings.axis_x, data->size);
