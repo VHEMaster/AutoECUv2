@@ -242,7 +242,10 @@ void maf_loop_slow(maf_ctx_t *ctx)
           
           input_value = (float)input_analog_value * INPUTS_ANALOG_MULTIPLIER_R;
         } else {
-          data_valid = input_frequency_read(&ctx->frequency, &input_value);
+          err = input_frequency_read(&ctx->frequency, &input_value);
+          BREAK_IF(err == E_AGAIN);
+
+          data_valid = err == E_OK;
           ctx->diag.bits.freq_no_signal = !data_valid;
         }
 

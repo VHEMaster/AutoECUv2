@@ -249,7 +249,12 @@ void pressure_loop_slow(pressure_ctx_t *ctx)
 
   frequency = pressure_is_frequency(ctx->config.calc_mode);
   if(frequency) {
-    signal_present = input_frequency_read(&ctx->frequency, &input_value);
+    err = input_frequency_read(&ctx->frequency, &input_value);
+    if(err == E_AGAIN) {
+      return;
+    }
+
+    signal_present = err == E_OK;
     ctx->diag.bits.freq_no_signal = !signal_present;
   } else {
     err = input_get_value(ctx->input_id, &analog, NULL);

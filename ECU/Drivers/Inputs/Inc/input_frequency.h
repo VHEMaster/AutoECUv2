@@ -46,17 +46,14 @@ STATIC_INLINE void input_frequency_capture(input_frequency_t *ctx, ecu_gpio_inpu
   ATOMIC_RELEASE(ctx->process);
 }
 
-STATIC_INLINE bool input_frequency_read(input_frequency_t *ctx, float *value)
+STATIC_INLINE error_t input_frequency_read(input_frequency_t *ctx, float *value)
 {
   time_us_t now;
   input_frequency_edge_t *edge;
   float sum = 0.0f;
   uint8_t count = 0;
 
-  if(!ATOMIC_TRY_LOCK(ctx->process)) {
-    *value = 0.0f;
-    return false;
-  }
+  RETURN_IF(!ATOMIC_TRY_LOCK(ctx->process), E_AGAIN);
 
   now = time_now_us();
   for(uint8_t i = 0; i < ITEMSOF(ctx->edges); i++) {
@@ -73,7 +70,7 @@ STATIC_INLINE bool input_frequency_read(input_frequency_t *ctx, float *value)
   ATOMIC_RELEASE(ctx->process);
 
   *value = count > 0 ? sum / count : 0.0f;
-  return count != 0;
+  return count > 0 ? E_OK : E_NOTRDY;
 }
 
 #endif /* DRIVERS_INPUTS_INC_INPUT_FREQUENCY_H_ */
