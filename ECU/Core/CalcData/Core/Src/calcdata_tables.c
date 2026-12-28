@@ -546,7 +546,6 @@ static error_t table_bind(ecu_core_calcdata_builder_t *builder,
 static error_t table_common_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
 {
   ecu_config_calcdata_table_common_t id = builder->instance->step->id;
-
   const ecu_config_adaptations_t *config = &ctx->calibration->calcdata.adaptations;
   const ecu_config_adaptation_t *binding;
   ecu_core_calcdata_table_t *table;
@@ -558,9 +557,9 @@ static error_t table_common_configure(const ecu_core_ctx_t *ctx, ecu_core_calcda
     BREAK_IF_ACTION(id >= CALCDATA_TABLE_COMMON_MAX || bank >= ECU_BANK_MAX, err = E_PARAM);
     err = table_bind(builder, &tables_ctx.common[id], tables_ctx.share_common ? &tables_ctx.samples[id] : NULL);
     BREAK_IF(err != E_OK);
-    table = builder->instance->userdata;
+    table = (ecu_core_calcdata_table_t *)builder->instance->userdata;
     table->adaptation = NULL;
-    BREAK_IF(table->data == NULL || !table->y);
+    BREAK_IF(table->data == NULL);
     for(uint32_t i = 0; i < CALCDATA_ADAPTATION_BANK_MAX; i++) {
       binding = &config->bank[i][bank];
       if(binding->base != id || binding->type == CALCDATA_CALIBRATION_TYPE_NONE ||
@@ -572,7 +571,25 @@ static error_t table_common_configure(const ecu_core_ctx_t *ctx, ecu_core_calcda
       BREAK_IF(err != E_OK);
       err = ecu_adaptation_get(&runtime->corrections, binding->calibration_table_index, &table->correction);
       BREAK_IF(err != E_OK);
-      BREAK_IF_ACTION(binding->inherit_axes && table->correction.size != table->definition->size, err = E_PARAM);
+      BREAK_IF_ACTION(binding->inherit_axes && (!table->y || table->correction.size != table->definition->size), err = E_PARAM);
+      if(!table->y) {
+        ecu_core_calcdata_dependency_t input = {
+            .parameter = {
+                .address = CALCDATA_ADDRESS_BANK,
+                .bank = {
+                    .instance_mode = CALCDATA_INSTANCE_CURRENT_BANK,
+                    .parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM
+                }
+            },
+            .time = CALCDATA_DEPENDENCY_CURRENT
+        };
+
+        err = calcdata_builder_input(builder, &input);
+        BREAK_IF(err != E_OK);
+        input.parameter.bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_MASS_AIR_FLOW;
+        err = calcdata_builder_input(builder, &input);
+        BREAK_IF(err != E_OK);
+      }
       table->adaptation = binding;
       // A shared source and base map can have different corrections for each bank.
       table->sample = NULL;
@@ -678,6 +695,14 @@ static void table_process(ecu_core_ctx_t *ctx, const void *userdata)
       }
     } else {
       result.value = math_interpolate_1d_ex(&table->x->interpolation, table->data, config->interpolation_limit);
+      if(table->adaptation) {
+        const ecu_core_runtime_value_ctx_t *rpm = step->inputs[step->inputs_count - 2u].value;
+        const ecu_core_runtime_value_ctx_t *maf = step->inputs[step->inputs_count - 1u].value;
+
+        if(rpm->valid && maf->valid) {
+          result.value += ecu_adaptation_lookup(table->adaptation, &table->correction, rpm->value, maf->value);
+        }
+      }
     }
     result.valid = true;
   }
