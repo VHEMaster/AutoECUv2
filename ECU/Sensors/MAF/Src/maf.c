@@ -6,9 +6,9 @@
  */
 
 #include "maf.h"
-#include "compiler.h"
+#include "common.h"
 #include "interpolation.h"
-#include <string.h>
+#include "math_misc.h"
 
 error_t maf_init(maf_ctx_t *ctx, const maf_init_ctx_t *init_ctx)
 {
@@ -27,40 +27,51 @@ error_t maf_init(maf_ctx_t *ctx, const maf_init_ctx_t *init_ctx)
   return err;
 }
 
+STATIC_INLINE bool maf_is_frequency(maf_config_calc_mode_t mode)
+{
+  return mode == MAF_CALC_MODE_FREQUENCY_REF_TABLE || mode == MAF_CALC_MODE_FREQUENCY_OFFSET_GAIN;
+}
+
+static error_t maf_validate(const maf_config_t *config)
+{
+  uint32_t items;
+  const float *axis = NULL;
+
+  RETURN_IF(config->calc_mode >= MAF_CALC_MODE_MAX, E_PARAM);
+  RETURN_IF(!config->enabled, E_OK);
+
+  switch(config->calc_mode) {
+    case MAF_CALC_MODE_VOLTAGE_STEP_TABLE:
+      RETURN_IF(!(config->signal_step_voltage_to_value.input_step > 0.0f), E_PARAM);
+      items = config->signal_step_voltage_to_value.items;
+      break;
+    case MAF_CALC_MODE_VOLTAGE_REF_TABLE:
+      axis = config->signal_voltage_to_value.input;
+      items = config->signal_voltage_to_value.items;
+      break;
+    case MAF_CALC_MODE_FREQUENCY_REF_TABLE:
+      axis = config->signal_frequency_to_value.input;
+      items = config->signal_frequency_to_value.items;
+      break;
+    default:
+      return E_OK;
+  }
+
+  RETURN_IF(items < MAF_RELATION_ITEMS_MIN || items > MAF_RELATION_ITEMS_MAX, E_PARAM);
+  RETURN_IF(axis != NULL && !math_axis_is_increasing(axis, items), E_PARAM);
+
+  return E_OK;
+}
+
 static void maf_gpio_input_cb(ecu_gpio_input_pin_t pin, ecu_gpio_input_level_t level, void *usrdata)
 {
   maf_ctx_t *ctx = (maf_ctx_t *)usrdata;
-  time_us_t now = time_now_us();
-  time_delta_us_t delta;
-  float freq;
-  uint8_t index;
 
-  if(ctx != NULL && ctx->configured != false) {
-    if(ctx->config.signal_mode == MAF_SIGNAL_MODE_FREQUENCY) {
-      if(level == ECU_IN_LEVEL_LOW) {
-        index = 0;
-      } else if(level == ECU_IN_LEVEL_HIGH) {
-        index = 1;
-      } else {
-        index = ctx->input_freq_index;
-      }
-
-      if(ctx->input_freq_times[index] > 0) {
-        delta = time_diff(now, ctx->input_freq_times[index]);
-        if(delta > 0) {
-          freq = 1000000.0f / (float)delta;
-          ctx->input_freq_values[index] = freq;
-        }
-      }
-      ctx->input_freq_times[index] = now;
-    }
-
-    if(++ctx->input_freq_index >= MAF_FREQ_ITEMS_COUNT) {
-      ctx->input_freq_index = 0;
-    }
-
-    ctx->freq_last_time = now;
+  if(ctx == NULL || !ctx->configured || !maf_is_frequency(ctx->config.calc_mode)) {
+    return;
   }
+
+  input_frequency_capture(&ctx->frequency, level);
 }
 
 error_t maf_configure(maf_ctx_t *ctx, const maf_config_t *config)
@@ -70,17 +81,10 @@ error_t maf_configure(maf_ctx_t *ctx, const maf_config_t *config)
 
   do {
     BREAK_IF_ACTION(ctx == NULL || config == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(config->signal_mode >= MAF_SIGNAL_MODE_MAX, err = E_PARAM);
-    BREAK_IF_ACTION(config->calc_mode >= MAF_CALC_MODE_MAX, err = E_PARAM);
-
-    if(config->calc_mode == MAF_CALC_MODE_TABLE_REF_VALUE || config->calc_mode == MAF_CALC_MODE_TABLE_VALUE) {
-      BREAK_IF_ACTION(config->signal_voltage_to_value.table.items > MAF_RELATION_ITEMS_MAX, err = E_PARAM);
-      BREAK_IF_ACTION(config->signal_frequency_to_value.table.items > MAF_RELATION_ITEMS_MAX, err = E_PARAM);
-      BREAK_IF_ACTION(config->signal_mode == MAF_SIGNAL_MODE_ANALOG && config->signal_voltage_to_value.table.items < MAF_RELATION_ITEMS_MIN, err = E_PARAM);
-      BREAK_IF_ACTION(config->signal_mode == MAF_SIGNAL_MODE_FREQUENCY && config->signal_frequency_to_value.table.items < MAF_RELATION_ITEMS_MIN, err = E_PARAM);
-    }
-
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
+
+    err = maf_validate(config);
+    BREAK_IF(err != E_OK);
 
     if(ctx->configured == true) {
       err = maf_reset(ctx);
@@ -101,14 +105,17 @@ error_t maf_configure(maf_ctx_t *ctx, const maf_config_t *config)
       BREAK_IF(err != E_OK);
       ctx->pin_locked = true;
 
-      switch(ctx->config.signal_mode) {
-        case MAF_SIGNAL_MODE_ANALOG:
+      switch(ctx->config.calc_mode) {
+        case MAF_CALC_MODE_VOLTAGE_STEP_TABLE:
+        case MAF_CALC_MODE_VOLTAGE_REF_TABLE:
+        case MAF_CALC_MODE_VOLTAGE_OFFSET_GAIN:
           err = ecu_config_gpio_input_set_mode(ctx->config.input_pin, ECU_GPIO_INPUT_TYPE_ANALOG);
           BREAK_IF(err != E_OK);
           err = ecu_config_gpio_input_register_callback(ctx->config.input_pin, NULL);
           BREAK_IF(err != E_OK);
           break;
-        case MAF_SIGNAL_MODE_FREQUENCY:
+        case MAF_CALC_MODE_FREQUENCY_REF_TABLE:
+        case MAF_CALC_MODE_FREQUENCY_OFFSET_GAIN:
           err = ecu_config_gpio_input_has_mode_support(ctx->config.input_pin, ECU_GPIO_INPUT_TYPE_CAPTURE, &support);
           BREAK_IF(err != E_OK);
           if(support != false) {
@@ -138,6 +145,7 @@ error_t maf_configure(maf_ctx_t *ctx, const maf_config_t *config)
       }
       BREAK_IF(err != E_OK);
 
+      ctx->startup_time = time_now_us();
       ctx->configured = true;
     }
 
@@ -159,8 +167,13 @@ error_t maf_reset(maf_ctx_t *ctx)
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
 
     ctx->configured = false;
+    ctx->started = false;
+    ctx->diag.data = 0;
+    memset(&ctx->data, 0, sizeof(ctx->data));
+    memset(&ctx->frequency, 0, sizeof(ctx->frequency));
 
     if(ctx->pin_locked == true) {
+      (void)ecu_config_gpio_input_register_callback(ctx->config.input_pin, NULL);
       (void)ecu_config_gpio_input_unlock(ctx->config.input_pin);
       ctx->pin_locked = false;
     }
@@ -170,16 +183,48 @@ error_t maf_reset(maf_ctx_t *ctx)
   return err;
 }
 
+static float maf_calculate(const maf_config_t *config, float input, float *low, float *high)
+{
+  const maf_config_step_t *step = &config->signal_step_voltage_to_value;
+  const maf_config_ref_t *ref;
+  const maf_config_gain_t *gain;
+
+  switch(config->calc_mode) {
+    case MAF_CALC_MODE_VOLTAGE_STEP_TABLE:
+      *low = step->input_low;
+      *high = step->input_high;
+      return math_interpolate_1d_step(input, step->input_step, step->output, step->items);
+    case MAF_CALC_MODE_VOLTAGE_REF_TABLE:
+      ref = &config->signal_voltage_to_value;
+      break;
+    case MAF_CALC_MODE_FREQUENCY_REF_TABLE:
+      ref = &config->signal_frequency_to_value;
+      break;
+    case MAF_CALC_MODE_VOLTAGE_OFFSET_GAIN:
+    case MAF_CALC_MODE_FREQUENCY_OFFSET_GAIN:
+      gain = maf_is_frequency(config->calc_mode) ? &config->signal_frequency_voltage_gain :
+          &config->signal_voltage_offset_gain;
+      *low = gain->input_low;
+      *high = gain->input_high;
+      return input * gain->gain + gain->offset;
+    default:
+      *low = 1.0f;
+      *high = -1.0f;
+      return 0.0f;
+  }
+
+  *low = ref->input_low;
+  *high = ref->input_high;
+
+  return math_interpolate_1d_direct(input, ref->input, ref->output, ref->items);
+}
+
 void maf_loop_slow(maf_ctx_t *ctx)
 {
   error_t err = E_OK;
-  uint32_t last;
   input_value_t input_analog_value;
-  uint8_t freq_cnt;
-  float freq, value_div_step;
-  sMathInterpolateInput interpolate_input = {0};
-  const maf_config_signal_mode_cfg_t *signal_mode_cfg = NULL;
-  time_us_t last_time = ctx->freq_last_time;
+  float input_low, input_high;
+  bool frequency;
   time_us_t now = time_now_us();
   float input_value;
   bool data_valid = false;
@@ -190,87 +235,28 @@ void maf_loop_slow(maf_ctx_t *ctx)
       if(ctx->started == true) {
         data_valid = true;
 
-        if(ctx->config.signal_mode == MAF_SIGNAL_MODE_ANALOG) {
+        frequency = maf_is_frequency(ctx->config.calc_mode);
+        if(!frequency) {
           err = input_get_value(ctx->input_id, &input_analog_value, NULL);
-          BREAK_IF(err != E_OK && err != E_AGAIN);
-
+          BREAK_IF_ACTION(err != E_OK && err != E_AGAIN, ctx->data.valid = false);
+          
           input_value = (float)input_analog_value * INPUTS_ANALOG_MULTIPLIER_R;
-          signal_mode_cfg = &ctx->config.signal_voltage_to_value;
-
-          if(input_value > signal_mode_cfg->input_high) {
-            ctx->diag.bits.level_high = true;
-            data_valid = false;
-          }
-
-          if(input_value < signal_mode_cfg->input_low) {
-            ctx->diag.bits.level_low = true;
-            data_valid = false;
-          }
-          ctx->data.input_value = input_value;
-        } else if(ctx->config.signal_mode == MAF_SIGNAL_MODE_FREQUENCY) {
-          signal_mode_cfg = &ctx->config.signal_frequency_to_value;
-
-          if(last_time != 0 && time_diff(now, last_time) >= MAF_FREQ_TIMEOUT_US) {
-            ctx->freq_last_time = 0;
-            for(int i = 0; i < MAF_FREQ_ITEMS_COUNT; i++) {
-              ctx->input_freq_values[i] = 0;
-            }
-          }
-
-          freq_cnt = 0;
-          input_value = 0;
-          for(int i = 0; i < MAF_FREQ_ITEMS_COUNT; i++) {
-            if(ctx->input_freq_values[i] > 0) {
-              freq = ctx->input_freq_values[i];
-              input_value += freq;
-              freq_cnt++;
-            }
-          }
-
-          if(freq_cnt > 0) {
-            input_value /= freq_cnt;
-            ctx->diag.bits.freq_no_signal = false;
-
-            if(input_value > ctx->config.signal_frequency_to_value.input_high) {
-              ctx->diag.bits.freq_high = true;
-              data_valid = false;
-            }
-            if(input_value < ctx->config.signal_frequency_to_value.input_low) {
-              ctx->diag.bits.freq_low = true;
-              data_valid = false;
-            }
-          } else {
-            ctx->diag.bits.freq_no_signal = true;
-            data_valid = false;
-          }
-
-          ctx->data.input_value = input_value;
         } else {
-          input_value = 0.0f;
-          data_valid = false;
+          data_valid = input_frequency_read(&ctx->frequency, &input_value);
+          ctx->diag.bits.freq_no_signal = !data_valid;
         }
 
-        if(signal_mode_cfg != NULL) {
-          if(ctx->config.calc_mode == MAF_CALC_MODE_TABLE_REF_VALUE) {
-            ctx->data.mass_air_flow = math_interpolate_1d_direct(ctx->data.input_value, signal_mode_cfg->table.input, signal_mode_cfg->table.output, signal_mode_cfg->table.items);
-          } else if(ctx->config.calc_mode == MAF_CALC_MODE_TABLE_VALUE) {
-            last = signal_mode_cfg->table.items - 1;
-            value_div_step = input_value / signal_mode_cfg->input_step;
-            interpolate_input.indexes[0] = floorf(value_div_step);
-            interpolate_input.indexes[1] = interpolate_input.indexes[0] + 1;
-            interpolate_input.mult = value_div_step - interpolate_input.indexes[0];
-            interpolate_input.indexes[0] = MIN(interpolate_input.indexes[0], last);
-            interpolate_input.indexes[1] = MIN(interpolate_input.indexes[1], last);
-
-            ctx->data.mass_air_flow = math_interpolate_1d(&interpolate_input, signal_mode_cfg->table.output);
-          } else if(ctx->config.calc_mode == MAF_CALC_MODE_OFFSET_GAIN) {
-            ctx->data.mass_air_flow = input_value * signal_mode_cfg->gain + signal_mode_cfg->offset;
+        ctx->data.input_value = input_value;
+        ctx->data.mass_air_flow = maf_calculate(&ctx->config, input_value, &input_low, &input_high);
+        if(data_valid) {
+          if(frequency) {
+            ctx->diag.bits.freq_low |= input_value < input_low;
+            ctx->diag.bits.freq_high |= input_value > input_high;
           } else {
-            ctx->data.mass_air_flow = 0;
+            ctx->diag.bits.level_low |= input_value < input_low;
+            ctx->diag.bits.level_high |= input_value > input_high;
           }
-        } else {
-          ctx->data.mass_air_flow = 0;
-          data_valid = false;
+          data_valid = input_value >= input_low && input_value <= input_high;
         }
         ctx->data.valid = data_valid;
 
@@ -279,10 +265,8 @@ void maf_loop_slow(maf_ctx_t *ctx)
       }
     } else {
       ctx->startup_time = now;
-      ctx->freq_last_time = 0;
       memset(&ctx->data, 0, sizeof(ctx->data));
-      memset(ctx->input_freq_times, 0, sizeof(ctx->input_freq_times));
-      memset(ctx->input_freq_values, 0, sizeof(ctx->input_freq_values));
+      memset(&ctx->frequency, 0, sizeof(ctx->frequency));
     }
   } while(0);
 }

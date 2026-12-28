@@ -10,11 +10,9 @@
 
 #include "common.h"
 #include "inputs.h"
+#include "input_frequency.h"
 #include "time.h"
 #include "versioned_maf.h"
-
-#define MAF_FREQ_ITEMS_COUNT    2
-#define MAF_FREQ_TIMEOUT_US     (100 * TIME_US_IN_MS)
 
 typedef union {
     uint32_t data;
@@ -46,16 +44,13 @@ typedef struct {
 
     input_id_t input_id;
 
-    uint8_t input_freq_index;
-    time_us_t input_freq_times[MAF_FREQ_ITEMS_COUNT];
-    float input_freq_values[MAF_FREQ_ITEMS_COUNT];
+    input_frequency_t frequency;
 
     maf_data_t data;
     maf_diag_t diag;
 
     bool started;
     time_us_t startup_time;
-    time_us_t freq_last_time;
 
 }maf_ctx_t;
 

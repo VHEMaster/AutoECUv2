@@ -21,39 +21,45 @@ typedef enum {
 #define MAF_RELATION_ITEMS_MIN    8
 
 typedef enum {
-  MAF_SIGNAL_MODE_ANALOG = 0,
-  MAF_SIGNAL_MODE_FREQUENCY,
-  MAF_SIGNAL_MODE_MAX
-}maf_config_signal_mode_t;
-
-typedef enum {
-  MAF_CALC_MODE_TABLE_REF_VALUE = 0,
-  MAF_CALC_MODE_TABLE_VALUE,
-  MAF_CALC_MODE_OFFSET_GAIN,
+  MAF_CALC_MODE_VOLTAGE_STEP_TABLE = 0,
+  MAF_CALC_MODE_VOLTAGE_REF_TABLE,
+  MAF_CALC_MODE_FREQUENCY_REF_TABLE,
+  MAF_CALC_MODE_VOLTAGE_OFFSET_GAIN,
+  MAF_CALC_MODE_FREQUENCY_OFFSET_GAIN,
   MAF_CALC_MODE_MAX
 }maf_config_calc_mode_t;
 
 typedef struct {
     uint32_t items;
-    float input[MAF_RELATION_ITEMS_MAX];
     float output[MAF_RELATION_ITEMS_MAX];
-}maf_config_relation_t;
-
-typedef struct {
-    maf_config_relation_t table;
+    float input_step;
     float input_low;
     float input_high;
-    float input_step;
+}maf_config_step_t;
+
+typedef struct {
+    uint32_t items;
+    float input[MAF_RELATION_ITEMS_MAX];
+    float output[MAF_RELATION_ITEMS_MAX];
+    float input_low;
+    float input_high;
+}maf_config_ref_t;
+
+typedef struct {
     float gain;
     float offset;
-}maf_config_signal_mode_cfg_t;
+    float input_low;
+    float input_high;
+}maf_config_gain_t;
 
 typedef struct {
     bool enabled;
-    maf_config_signal_mode_t signal_mode;
     maf_config_calc_mode_t calc_mode;
-    maf_config_signal_mode_cfg_t signal_voltage_to_value;
-    maf_config_signal_mode_cfg_t signal_frequency_to_value;
+    maf_config_step_t signal_step_voltage_to_value;
+    maf_config_ref_t signal_voltage_to_value;
+    maf_config_ref_t signal_frequency_to_value;
+    maf_config_gain_t signal_voltage_offset_gain;
+    maf_config_gain_t signal_frequency_voltage_gain;
 
     time_delta_us_t boot_time;
 

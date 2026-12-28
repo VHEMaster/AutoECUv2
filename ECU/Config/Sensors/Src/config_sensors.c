@@ -57,7 +57,7 @@ typedef struct {
 static ckp_ctx_t ecu_config_ckp_ctx[ECU_SENSOR_CKP_MAX];
 static cmp_ctx_t ecu_config_cmp_ctx[ECU_SENSOR_CMP_MAX];
 static egt_ctx_t ecu_config_egt_ctx[ECU_SENSOR_EGT_MAX];
-static maf_ctx_t ecu_config_maf_ctx[ECU_SENSOR_MAF_MAX];
+static BSS_SECTION maf_ctx_t ecu_config_maf_ctx[ECU_SENSOR_MAF_MAX];
 static tps_ctx_t ecu_config_tps_ctx[ECU_SENSOR_TPS_MAX];
 static vss_ctx_t ecu_config_vss_ctx[ECU_SENSOR_VSS_MAX];
 static aps_ctx_t ecu_config_aps_ctx[ECU_SENSOR_APS_MAX];
