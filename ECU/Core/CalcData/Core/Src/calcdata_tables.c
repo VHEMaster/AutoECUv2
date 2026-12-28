@@ -301,7 +301,7 @@ error_t core_calcdata_multimap_request(ecu_config_calcdata_multimap_t multimap)
 
   do {
     BREAK_IF_ACTION((uint32_t)multimap > tables_ctx.multimap_count, err = E_PARAM);
-    __atomic_store_n(&tables_ctx.requested_multimap, multimap, __ATOMIC_RELEASE);
+    ATOMIC_STORE(tables_ctx.requested_multimap, multimap);
   } while(0);
 
   return err;
@@ -313,7 +313,7 @@ error_t core_calcdata_multimap_active(ecu_config_calcdata_multimap_t *multimap)
 
   do {
     BREAK_IF_ACTION(multimap == NULL, err = E_PARAM);
-    *multimap = __atomic_load_n(&tables_ctx.active_multimap, __ATOMIC_ACQUIRE);
+    *multimap = ATOMIC_LOAD(tables_ctx.active_multimap);
   } while(0);
 
   return err;
@@ -326,16 +326,16 @@ uint32_t calcdata_tables_axes_count(void)
 
 void calcdata_tables_begin(void)
 {
-  ecu_config_calcdata_multimap_t next = __atomic_load_n(&tables_ctx.requested_multimap, __ATOMIC_ACQUIRE);
+  ecu_config_calcdata_multimap_t next = ATOMIC_LOAD(tables_ctx.requested_multimap);
 
-  if(next != __atomic_load_n(&tables_ctx.active_multimap, __ATOMIC_ACQUIRE)) {
+  if(next != ATOMIC_LOAD(tables_ctx.active_multimap)) {
     for(uint32_t i = 0; i < tables_ctx.bindings_count; i++) {
       tables_ctx.bindings[i].data = tables_ctx.bindings[i].definition->data[next];
       if(!tables_ctx.bindings[i].data) {
         tables_ctx.bindings[i].data = tables_ctx.bindings[i].definition->data[CALCDATA_MULTIMAP_BASE];
       }
     }
-    __atomic_store_n(&tables_ctx.active_multimap, next, __ATOMIC_RELEASE);
+    ATOMIC_STORE(tables_ctx.active_multimap, next);
   }
 
   if(tables_ctx.share_common) {
@@ -459,8 +459,8 @@ error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal, uint32
 
     tables_ctx.share_common = banks_count > 1;
     tables_ctx.multimap_count = config->multimaps_count;
-    __atomic_store_n(&tables_ctx.active_multimap, CALCDATA_MULTIMAP_BASE, __ATOMIC_RELEASE);
-    __atomic_store_n(&tables_ctx.requested_multimap, CALCDATA_MULTIMAP_BASE, __ATOMIC_RELEASE);
+    ATOMIC_STORE(tables_ctx.active_multimap, CALCDATA_MULTIMAP_BASE);
+    ATOMIC_STORE(tables_ctx.requested_multimap, CALCDATA_MULTIMAP_BASE);
 
   } while(0);
 
