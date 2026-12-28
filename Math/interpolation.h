@@ -52,6 +52,7 @@ float math_interpolate_1d_offset(const sMathInterpolateInput *input, const float
 
 float math_interpolate(float input_left, float input_mid, float input_right, float base_left, float base_right);
 
+float math_interpolate_1d_step(float value, float step, const float *output, uint32_t size);
 float math_interpolate_1d_direct(float value, const float *input, const float *output, uint32_t size);
 
 #endif /* INTERPOLATION_H_ */

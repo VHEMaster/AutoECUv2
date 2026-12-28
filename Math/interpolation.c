@@ -361,6 +361,27 @@ float math_interpolate(float input_left, float input_mid, float input_right, flo
   return result;
 }
 
+float math_interpolate_1d_step(float value, float step, const float *output, uint32_t size)
+{
+  float position;
+  uint32_t index;
+
+  if(size == 0u || !(step > 0.0f)) {
+    return 0.0f;
+  }
+
+  position = value / step;
+  if(!(position > 0.0f)) {
+    return output[0];
+  }
+  if(position >= (float)(size - 1u)) {
+    return output[size - 1u];
+  }
+
+  index = (uint32_t)position;
+  return output[index] + (position - index) * (output[index + 1u] - output[index]);
+}
+
 OPTIMIZE_FAST
 ITCM_FUNC float math_interpolate_1d_direct(float value, const float *input, const float *output, uint32_t size)
 {
