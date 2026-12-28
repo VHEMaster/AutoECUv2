@@ -192,4 +192,22 @@ STATIC_INLINE float math_calc_airflow_gps(float geometric_area, float discharge_
   return airflow;
 }
 
+OPTIMIZE_FAST
+STATIC_INLINE bool math_axis_is_increasing(const float *axis, uint32_t size)
+{
+  float prev, curr;
+
+  prev = *axis++;
+
+  for(uint32_t i = 1; i < size; i++) {
+    curr = *axis++;
+
+    RETURN_IF(!(curr > prev), false);
+
+    prev = curr;
+  }
+
+  return true;
+}
+
 #endif /* MATH_MISC_H_ */
