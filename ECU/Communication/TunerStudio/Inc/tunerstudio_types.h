@@ -9,6 +9,7 @@
 #define COMMUNICATION_TUNERSTUDIO_INC_TUNERSTUDIO_TYPES_H_
 
 #include "common.h"
+#include "calibration_memory_types.h"
 #include "versioned_tunerstudio.h"
 #include "config_comm_types.h"
 #include "tunerstudio_arbiter.h"
@@ -61,6 +62,29 @@ typedef struct {
     tunerstudio_runtime_t runtime;
 }tunerstudio_stream_t;
 
+typedef enum {
+  TUNERSTUDIO_RPC_IDLE = 0,
+  TUNERSTUDIO_RPC_HEADER,
+  TUNERSTUDIO_RPC_READ,
+  TUNERSTUDIO_RPC_MERGE,
+  TUNERSTUDIO_RPC_WRITE,
+  TUNERSTUDIO_RPC_WRITE_MERGED
+}tunerstudio_rpc_state_t;
+
+typedef struct {
+    ecu_calibration_memory_address_t address;
+    uint16_t offset;
+    uint16_t count;
+    uint16_t pos;
+    uint16_t chunk;
+    uint16_t prefix;
+    uint16_t bytes;
+    tunerstudio_rpc_state_t state;
+    bool in_flight;
+    ecu_calibration_memory_header_t header;
+    uint8_t merge[ECU_CALIBRATION_MEMORY_BYTES_MAX];
+}tunerstudio_rpc_t;
+
 typedef struct {
     uint32_t generation;
     uint32_t usb_generation;
@@ -82,6 +106,7 @@ typedef struct tunerstudio_ctx_tag {
     tunerstudio_stream_t stream;
     tunerstudio_rs422_ctx_t rs422;
     tunerstudio_vcp_ctx_t vcp;
+    tunerstudio_rpc_t rpc;
 
 }tunerstudio_ctx_t;
 

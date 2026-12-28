@@ -61,7 +61,7 @@ static void tunerstudio_rs422_stream_loop(tunerstudio_ctx_t *ctx)
       BREAK_IF_ACTION(err != E_OK, ctx->rs422.error_code = err);
     }
 
-    BREAK_IF(arbiter->state != TUNERSTUDIO_ARBITER_IDLE);
+    BREAK_IF(arbiter->state != TUNERSTUDIO_ARBITER_IDLE || ctx->rpc.state != TUNERSTUDIO_RPC_IDLE);
 
     bytes = sizeof(arbiter->payload);
     err = rs422_rx_nocopy(rs422_ctx, &buffer, &bytes);

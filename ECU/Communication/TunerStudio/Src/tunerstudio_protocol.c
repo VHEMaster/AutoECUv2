@@ -6,16 +6,20 @@
  */
 
 #include "tunerstudio_protocol.h"
+#include "calibration_memory.h"
 #include "config_common.h"
 
 #define TUNERSTUDIO_SIGNATURE        "rusEFI AutoECUv2-CAL-RT1070"
 #define TUNERSTUDIO_TIMEOUT_MS       1000u
 #define TUNERSTUDIO_RUNTIME_HEADER   5u
+#define TUNERSTUDIO_PARAMETER_BASE   0x40000000u
 #define TUNERSTUDIO_IO_OFFSET        offsetof(tunerstudio_runtime_t, io_valid)
 #define TUNERSTUDIO_RUNTIME_BYTES    (TUNERSTUDIO_IO_OFFSET + TUNERSTUDIO_IO_SLOTS * sizeof(float) + sizeof(((tunerstudio_runtime_t *)0)->io_valid))
 
 STATIC_ASSERT(TUNERSTUDIO_IO_OFFSET == 3524u, "TunerStudio IO offset");
 STATIC_ASSERT(TUNERSTUDIO_RUNTIME_BYTES == 4420u, "TunerStudio runtime layout");
+STATIC_ASSERT(TUNERSTUDIO_BLOCK_SIZE <= ECU_CALIBRATION_MEMORY_BYTES_MAX, "TunerStudio block exceeds calibration RPC");
+STATIC_ASSERT(ECU_CALIBRATION_MEMORY_BYTES_MAX % sizeof(float) == 0u, "Calibration RPC cell alignment");
 
 static uint16_t tunerstudio_read_u16(const uint8_t *data)
 {
@@ -285,12 +289,154 @@ static error_t tunerstudio_runtime_read(tunerstudio_stream_t *stream, uint8_t *p
   return err;
 }
 
+/* Parameter pages accept byte ranges. Only table writes require complete float cells. */
+static void tunerstudio_rpc_prepare(tunerstudio_rpc_t *rpc, bool write)
+{
+  uint32_t remaining = rpc->count - rpc->pos;
+  uint32_t cell = rpc->address.bitfield.type == ECU_CALIBRATION_MEMORY_TYPE_PARAMETER ? 1u : sizeof(float);
+
+  rpc->prefix = write ? (rpc->offset + rpc->pos) % cell : 0u;
+  rpc->chunk = MIN(remaining, sizeof(rpc->merge) - rpc->prefix);
+  rpc->bytes = rpc->chunk;
+  if(!write) {
+    rpc->state = TUNERSTUDIO_RPC_READ;
+  } else if(rpc->prefix != 0u || rpc->chunk % cell != 0u) {
+    rpc->bytes = (rpc->prefix + rpc->chunk + cell - 1u) / cell * cell;
+    rpc->state = TUNERSTUDIO_RPC_MERGE;
+  } else {
+    rpc->state = TUNERSTUDIO_RPC_WRITE;
+  }
+}
+
+static error_t tunerstudio_page_request(tunerstudio_rpc_t *rpc, const uint8_t *packet)
+{
+  ecu_calibration_memory_address_t address;
+  bool write = packet[0] == 'w';
+  error_t err;
+
+  do {
+    address.value = ((uint32_t)packet[1] << 24u) | ((uint32_t)packet[2] << 16u) |
+        ((uint32_t)packet[3] << 8u) | packet[4];
+
+    /* TunerStudio substitutes a zero first address byte on r/w commands.
+     * Reserve a nonzero wire prefix for parameter pages only. */
+    if(packet[1] == (TUNERSTUDIO_PARAMETER_BASE >> 24u)) {
+      address.value -= TUNERSTUDIO_PARAMETER_BASE;
+    }
+    err = ecu_calibration_memory_address_validate(address);
+    BREAK_IF(err != E_OK);
+    BREAK_IF_ACTION(address.bitfield.multimap != CALCDATA_MULTIMAP_BASE, err = E_PARAM);
+
+    rpc->address = address;
+    rpc->offset = tunerstudio_read_u16(&packet[5]);
+    rpc->count = tunerstudio_read_u16(&packet[7]);
+    rpc->pos = 0u;
+    BREAK_IF_ACTION(rpc->count == 0u || rpc->count > TUNERSTUDIO_BLOCK_SIZE, err = E_PARAM);
+
+    if(write && address.bitfield.type != ECU_CALIBRATION_MEMORY_TYPE_PARAMETER &&
+        rpc->count + rpc->offset % sizeof(float) > sizeof(rpc->merge)) {
+      /* Only a surface can span multiple RPCs. Check the entire range first. */
+      BREAK_IF_ACTION(rpc->offset < offsetof(ecu_calibration_memory_table_t, values_2d), err = E_INVALACT);
+      rpc->state = TUNERSTUDIO_RPC_HEADER;
+      break;
+    }
+    tunerstudio_rpc_prepare(rpc, write);
+
+  } while(0);
+
+  return err;
+}
+
+static void tunerstudio_rpc_poll(tunerstudio_ctx_t *ctx)
+{
+  tunerstudio_rpc_t *rpc = &ctx->rpc;
+  tunerstudio_arbiter_t *arbiter = &ctx->arbiter;
+  uint8_t *packet = arbiter->payload;
+  uint32_t offset = rpc->offset + rpc->pos - rpc->prefix;
+  uint32_t end;
+  uint16_t length = 0u;
+  bool write = rpc->state != TUNERSTUDIO_RPC_READ;
+  error_t err;
+
+  if(!rpc->in_flight && arbiter->state != TUNERSTUDIO_ARBITER_PROCESSING) {
+    rpc->state = TUNERSTUDIO_RPC_IDLE;
+    return;
+  }
+
+  switch(rpc->state) {
+    case TUNERSTUDIO_RPC_HEADER:
+      err = ecu_calibration_memory_get_header(rpc->address, &rpc->header);
+      break;
+    case TUNERSTUDIO_RPC_READ:
+      err = ecu_calibration_memory_read(rpc->address, offset, &packet[rpc->pos], rpc->bytes);
+      break;
+    case TUNERSTUDIO_RPC_WRITE:
+      err = ecu_calibration_memory_write(rpc->address, offset, &packet[TUNERSTUDIO_PAGE_HEADER + rpc->pos], rpc->bytes);
+      break;
+    case TUNERSTUDIO_RPC_MERGE:
+      err = ecu_calibration_memory_read(rpc->address, offset, rpc->merge, rpc->bytes);
+      break;
+    case TUNERSTUDIO_RPC_WRITE_MERGED:
+      err = ecu_calibration_memory_write(rpc->address, offset, rpc->merge, rpc->bytes);
+      break;
+    default:
+      err = E_PARAM;
+      break;
+  }
+  rpc->in_flight = err == E_AGAIN;
+  if(err == E_BUSY && HAL_GetTick() - arbiter->last_activity >= TUNERSTUDIO_TIMEOUT_MS) {
+    err = E_TIMEOUT;
+  }
+  if(rpc->in_flight || err == E_BUSY) {
+    return;
+  }
+
+  /* Finish the outstanding call on reset, never start its next chunk. */
+  if(arbiter->state != TUNERSTUDIO_ARBITER_PROCESSING) {
+    rpc->state = TUNERSTUDIO_RPC_IDLE;
+    return;
+  }
+
+  do {
+    BREAK_IF(err != E_OK);
+    if(rpc->state == TUNERSTUDIO_RPC_HEADER) {
+      end = offsetof(ecu_calibration_memory_table_t, values_2d) +
+          rpc->header.size_x * rpc->header.size_y * sizeof(float);
+      BREAK_IF_ACTION(rpc->offset + rpc->count > end, err = E_INVALACT);
+      tunerstudio_rpc_prepare(rpc, true);
+      return;
+    }
+    if(rpc->state == TUNERSTUDIO_RPC_MERGE) {
+      memcpy(&rpc->merge[rpc->prefix], &packet[TUNERSTUDIO_PAGE_HEADER + rpc->pos], rpc->chunk);
+      rpc->state = TUNERSTUDIO_RPC_WRITE_MERGED;
+      return;
+    }
+    rpc->pos += rpc->chunk;
+    if(rpc->pos < rpc->count) {
+      tunerstudio_rpc_prepare(rpc, write);
+      return;
+    }
+    if(!write) {
+      length = rpc->count;
+    }
+  } while(0);
+
+  rpc->state = TUNERSTUDIO_RPC_IDLE;
+  tunerstudio_arbiter_complete(ctx, err, length);
+}
+
 void tunerstudio_protocol_loop(tunerstudio_ctx_t *ctx)
 {
   tunerstudio_arbiter_t *arbiter = &ctx->arbiter;
+  tunerstudio_rpc_t *rpc = &ctx->rpc;
   uint8_t *packet = arbiter->payload;
   uint16_t length = 0u;
   error_t err = E_OK;
+
+  if(rpc->state != TUNERSTUDIO_RPC_IDLE) {
+    tunerstudio_rpc_poll(ctx);
+    return;
+  }
 
   if(!ctx->configured || arbiter->state != TUNERSTUDIO_ARBITER_RX_READY) {
     return;
@@ -304,6 +450,13 @@ void tunerstudio_protocol_loop(tunerstudio_ctx_t *ctx)
       break;
     case 'A':
       err = tunerstudio_runtime_read(&ctx->stream, packet, &length);
+      break;
+    case 'r':
+    case 'w':
+      err = tunerstudio_page_request(rpc, packet);
+      if(rpc->state != TUNERSTUDIO_RPC_IDLE) {
+        return;
+      }
       break;
     default:
       err = E_PARAM;

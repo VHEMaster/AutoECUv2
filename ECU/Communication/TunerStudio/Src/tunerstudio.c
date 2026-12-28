@@ -106,7 +106,7 @@ void tunerstudio_loop_main(tunerstudio_ctx_t *ctx)
     BREAK_IF(!ATOMIC_TRY_LOCK(ctx->lock));
     tunerstudio_arbiter_sync(ctx);
 
-    if(ctx->configured) {
+    if(ctx->configured || ctx->rpc.state != TUNERSTUDIO_RPC_IDLE) {
       tunerstudio_protocol_loop(ctx);
     }
     ATOMIC_RELEASE(ctx->lock);

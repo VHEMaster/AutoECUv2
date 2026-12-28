@@ -13,6 +13,9 @@
 #endif /* CORE_CM7 */
 #ifdef CORE_CM4
 #include "ipc_rpc_caller_fsm.h"
+#include "ipc_rpc_caller.h"
+
+#define ECU_CALIBRATION_RPC_TIMEOUT_MS 1000u
 #endif /* CORE_CM4 */
 
 typedef struct {
@@ -38,6 +41,7 @@ typedef struct {
     ecu_ipc_rpc_func_t func;
     ipc_rpc_caller_ctx_t *caller;
     ipc_rpc_caller_fsm_ctx_t fsm;
+    uint32_t started;
     void *response;
     const void *argument;
     uint32_t response_bytes;
@@ -334,6 +338,30 @@ error_t ecu_config_global_ipc_init(ecu_config_global_runtime_ctx_t *ctx)
 #endif /* CORE_CM7 */
 
 #ifdef CORE_CM4
+static error_t ecu_config_global_rpc_timeout(ecu_config_global_rpc_ctx_t *ctx)
+{
+  // Only the matching submitter may cancel. LOCK has not acquired the caller yet.
+  switch(ctx->fsm.state) {
+    case IPC_RPC_CALLER_FSM_LOCK:
+      break;
+    case IPC_RPC_CALLER_FSM_POLL:
+      // The IPC buffer stays reserved until the executor acknowledges the abort.
+      RETURN_IF(ipc_rpc_caller_abort(ctx->caller) != E_OK, E_AGAIN);
+      RETURN_IF(ipc_rpc_caller_unlock(ctx->caller) != E_OK, E_AGAIN);
+      break;
+    case IPC_RPC_CALLER_FSM_BUFFER:
+      RETURN_IF(ipc_rpc_caller_unlock(ctx->caller) != E_OK, E_AGAIN);
+      break;
+    default:
+      return E_AGAIN;
+  }
+
+  ctx->fsm.state = IPC_RPC_CALLER_FSM_IDLE;
+  ctx->argument = NULL;
+  ctx->response = NULL;
+  return E_TIMEOUT;
+}
+
 static error_t ecu_config_global_rpc_start(uint32_t *func_id, uint32_t *args_count, void *usrdata)
 {
   ecu_config_global_rpc_ctx_t *ctx = usrdata;
@@ -393,6 +421,7 @@ static error_t ecu_config_global_rpc_submit(ecu_ipc_rpc_func_t func, const ecu_c
       BREAK_IF(err != E_OK);
       BREAK_IF_ACTION(ctx->caller == NULL, err = E_NOTRDY);
 
+      ctx->started = HAL_GetTick();
       ctx->func = func;
       ctx->request = *request;
       ctx->response = response;
@@ -408,6 +437,10 @@ static error_t ecu_config_global_rpc_submit(ecu_ipc_rpc_func_t func, const ecu_c
 
     err = ipc_rpc_caller_fsm(ctx->caller, &ctx->fsm, ecu_config_global_rpc_start, ecu_config_global_rpc_pack,
         ecu_config_global_rpc_unpack, ecu_config_global_rpc_finish, ctx);
+    if((func == ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_READ || func == ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_WRITE) &&
+        err == E_AGAIN && HAL_GetTick() - ctx->started >= ECU_CALIBRATION_RPC_TIMEOUT_MS) {
+      err = ecu_config_global_rpc_timeout(ctx);
+    }
 
   } while(0);
 

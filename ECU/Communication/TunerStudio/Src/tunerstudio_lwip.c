@@ -93,6 +93,7 @@ static err_t tunerstudio_lwip_accept_cb(void *arg, struct tcp_pcb *pcb, err_t er
   }
   tunerstudio_arbiter_sync(ctx->tunerstudio_ctx);
   configured = ctx->tunerstudio_ctx->arbiter.owner == TUNERSTUDIO_TRANSPORT_NONE &&
+      ctx->tunerstudio_ctx->rpc.state == TUNERSTUDIO_RPC_IDLE &&
       ctx->tunerstudio_ctx->configured && ctx->tunerstudio_ctx->config.lwip_enabled &&
       ctx->generation == ctx->tunerstudio_ctx->generation;
   ATOMIC_RELEASE(ctx->tunerstudio_ctx->lock);

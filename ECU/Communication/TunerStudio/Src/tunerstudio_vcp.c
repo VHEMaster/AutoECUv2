@@ -63,7 +63,7 @@ static void tunerstudio_vcp_stream_loop(tunerstudio_ctx_t *ctx)
       BREAK_IF_ACTION(err != E_OK, ctx->vcp.error_code = err);
     }
 
-    BREAK_IF(arbiter->state != TUNERSTUDIO_ARBITER_IDLE);
+    BREAK_IF(arbiter->state != TUNERSTUDIO_ARBITER_IDLE || ctx->rpc.state != TUNERSTUDIO_RPC_IDLE);
 
     bytes = sizeof(arbiter->payload);
     err = usb_vcp_rx_nocopy(usb_ctx, &buffer, &bytes);

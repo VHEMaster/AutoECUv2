@@ -46,7 +46,7 @@ uint32_t tunerstudio_arbiter_input(tunerstudio_ctx_t *ctx, tunerstudio_transport
   uint16_t length;
 
   RETURN_IF(bytes == 0u || !tunerstudio_arbiter_available(arbiter, transport), 0u);
-  RETURN_IF(arbiter->state != TUNERSTUDIO_ARBITER_IDLE, 0u);
+  RETURN_IF(arbiter->state != TUNERSTUDIO_ARBITER_IDLE || ctx->rpc.state != TUNERSTUDIO_RPC_IDLE, 0u);
 
   length = tunerstudio_protocol_input(&ctx->stream, arbiter->payload, data, &bytes);
   /* Ignore probe bytes until the parser recognizes a command. */
