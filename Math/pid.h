@@ -28,6 +28,7 @@ typedef struct {
     float Output;
     float Error;
     time_us_t LastTime;
+    bool HasInput;
 }math_pid_ctx_t;
 
 void math_pid_reset(math_pid_ctx_t *pid, time_us_t time);

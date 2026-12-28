@@ -21,6 +21,7 @@ INLINE void math_pid_reset(math_pid_ctx_t *pid, time_us_t time)
   pid->D = 0;
 
   pid->LastTime = time;
+  pid->HasInput = false;
 }
 
 INLINE void math_pid_set_target(math_pid_ctx_t *pid, float target)
@@ -48,12 +49,11 @@ INLINE void math_pid_init(math_pid_ctx_t *pid)
 
 INLINE float math_pid_update(math_pid_ctx_t *pid, float input, time_us_t time)
 {
-  float error = pid->Target - input;
-  float diff = pid->Current - input;
-  float output;
+  const uint32_t dt = time_diff(time, pid->LastTime);
+  const float error = pid->Target - input;
+  const float dtf = dt * TIME_S_IN_US;
+  float output, diff;
   float P,I,D;
-  uint32_t dt = time_diff(time, pid->LastTime);
-  float dtf = dt * TIME_S_IN_US;
 
   pid->LastTime = time;
 
@@ -62,7 +62,12 @@ INLINE float math_pid_update(math_pid_ctx_t *pid, float input, time_us_t time)
   pid->Error = error;
   P = error * pid->K.Kp;
   I = FMAF(error * dtf, pid->K.Ki, I);
-  D = diff / dtf * pid->K.Kd;
+  if(pid->HasInput && dt > 0) {
+    diff = pid->Current - input;
+    D = diff / dtf * pid->K.Kd;
+  } else {
+    D = 0.0f;
+  }
 
   I = CLAMPF(I, pid->ClampFrom, pid->ClampTo);
 
@@ -71,6 +76,7 @@ INLINE float math_pid_update(math_pid_ctx_t *pid, float input, time_us_t time)
   pid->D = D;
 
   pid->Current = input;
+  pid->HasInput = true;
 
   output = P + I + D;
 
