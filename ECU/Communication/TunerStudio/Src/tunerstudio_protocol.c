@@ -9,7 +9,7 @@
 #include "calibration_memory.h"
 #include "config_common.h"
 
-#define TUNERSTUDIO_SIGNATURE        "rusEFI AutoECUv2-CAL-RT1070"
+#define TUNERSTUDIO_SIGNATURE        "rusEFI AutoECUv2-CAL-RT1070-ADAPT"
 #define TUNERSTUDIO_TIMEOUT_MS       1000u
 #define TUNERSTUDIO_RUNTIME_HEADER   5u
 #define TUNERSTUDIO_PARAMETER_BASE   0x40000000u
@@ -264,7 +264,7 @@ static error_t tunerstudio_runtime_collect(tunerstudio_runtime_t *runtime)
   return tunerstudio_io_collect(runtime);
 }
 
-static error_t tunerstudio_runtime_read(tunerstudio_stream_t *stream, uint8_t *packet, uint16_t *length)
+static error_t tunerstudio_runtime_read(tunerstudio_stream_t *stream, tunerstudio_rpc_t *rpc, uint8_t *packet, uint16_t *length)
 {
   uint16_t offset = tunerstudio_read_u16(&packet[1]);
   uint16_t count = tunerstudio_read_u16(&packet[3]);
@@ -272,7 +272,7 @@ static error_t tunerstudio_runtime_read(tunerstudio_stream_t *stream, uint8_t *p
 
   do {
     BREAK_IF_ACTION(count == 0u || count > TUNERSTUDIO_BLOCK_SIZE ||
-        offset + count > TUNERSTUDIO_RUNTIME_BYTES, err = E_PARAM);
+        offset + count > TUNERSTUDIO_RUNTIME_BYTES + ECU_CALIBRATION_STATUS_SIZE, err = E_PARAM);
 
     /* Optimized polling may skip unsubscribed ranges within a scan. */
     if(stream->runtime_next == 0u || offset < stream->runtime_next) {
@@ -282,9 +282,25 @@ static error_t tunerstudio_runtime_read(tunerstudio_stream_t *stream, uint8_t *p
       stream->runtime.milliseconds = HAL_GetTick();
     }
 
-    tunerstudio_runtime_copy(&stream->runtime, packet, offset, count);
     stream->runtime_next = offset + count;
-    *length = count;
+    if(offset + count > TUNERSTUDIO_RUNTIME_BYTES) {
+      // The final poll can straddle the existing runtime image and the CM7 status tail.
+      rpc->pos = offset < TUNERSTUDIO_RUNTIME_BYTES ? TUNERSTUDIO_RUNTIME_BYTES - offset : 0;
+      if(rpc->pos) {
+        tunerstudio_runtime_copy(&stream->runtime, packet, offset, rpc->pos);
+      }
+      rpc->address.value = 0;
+      rpc->address.bitfield.type = ECU_CALIBRATION_MEMORY_TYPE_CONTROL;
+      rpc->offset = offset;
+      rpc->prefix = TUNERSTUDIO_RUNTIME_BYTES;
+      rpc->count = count;
+      rpc->chunk = count - rpc->pos;
+      rpc->bytes = rpc->chunk;
+      rpc->state = TUNERSTUDIO_RPC_READ;
+    } else {
+      tunerstudio_runtime_copy(&stream->runtime, packet, offset, count);
+      *length = count;
+    }
 
   } while(0);
 
@@ -350,7 +366,8 @@ static error_t tunerstudio_page_request(tunerstudio_rpc_t *rpc, uint8_t *packet,
     rpc->count = count;
     rpc->pos = 0u;
 
-    if(write && address.bitfield.type != ECU_CALIBRATION_MEMORY_TYPE_PARAMETER &&
+    if(write && address.bitfield.type > ECU_CALIBRATION_MEMORY_TYPE_PARAMETER &&
+        address.bitfield.type <= ECU_CALIBRATION_MEMORY_TYPE_TABLE_CYLINDER &&
         rpc->count + rpc->offset % sizeof(float) > sizeof(rpc->merge)) {
       /* Only a surface can span multiple RPCs. Check the entire range first. */
       BREAK_IF_ACTION(rpc->offset < offsetof(ecu_calibration_memory_table_t, values_2d), err = E_INVALACT);
@@ -466,7 +483,10 @@ void tunerstudio_protocol_loop(tunerstudio_ctx_t *ctx)
       memcpy(packet, TUNERSTUDIO_SIGNATURE, length);
       break;
     case 'A':
-      err = tunerstudio_runtime_read(&ctx->stream, packet, &length);
+      err = tunerstudio_runtime_read(&ctx->stream, rpc, packet, &length);
+      if(rpc->state != TUNERSTUDIO_RPC_IDLE) {
+        return;
+      }
       break;
     case 'r':
     case 'w':

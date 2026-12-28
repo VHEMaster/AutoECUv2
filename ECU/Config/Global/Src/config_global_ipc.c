@@ -440,6 +440,8 @@ static error_t ecu_config_global_rpc_submit(ecu_ipc_rpc_func_t func, const ecu_c
 
     err = ipc_rpc_caller_fsm(ctx->caller, &ctx->fsm, ecu_config_global_rpc_start, ecu_config_global_rpc_pack,
         ecu_config_global_rpc_unpack, ecu_config_global_rpc_finish, ctx);
+    // A completed RPC returning E_AGAIN may be resubmitted, with no outstanding buffer.
+    BREAK_IF_ACTION(err == E_AGAIN && ctx->fsm.state == IPC_RPC_CALLER_FSM_IDLE, err = E_BUSY);
     if((func == ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_READ || func == ECU_IPC_RPC_FUNC_CALIBRATION_MEMORY_WRITE) &&
         err == E_AGAIN && HAL_GetTick() - ctx->started >= ECU_CALIBRATION_RPC_TIMEOUT_MS) {
       err = ecu_config_global_rpc_timeout(ctx);
