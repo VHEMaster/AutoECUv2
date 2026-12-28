@@ -9,9 +9,11 @@
 #define CONFIG_VERSIONED_CORE_INC_VERSIONED_IO_H_
 
 #include "common.h"
+#ifndef CORE_CM4
 #include "config_sensors.h"
 #include "config_devices.h"
 #include "config_modules.h"
+#endif /* CORE_CM4 */
 
 typedef uint32_t ecu_config_io_instance_t;
 
@@ -139,6 +141,8 @@ typedef enum {
   ECU_CONFIG_IO_IGNPOWER_MAX
 }ecu_config_io_ignpower_t;
 
+/* Role slots are shared. Physical driver types are local to CM7. */
+#ifndef CORE_CM4
 typedef struct {
 
 
@@ -199,5 +203,6 @@ typedef struct {
 }ecu_config_io_v1_t ALIGNED_CACHE;
 
 typedef ecu_config_io_v1_t ecu_config_io_t;
+#endif /* CORE_CM4 */
 
 #endif /* CONFIG_VERSIONED_CORE_INC_VERSIONED_IO_H_ */

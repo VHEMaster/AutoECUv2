@@ -9,6 +9,7 @@
 #include "calcdata_tables.h"
 #include "calcdata_banked.h"
 #include "config_global.h"
+#include "config_common.h"
 
 #include "Air/calcdata_air.h"
 #include "EngineState/calcdata_engine_state.h"
@@ -82,6 +83,7 @@ error_t calcdata_plan_configure(ecu_core_ctx_t *ctx)
     err = calcdata_plan_register(ctx);
     BREAK_IF(err != E_OK);
 
+    ecu_config_common_io_apply(ctx);
     err = calcdata_scheduler_build(ctx, &scheduler);
     BREAK_IF(err != E_OK);
 

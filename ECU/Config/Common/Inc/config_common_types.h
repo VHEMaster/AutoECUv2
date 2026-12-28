@@ -58,6 +58,51 @@ typedef enum {
 }ecu_config_common_entity_t;
 
 typedef enum {
+  CALCDATA_IO_ROLE_APS,
+  CALCDATA_IO_ROLE_CKP,
+  CALCDATA_IO_ROLE_ECT,
+  CALCDATA_IO_ROLE_OPS,
+  CALCDATA_IO_ROLE_OTS,
+  CALCDATA_IO_ROLE_VSS,
+  CALCDATA_IO_ROLE_BPS,
+  CALCDATA_IO_ROLE_CMP,
+  CALCDATA_IO_ROLE_EGT,
+  CALCDATA_IO_ROLE_IAT,
+  CALCDATA_IO_ROLE_MAF,
+  CALCDATA_IO_ROLE_MAP,
+  CALCDATA_IO_ROLE_TPS,
+  CALCDATA_IO_ROLE_FPS,
+  CALCDATA_IO_ROLE_FTS,
+  CALCDATA_IO_ROLE_STEPPER,
+  CALCDATA_IO_ROLE_WBO2,
+  CALCDATA_IO_ROLE_COOLINGFAN,
+  CALCDATA_IO_ROLE_IGNPOWER,
+  CALCDATA_IO_ROLE_ETC,
+  CALCDATA_IO_ROLE_VVT,
+  CALCDATA_IO_ROLE_WGCV,
+  CALCDATA_IO_ROLE_MAX
+}ecu_core_calcdata_io_role_t;
+
+/* Scope zero is Global for fixed roles and Common for banked roles.
+ * Subsequent scopes contain the effective binding of each bank. */
+typedef enum {
+  ECU_COMMON_IO_SHARED = 0,
+  ECU_COMMON_IO_BANK_1,
+  ECU_COMMON_IO_BANK_2,
+  ECU_COMMON_IO_SCOPE_MAX
+}ecu_config_common_io_scope_t;
+
+#define ECU_COMMON_IO_SLOTS_MAX 3u
+
+typedef struct {
+    ecu_config_common_entity_t entity;
+    ecu_config_common_entity_type_t type;
+    uint8_t slots;
+    uint8_t scopes;
+    uint8_t instance[ECU_COMMON_IO_SCOPE_MAX][ECU_COMMON_IO_SLOTS_MAX];
+}ecu_config_common_io_role_t;
+
+typedef enum {
   ECU_CALCDATA_TYPE_GLOBAL = 0,
   ECU_CALCDATA_TYPE_BANK,
   ECU_CALCDATA_TYPE_CYLINDER,

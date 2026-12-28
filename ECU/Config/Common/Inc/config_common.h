@@ -18,9 +18,15 @@
 
 #ifdef CORE_CM7
 error_t ecu_config_common_init(ecu_core_ctx_t *ctx);
+void ecu_config_common_io_apply(const ecu_core_ctx_t *ctx);
 #endif /* CORE_CM7 */
 void ecu_config_common_ipc_init(void);
 void ecu_config_common_ipc_loop(void);
+
+/* Slot names are defined in versioned_io.h. Resolve again after applying calibration. */
+const ecu_config_common_io_role_t *ecu_config_common_get_io_role(ecu_core_calcdata_io_role_t role);
+error_t ecu_config_common_resolve_io(ecu_core_calcdata_io_role_t role, ecu_config_common_io_scope_t scope,
+    uint32_t slot, ecu_config_common_read_write_t read_write, uint32_t parameter, ecu_config_parameter_id_t *id);
 
 error_t ecu_config_common_get_entity_max(ecu_config_common_entity_t *entity_max);
 error_t ecu_config_common_get_entity_type_max(ecu_config_common_entity_t entity, ecu_config_common_entity_type_t *type_max);

@@ -158,6 +158,7 @@ typedef struct {
 
 typedef struct {
     ecu_config_common_shareable_layout_ctx_t layout;
+    ALIGNED_CACHE ecu_config_common_io_role_t io[CALCDATA_IO_ROLE_MAX];
 #ifdef CORE_CM7
     ALIGNED_CACHE ecu_config_common_virtual_ctx_t sources[ECU_COMMON_OVERALL_SOURCE_MAX];
 #endif /* CORE_CM7 */
@@ -268,7 +269,7 @@ error_t ecu_config_common_init(ecu_core_ctx_t *ctx)
   error_t err = E_OK;
 
   do {
-    BREAK_IF_ACTION(ctx == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(ctx == NULL || ctx->calibration == NULL, err = E_PARAM);
 
     memset(&ecu_config_common_ctx, 0, sizeof(ecu_config_common_ctx_t));
     ecu_config_common_ctx.config = &ecu_config_common_config;
@@ -297,6 +298,7 @@ error_t ecu_config_common_init(ecu_core_ctx_t *ctx)
       }
     }
 
+    ecu_config_common_io_apply(ctx);
     ecu_config_common_ctx.params_allocated = 0;
     ecu_config_common_ctx.params_free = ECU_CONFIG_PARAMETERS_MAX;
 
@@ -309,7 +311,114 @@ error_t ecu_config_common_init(ecu_core_ctx_t *ctx)
 
   return err;
 }
+
+STATIC_ASSERT(ECU_COMMON_IO_SCOPE_MAX == ECU_BANK_MAX + 1u, "Common IO bank count");
+
+#define ECU_COMMON_IO_GLOBAL(ROLE, ENTITY, TYPE, FIELD) \
+  do { \
+    STATIC_ASSERT(ECU_CONFIG_IO_##ROLE##_MAX <= ECU_COMMON_IO_SLOTS_MAX, "Common IO slot count"); \
+    binding = &roles[CALCDATA_IO_ROLE_##ROLE]; \
+    binding->entity = ECU_COMMON_ENTITY_##ENTITY; \
+    binding->type = ECU_##ENTITY##_TYPE_##TYPE; \
+    binding->slots = ECU_CONFIG_IO_##ROLE##_MAX; \
+    binding->scopes = 1u; \
+    for(uint32_t i = 0; i < binding->slots; i++) { \
+      instance = io->global.FIELD[i]; \
+      binding->instance[ECU_COMMON_IO_SHARED][i] = instance < ECU_##ENTITY##_##TYPE##_MAX ? instance : ECU_ENTITY_NONE; \
+    } \
+  } while(0)
+
+#define ECU_COMMON_IO_BANKED(ROLE, ENTITY, TYPE, FIELD) \
+  do { \
+    ECU_COMMON_IO_GLOBAL(ROLE, ENTITY, TYPE, common.FIELD); \
+    binding->scopes = ECU_COMMON_IO_SCOPE_MAX; \
+    for(ecu_bank_t b = 0; b < ECU_BANK_MAX; b++) { \
+      for(uint32_t i = 0; i < binding->slots; i++) { \
+        instance = binding->instance[ECU_COMMON_IO_SHARED][i]; \
+        if(instance == ECU_ENTITY_NONE) { \
+          instance = io->banks[b].common.FIELD[i]; \
+        } \
+        binding->instance[ECU_COMMON_IO_BANK_1 + b][i] = b < banks && instance < ECU_##ENTITY##_##TYPE##_MAX ? instance : ECU_ENTITY_NONE; \
+      } \
+    } \
+  } while(0)
+
+void ecu_config_common_io_apply(const ecu_core_ctx_t *ctx)
+{
+  const ecu_config_io_banked_t *io = &ctx->calibration->io.banked;
+  const uint32_t banks = ctx->calibration->cylinders.banks_count;
+  ecu_config_common_io_role_t *roles = ecu_config_common_ctx.shareable.io;
+  ecu_config_common_io_role_t *binding;
+  uint32_t instance;
+
+  ECU_COMMON_IO_GLOBAL(APS, SENSOR, APS, sensor_aps);
+  ECU_COMMON_IO_GLOBAL(CKP, SENSOR, CKP, sensor_ckp);
+  ECU_COMMON_IO_GLOBAL(ECT, SENSOR, TEMPERATURE, sensor_ect);
+  ECU_COMMON_IO_GLOBAL(OPS, SENSOR, PRESSURE, sensor_ops);
+  ECU_COMMON_IO_GLOBAL(OTS, SENSOR, TEMPERATURE, sensor_ots);
+  ECU_COMMON_IO_GLOBAL(VSS, SENSOR, VSS, sensor_vss);
+  ECU_COMMON_IO_GLOBAL(BPS, SENSOR, PRESSURE, sensor_bps);
+  ECU_COMMON_IO_BANKED(CMP, SENSOR, CMP, sensor_cmp);
+  ECU_COMMON_IO_BANKED(EGT, SENSOR, EGT, sensor_egt);
+  ECU_COMMON_IO_BANKED(IAT, SENSOR, TEMPERATURE, sensor_iat);
+  ECU_COMMON_IO_BANKED(MAF, SENSOR, MAF, sensor_maf);
+  ECU_COMMON_IO_BANKED(MAP, SENSOR, PRESSURE, sensor_map);
+  ECU_COMMON_IO_BANKED(TPS, SENSOR, TPS, sensor_tps);
+  ECU_COMMON_IO_BANKED(FPS, SENSOR, PRESSURE, sensor_fps);
+  ECU_COMMON_IO_BANKED(FTS, SENSOR, TEMPERATURE, sensor_fts);
+  ECU_COMMON_IO_BANKED(STEPPER, DEVICE, STEPPER, device_stepper);
+  ECU_COMMON_IO_BANKED(WBO2, DEVICE, WBO2, device_wbo2);
+  ECU_COMMON_IO_GLOBAL(COOLINGFAN, MODULE, COOLINGFAN, module_coolingfan);
+  ECU_COMMON_IO_GLOBAL(IGNPOWER, MODULE, IGNPOWER, module_ignpower);
+  ECU_COMMON_IO_BANKED(ETC, MODULE, ETC, module_etc);
+  ECU_COMMON_IO_BANKED(VVT, MODULE, VVT, module_vvt);
+  ECU_COMMON_IO_BANKED(WGCV, MODULE, WGCV, module_wgcv);
+}
+
+#undef ECU_COMMON_IO_GLOBAL
+#undef ECU_COMMON_IO_BANKED
 #endif /* CORE_CM7 */
+
+const ecu_config_common_io_role_t *ecu_config_common_get_io_role(ecu_core_calcdata_io_role_t role)
+{
+  RETURN_IF(role >= CALCDATA_IO_ROLE_MAX, NULL);
+#ifdef CORE_CM7
+  return &ecu_config_common_ctx.shareable.io[role];
+#else
+  RETURN_IF(!ecu_config_common_ctx.ipc_initialized, NULL);
+  return &ecu_config_common_ctx.sharedmemory->io[role];
+#endif
+}
+
+error_t ecu_config_common_resolve_io(ecu_core_calcdata_io_role_t role, ecu_config_common_io_scope_t scope,
+    uint32_t slot, ecu_config_common_read_write_t read_write, uint32_t parameter, ecu_config_parameter_id_t *id)
+{
+  const ecu_config_common_io_role_t *binding;
+  ecu_config_parameter_id_t resolved = {0};
+  uint32_t index;
+  uint32_t instance;
+  error_t err;
+
+  RETURN_IF(id == NULL || role >= CALCDATA_IO_ROLE_MAX || read_write >= ECU_COMMON_READ_WRITE_MAX, E_PARAM);
+  RETURN_IF(parameter > UINT16_MAX, E_PARAM);
+  binding = ecu_config_common_get_io_role(role);
+  RETURN_IF(binding == NULL || binding->slots == 0u, E_NOTRDY);
+  RETURN_IF(slot >= binding->slots || slot >= ECU_COMMON_IO_SLOTS_MAX, E_PARAM);
+  RETURN_IF(scope >= binding->scopes || scope >= ECU_COMMON_IO_SCOPE_MAX, E_PARAM);
+  instance = binding->instance[scope][slot];
+  RETURN_IF(instance == ECU_ENTITY_NONE, E_NOTRDY);
+
+  resolved.bitfield.entity = binding->entity;
+  resolved.bitfield.type = binding->type;
+  resolved.bitfield.instance = instance;
+  resolved.bitfield.parameter = parameter;
+  resolved.bitfield.read_write = read_write;
+  err = ecu_config_common_get_parameter_index_by_id(resolved, &index);
+  RETURN_IF(err != E_OK, err);
+  *id = resolved;
+
+  return E_OK;
+}
 
 void ecu_config_common_ipc_init(void)
 {
@@ -385,14 +494,17 @@ void ecu_config_common_ipc_init(void)
 
 void ecu_config_common_ipc_loop(void)
 {
+#ifdef CORE_CM7
+  const uint32_t bytes = offsetof(ecu_config_common_shareable_ctx_t, align) - offsetof(ecu_config_common_shareable_ctx_t, io);
+#endif /* CORE_CM7 */
   error_t err = E_OK;
 
   do {
     BREAK_IF(ecu_config_common_ctx.ipc_initialized != true);
 
 #ifdef CORE_CM7
-    CacheClean(&ecu_config_common_ctx.shareable.sources, sizeof(ecu_config_common_ctx.shareable.sources));
-    err = ecu_config_common_mdma_copy(ecu_config_common_ctx.sharedmemory->sources, &ecu_config_common_ctx.shareable.sources, sizeof(ecu_config_common_ctx.shareable.sources));
+    CacheClean(ecu_config_common_ctx.shareable.io, bytes);
+    err = ecu_config_common_mdma_copy(ecu_config_common_ctx.sharedmemory->io, ecu_config_common_ctx.shareable.io, bytes);
     if(err != E_OK) {
       // TODO: do we readlly need this?
       //memcpy(ecu_config_common_ctx.sharedmemory, &ecu_config_common_ctx.shareable, sizeof(ecu_config_common_shareable_ctx_t));
