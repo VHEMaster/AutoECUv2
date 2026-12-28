@@ -309,9 +309,9 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
                 ignition_advance_gr_cy[cy] = runtime_gr->advance_cy[cy];
                 ignition_advance_gr_accept_vs_requested = ignition_advance_gr_requested - ignition_advance_gr_cy[cy];
                 if(ignition_advance_gr_accept_vs_requested > 0.0f) {
-                  ignition_advance_gr_adder = group_config->advance_slew_rate_earlier;
+                  ignition_advance_gr_adder = group_config->advance_slew_rate_advance;
                 } else if(ignition_advance_gr_accept_vs_requested < 0.0f) {
-                  ignition_advance_gr_adder = -group_config->advance_slew_rate_later;
+                  ignition_advance_gr_adder = -group_config->advance_slew_rate_retard;
                 } else {
                   ignition_advance_gr_adder = 0.0f;
                 }

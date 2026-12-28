@@ -53,8 +53,8 @@ static const ignition_config_t ecu_timings_ignition_config_default = {
             },
             .advance_add = 0.0f,
             .advance_slew_rate_mode = IGNITION_CONFIG_GROUP_ADVANCE_SLEW_RATE_MODE_BY_SECOND,
-            .advance_slew_rate_earlier = 50.0f,
-            .advance_slew_rate_later = 1000.0f,
+            .advance_slew_rate_advance = 200.0f,
+            .advance_slew_rate_retard = 1000.0f,
             .voltage_to_saturation_time = {
                 .items = 8,
                 .input = {
@@ -105,8 +105,8 @@ static const ignition_config_t ecu_timings_ignition_config_default = {
             },
             .advance_add = 0.0f,
             .advance_slew_rate_mode = IGNITION_CONFIG_GROUP_ADVANCE_SLEW_RATE_MODE_BY_SECOND,
-            .advance_slew_rate_earlier = 50.0f,
-            .advance_slew_rate_later = 1000.0f,
+            .advance_slew_rate_advance = 50.0f,
+            .advance_slew_rate_retard = 1000.0f,
             .voltage_to_saturation_time = {
                 .items = 8,
                 .input = {
@@ -157,8 +157,8 @@ static const ignition_config_t ecu_timings_ignition_config_default = {
             },
             .advance_add = 0.0f,
             .advance_slew_rate_mode = IGNITION_CONFIG_GROUP_ADVANCE_SLEW_RATE_MODE_BY_SECOND,
-            .advance_slew_rate_earlier = 50.0f,
-            .advance_slew_rate_later = 1000.0f,
+            .advance_slew_rate_advance = 50.0f,
+            .advance_slew_rate_retard = 1000.0f,
             .voltage_to_saturation_time = {
                 .items = 8,
                 .input = {

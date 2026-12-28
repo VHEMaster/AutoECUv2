@@ -83,8 +83,8 @@ typedef struct {
 
     float advance_add;
     ignition_config_group_advance_slew_rate_mode_t advance_slew_rate_mode;
-    float advance_slew_rate_earlier;
-    float advance_slew_rate_later;
+    float advance_slew_rate_advance;
+    float advance_slew_rate_retard;
     ignition_config_relation_t voltage_to_saturation_time;
     ignition_config_relation_t rpm_to_saturation_mult;
     float distributor_dutycycle;
