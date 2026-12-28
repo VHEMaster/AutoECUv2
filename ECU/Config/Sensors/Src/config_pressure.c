@@ -17,90 +17,79 @@ typedef struct {
 }ecu_sensors_pressure_preset_t;
 
 /* Parameters for sensor Bosch 0281006059 :
-    .signal_to_value[PRESSURE_SIGNAL_MODE_VOLTAGE] = {
+    .signal_voltage_offset_gain = {
         .input_low = 0.150f,
         .input_high = 4.800f,
-        .input_step = 5.0f / 256,
         .gain = 0.8773f,
         .offset = 0.071f,
     },
 */
 
 /* Parameters for sensor Bosch 0261230119 :
-    .signal_to_value[PRESSURE_SIGNAL_MODE_VOLTAGE] = {
+    .signal_voltage_offset_gain = {
         .input_low = 0.150f,
         .input_high = 4.900f,
-        .input_step = 5.0f / 256,
         .gain = 0.659f,
         .offset = -0.064f,
     },
 */
 
 static const pressure_config_t ecu_sensors_map_config_default = {
-    .signal_to_value[PRESSURE_SIGNAL_MODE_VOLTAGE] = {
+    .signal_voltage_offset_gain = {
         .input_low = 0.05f,
         .input_high = 5.00f,
-        .input_step = 5.0f / 256,
         .gain = 0.19f,
         .offset = 0.10f,
     },
     .boot_time = 100 * TIME_US_IN_MS,
-    .signal_mode = PRESSURE_SIGNAL_MODE_VOLTAGE,
-    .calc_mode = PRESSURE_CALC_MODE_OFFSET_GAIN,
+    .calc_mode = PRESSURE_CALC_MODE_VOLTAGE_OFFSET_GAIN,
 };
 
 static const pressure_config_t ecu_sensors_ops_config_default = {
-    .signal_to_value[PRESSURE_SIGNAL_MODE_RESISTANCE] = {
-        .table = {
-            .items = 20,
-            .input = {
-                0.0f, 3.0f, 4.1f, 7.6f,
-                11.9f, 16.4f, 23.1f, 28.5f,
-                31.7f, 35.2f, 39.9f, 48.3f,
-                56.6f, 65.0, 81.0f, 97.0f,
-                115.0f, 132.0f, 150.0f, 160.0f
-            },
-            .output = {
-                0.0f, 0.0f, 0.4f, 0.6f,
-                0.8f, 1.0f, 1.4f, 1.8f,
-                2.0f, 2.2f, 2.5f, 3.0f,
-                3.5f, 4.0f, 5.0f, 6.0f,
-                7.0f, 8.0f, 9.0f, 10.0f
-            },
+    .signal_resistance_to_value = {
+        .items = 20,
+        .input = {
+            0.0f, 3.0f, 4.1f, 7.6f,
+            11.9f, 16.4f, 23.1f, 28.5f,
+            31.7f, 35.2f, 39.9f, 48.3f,
+            56.6f, 65.0, 81.0f, 97.0f,
+            115.0f, 132.0f, 150.0f, 160.0f
+        },
+        .output = {
+            0.0f, 0.0f, 0.4f, 0.6f,
+            0.8f, 1.0f, 1.4f, 1.8f,
+            2.0f, 2.2f, 2.5f, 3.0f,
+            3.5f, 4.0f, 5.0f, 6.0f,
+            7.0f, 8.0f, 9.0f, 10.0f
         },
         .input_low = 1.5f,
         .input_high = 200,
     },
-    .signal_to_value[PRESSURE_SIGNAL_MODE_VOLTAGE] = {
-        .table = {
-            .items = 4,
-            .input = {
-                0.0f, 0.5f, 2.5f, 4.5f, 5.0f
-            },
-            .output = {
-                0.0f, 0.0f, 5.0f, 10.0f, 10.0f
-            },
+    .signal_voltage_to_value = {
+        .items = 5,
+        .input = {
+            0.0f, 0.5f, 2.5f, 4.5f, 5.0f
+        },
+        .output = {
+            0.0f, 0.0f, 5.0f, 10.0f, 10.0f
         },
         .input_low = 0.4f,
         .input_high = 4.8f,
     },
     .slew_rate = 10.0f,
     .boot_time = 100 * TIME_US_IN_MS,
-    .signal_mode = PRESSURE_SIGNAL_MODE_VOLTAGE,
-    .calc_mode = PRESSURE_CALC_MODE_TABLE_REF_VALUE,
+    .calc_mode = PRESSURE_CALC_MODE_VOLTAGE_REF_TABLE,
 };
 
 static const pressure_config_t ecu_sensors_fps_config_default = {
-    .signal_to_value[PRESSURE_SIGNAL_MODE_VOLTAGE] = {
+    .signal_voltage_offset_gain = {
         .input_low = 0.150f,
         .input_high = 4.900f,
-        .input_step = 5.0f / 256,
         .gain = 2.5f,
         .offset = -1.25f,
     },
     .boot_time = 100 * TIME_US_IN_MS,
-    .signal_mode = PRESSURE_SIGNAL_MODE_VOLTAGE,
-    .calc_mode = PRESSURE_CALC_MODE_OFFSET_GAIN,
+    .calc_mode = PRESSURE_CALC_MODE_VOLTAGE_OFFSET_GAIN,
 };
 
 static const ecu_sensors_pressure_preset_t ecu_sensors_pressure_presets[ECU_SENSOR_PRESSURE_MAX] = {

@@ -21,39 +21,47 @@ typedef enum {
 #define PRESSURE_RELATION_ITEMS_MIN    4
 
 typedef enum {
-  PRESSURE_SIGNAL_MODE_VOLTAGE = 0,
-  PRESSURE_SIGNAL_MODE_FREQUENCY,
-  PRESSURE_SIGNAL_MODE_RESISTANCE,
-  PRESSURE_SIGNAL_MODE_MAX
-}pressure_config_signal_mode_t;
-
-typedef enum {
-  PRESSURE_CALC_MODE_TABLE_REF_VALUE = 0,
-  PRESSURE_CALC_MODE_TABLE_VALUE,
-  PRESSURE_CALC_MODE_OFFSET_GAIN,
+  PRESSURE_CALC_MODE_VOLTAGE_STEP_TABLE = 0,
+  PRESSURE_CALC_MODE_VOLTAGE_REF_TABLE,
+  PRESSURE_CALC_MODE_FREQUENCY_REF_TABLE,
+  PRESSURE_CALC_MODE_VOLTAGE_OFFSET_GAIN,
+  PRESSURE_CALC_MODE_FREQUENCY_OFFSET_GAIN,
+  PRESSURE_CALC_MODE_RESISTANCE_REF_TABLE,
   PRESSURE_CALC_MODE_MAX
 }pressure_config_calc_mode_t;
 
 typedef struct {
     uint32_t items;
-    float input[PRESSURE_RELATION_ITEMS_MAX];
     float output[PRESSURE_RELATION_ITEMS_MAX];
-}pressure_config_relation_t;
-
-typedef struct {
-    pressure_config_relation_t table;
+    float input_step;
     float input_low;
     float input_high;
-    float input_step;
+}pressure_config_step_t;
+
+typedef struct {
+    uint32_t items;
+    float input[PRESSURE_RELATION_ITEMS_MAX];
+    float output[PRESSURE_RELATION_ITEMS_MAX];
+    float input_low;
+    float input_high;
+}pressure_config_ref_t;
+
+typedef struct {
     float gain;
     float offset;
-}pressure_config_signal_mode_cfg_t;
+    float input_low;
+    float input_high;
+}pressure_config_gain_t;
 
 typedef struct {
     bool enabled;
-    pressure_config_signal_mode_t signal_mode;
     pressure_config_calc_mode_t calc_mode;
-    pressure_config_signal_mode_cfg_t signal_to_value[PRESSURE_SIGNAL_MODE_MAX];
+    pressure_config_step_t signal_step_voltage_to_value;
+    pressure_config_ref_t signal_voltage_to_value;
+    pressure_config_ref_t signal_frequency_to_value;
+    pressure_config_gain_t signal_voltage_offset_gain;
+    pressure_config_gain_t signal_frequency_voltage_gain;
+    pressure_config_ref_t signal_resistance_to_value;
     float slew_rate;
 
     time_delta_us_t boot_time;

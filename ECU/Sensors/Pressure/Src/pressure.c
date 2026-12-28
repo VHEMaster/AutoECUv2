@@ -6,9 +6,9 @@
  */
 
 #include "pressure.h"
-#include "compiler.h"
+#include "common.h"
 #include "interpolation.h"
-#include <string.h>
+#include "math_misc.h"
 
 error_t pressure_init(pressure_ctx_t *ctx, const pressure_init_ctx_t *init_ctx)
 {
@@ -27,34 +27,54 @@ error_t pressure_init(pressure_ctx_t *ctx, const pressure_init_ctx_t *init_ctx)
   return err;
 }
 
+STATIC_INLINE bool pressure_is_frequency(pressure_config_calc_mode_t mode)
+{
+  return mode == PRESSURE_CALC_MODE_FREQUENCY_REF_TABLE || mode == PRESSURE_CALC_MODE_FREQUENCY_OFFSET_GAIN;
+}
+
+static error_t pressure_validate(const pressure_config_t *config)
+{
+  uint32_t items;
+  const float *axis = NULL;
+
+  RETURN_IF(config->calc_mode >= PRESSURE_CALC_MODE_MAX, E_PARAM);
+  RETURN_IF(!config->enabled, E_OK);
+
+  switch(config->calc_mode) {
+    case PRESSURE_CALC_MODE_VOLTAGE_STEP_TABLE:
+      RETURN_IF(!(config->signal_step_voltage_to_value.input_step > 0.0f), E_PARAM);
+      items = config->signal_step_voltage_to_value.items;
+      break;
+    case PRESSURE_CALC_MODE_VOLTAGE_REF_TABLE:
+      axis = config->signal_voltage_to_value.input;
+      items = config->signal_voltage_to_value.items;
+      break;
+    case PRESSURE_CALC_MODE_FREQUENCY_REF_TABLE:
+      axis = config->signal_frequency_to_value.input;
+      items = config->signal_frequency_to_value.items;
+      break;
+    case PRESSURE_CALC_MODE_RESISTANCE_REF_TABLE:
+      axis = config->signal_resistance_to_value.input;
+      items = config->signal_resistance_to_value.items;
+      break;
+    default:
+      return E_OK;
+  }
+
+  RETURN_IF(items < PRESSURE_RELATION_ITEMS_MIN || items > PRESSURE_RELATION_ITEMS_MAX, E_PARAM);
+  RETURN_IF(axis != NULL && !math_axis_is_increasing(axis, items), E_PARAM);
+
+  return E_OK;
+}
+
 static void pressure_gpio_input_cb(ecu_gpio_input_pin_t pin, ecu_gpio_input_level_t level, void *usrdata)
 {
   pressure_ctx_t *ctx = (pressure_ctx_t *)usrdata;
-  if(ctx == NULL || !ctx->configured || ctx->config.signal_mode != PRESSURE_SIGNAL_MODE_FREQUENCY) {
+  if(ctx == NULL || !ctx->configured || !pressure_is_frequency(ctx->config.calc_mode)) {
     return;
   }
 
-  time_us_t now = time_now_us();
-  uint8_t index = ctx->input_freq_index;
-  if(level == ECU_IN_LEVEL_LOW) {
-    index = 0;
-  } else if(level == ECU_IN_LEVEL_HIGH) {
-    index = 1;
-  }
-
-  time_us_t previous = ctx->input_freq_times[index];
-  time_delta_us_t delta = time_diff(now, previous);
-  if(previous == 0 || delta >= PRESSURE_FREQ_TIMEOUT_US) {
-    ctx->input_freq_values[index] = 0.0f;
-  } else if(delta > 0) {
-    ctx->input_freq_values[index] = (float)TIME_US_IN_S / (float)delta;
-  }
-
-  ctx->input_freq_times[index] = now;
-  if(++ctx->input_freq_index >= PRESSURE_FREQ_ITEMS_COUNT) {
-    ctx->input_freq_index = 0;
-  }
-  ctx->freq_last_time = now;
+  input_frequency_capture(&ctx->frequency, level);
 }
 
 error_t pressure_configure(pressure_ctx_t *ctx, const pressure_config_t *config)
@@ -64,18 +84,10 @@ error_t pressure_configure(pressure_ctx_t *ctx, const pressure_config_t *config)
 
   do {
     BREAK_IF_ACTION(ctx == NULL || config == NULL, err = E_PARAM);
-    BREAK_IF_ACTION((unsigned)config->signal_mode >= PRESSURE_SIGNAL_MODE_MAX, err = E_PARAM);
-    BREAK_IF_ACTION((unsigned)config->calc_mode >= PRESSURE_CALC_MODE_MAX, err = E_PARAM);
-
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
 
-    if(config->enabled && config->calc_mode != PRESSURE_CALC_MODE_OFFSET_GAIN) {
-      const pressure_config_signal_mode_cfg_t *signal = &config->signal_to_value[config->signal_mode];
-      BREAK_IF_ACTION(signal->table.items < PRESSURE_RELATION_ITEMS_MIN ||
-          signal->table.items > PRESSURE_RELATION_ITEMS_MAX, err = E_PARAM);
-      BREAK_IF_ACTION(config->calc_mode == PRESSURE_CALC_MODE_TABLE_VALUE &&
-          !(signal->input_step > 0.0f), err = E_PARAM);
-    }
+    err = pressure_validate(config);
+    BREAK_IF(err != E_OK);
 
     if(ctx->configured == true) {
       err = pressure_reset(ctx);
@@ -96,15 +108,18 @@ error_t pressure_configure(pressure_ctx_t *ctx, const pressure_config_t *config)
       BREAK_IF(err != E_OK);
       ctx->pin_locked = true;
 
-      switch(ctx->config.signal_mode) {
-        case PRESSURE_SIGNAL_MODE_VOLTAGE:
-        case PRESSURE_SIGNAL_MODE_RESISTANCE:
+      switch(ctx->config.calc_mode) {
+        case PRESSURE_CALC_MODE_VOLTAGE_STEP_TABLE:
+        case PRESSURE_CALC_MODE_VOLTAGE_REF_TABLE:
+        case PRESSURE_CALC_MODE_VOLTAGE_OFFSET_GAIN:
+        case PRESSURE_CALC_MODE_RESISTANCE_REF_TABLE:
           err = ecu_config_gpio_input_set_mode(ctx->config.input_pin, ECU_GPIO_INPUT_TYPE_ANALOG);
           BREAK_IF(err != E_OK);
           err = ecu_config_gpio_input_register_callback(ctx->config.input_pin, NULL);
           BREAK_IF(err != E_OK);
           break;
-        case PRESSURE_SIGNAL_MODE_FREQUENCY:
+        case PRESSURE_CALC_MODE_FREQUENCY_REF_TABLE:
+        case PRESSURE_CALC_MODE_FREQUENCY_OFFSET_GAIN:
           err = ecu_config_gpio_input_has_mode_support(ctx->config.input_pin, ECU_GPIO_INPUT_TYPE_CAPTURE, &support);
           BREAK_IF(err != E_OK);
           if(support != false) {
@@ -158,12 +173,9 @@ error_t pressure_reset(pressure_ctx_t *ctx)
     ctx->configured = false;
     ctx->started = false;
     ctx->sampled = false;
-    ctx->input_freq_index = 0;
-    ctx->freq_last_time = 0;
     ctx->diag.data = 0;
     memset(&ctx->data, 0, sizeof(ctx->data));
-    memset(ctx->input_freq_times, 0, sizeof(ctx->input_freq_times));
-    memset(ctx->input_freq_values, 0, sizeof(ctx->input_freq_values));
+    memset(&ctx->frequency, 0, sizeof(ctx->frequency));
 
     if(ctx->pin_locked == true) {
       (void)ecu_config_gpio_input_register_callback(ctx->config.input_pin, NULL);
@@ -176,46 +188,71 @@ error_t pressure_reset(pressure_ctx_t *ctx)
   return err;
 }
 
-static bool pressure_get_frequency(pressure_ctx_t *ctx, time_us_t now, float *input_value)
+static float pressure_calculate(const pressure_config_t *config, float input, float *low, float *high)
 {
-  float sum = 0.0f;
-  uint8_t count = 0;
+  const pressure_config_step_t *step = &config->signal_step_voltage_to_value;
+  const pressure_config_ref_t *ref;
+  const pressure_config_gain_t *gain;
 
-  if(time_diff(now, ctx->freq_last_time) < PRESSURE_FREQ_TIMEOUT_US) {
-    for(uint8_t i = 0; i < PRESSURE_FREQ_ITEMS_COUNT; i++) {
-      float frequency = ctx->input_freq_values[i];
-      if(frequency > 0.0f && time_diff(now, ctx->input_freq_times[i]) < PRESSURE_FREQ_TIMEOUT_US) {
-        sum += frequency;
-        count++;
-      }
-    }
+  switch(config->calc_mode) {
+    case PRESSURE_CALC_MODE_VOLTAGE_STEP_TABLE:
+      *low = step->input_low;
+      *high = step->input_high;
+      return math_interpolate_1d_step(input, step->input_step, step->output, step->items);
+    case PRESSURE_CALC_MODE_VOLTAGE_REF_TABLE:
+      ref = &config->signal_voltage_to_value;
+      break;
+    case PRESSURE_CALC_MODE_FREQUENCY_REF_TABLE:
+      ref = &config->signal_frequency_to_value;
+      break;
+    case PRESSURE_CALC_MODE_RESISTANCE_REF_TABLE:
+      ref = &config->signal_resistance_to_value;
+      break;
+    case PRESSURE_CALC_MODE_VOLTAGE_OFFSET_GAIN:
+    case PRESSURE_CALC_MODE_FREQUENCY_OFFSET_GAIN:
+      gain = pressure_is_frequency(config->calc_mode) ? &config->signal_frequency_voltage_gain :
+          &config->signal_voltage_offset_gain;
+      *low = gain->input_low;
+      *high = gain->input_high;
+      return input * gain->gain + gain->offset;
+    default:
+      *low = 1.0f;
+      *high = -1.0f;
+      return 0.0f;
   }
 
-  *input_value = count > 0 ? sum / count : 0.0f;
-  ctx->diag.bits.freq_no_signal = count == 0;
-  return count != 0;
+  *low = ref->input_low;
+  *high = ref->input_high;
+  
+  return math_interpolate_1d_direct(input, ref->input, ref->output, ref->items);
 }
 
 void pressure_loop_slow(pressure_ctx_t *ctx)
 {
+  time_us_t now;
+  float input_value, input_low, input_high, value;
+  float old_value, allowed_rate;
+  bool signal_present = true;
+  bool low, high, frequency;
+  input_value_t analog;
+  error_t err;
+
   if(ctx == NULL || !ctx->configured) {
     return;
   }
 
-  time_us_t now = time_now_us();
+  now = time_now_us();
   if(!ctx->started) {
     ctx->started = time_diff(now, ctx->startup_time) > ctx->config.boot_time;
     return;
   }
 
-  const pressure_config_signal_mode_cfg_t *signal = &ctx->config.signal_to_value[ctx->config.signal_mode];
-  float input_value;
-  bool signal_present = true;
-  if(ctx->config.signal_mode == PRESSURE_SIGNAL_MODE_FREQUENCY) {
-    signal_present = pressure_get_frequency(ctx, now, &input_value);
+  frequency = pressure_is_frequency(ctx->config.calc_mode);
+  if(frequency) {
+    signal_present = input_frequency_read(&ctx->frequency, &input_value);
+    ctx->diag.bits.freq_no_signal = !signal_present;
   } else {
-    input_value_t analog;
-    error_t err = input_get_value(ctx->input_id, &analog, NULL);
+    err = input_get_value(ctx->input_id, &analog, NULL);
     if(err != E_OK && err != E_AGAIN) {
       ctx->data.valid = false;
       return;
@@ -223,9 +260,10 @@ void pressure_loop_slow(pressure_ctx_t *ctx)
     input_value = (float)analog * INPUTS_ANALOG_MULTIPLIER_R;
   }
 
-  bool low = signal_present && input_value < signal->input_low;
-  bool high = signal_present && input_value > signal->input_high;
-  if(ctx->config.signal_mode == PRESSURE_SIGNAL_MODE_FREQUENCY) {
+  value = pressure_calculate(&ctx->config, input_value, &input_low, &input_high);
+  low = signal_present && input_value < input_low;
+  high = signal_present && input_value > input_high;
+  if(frequency) {
     ctx->diag.bits.freq_low |= low;
     ctx->diag.bits.freq_high |= high;
   } else {
@@ -233,33 +271,9 @@ void pressure_loop_slow(pressure_ctx_t *ctx)
     ctx->diag.bits.level_high |= high;
   }
 
-  float value;
-  switch(ctx->config.calc_mode) {
-    case PRESSURE_CALC_MODE_TABLE_REF_VALUE:
-      value = math_interpolate_1d_direct(input_value, signal->table.input, signal->table.output, signal->table.items);
-      break;
-    case PRESSURE_CALC_MODE_TABLE_VALUE: {
-      uint32_t last = signal->table.items - 1;
-      float position = CLAMPF(input_value / signal->input_step, 0.0f, (float)last);
-      uint32_t index = (uint32_t)position;
-      sMathInterpolateInput interpolation = {
-          .indexes = {index, MIN(index + 1, last)},
-          .mult = position - index,
-      };
-      value = math_interpolate_1d(&interpolation, signal->table.output);
-      break;
-    }
-    case PRESSURE_CALC_MODE_OFFSET_GAIN:
-      value = input_value * signal->gain + signal->offset;
-      break;
-    default:
-      ctx->data.valid = false;
-      return;
-  }
-
   if(signal_present && ctx->sampled && ctx->config.slew_rate > 0.0f) {
-    float old_value = ctx->data.pressure;
-    float allowed_rate = ctx->config.slew_rate * ((float)time_diff(now, ctx->poll_time) * 0.000001f);
+    old_value = ctx->data.pressure;
+    allowed_rate = ctx->config.slew_rate * ((float)time_diff(now, ctx->poll_time) * 0.000001f);
     value = old_value + CLAMPF(value - old_value, -allowed_rate, allowed_rate);
   }
 
