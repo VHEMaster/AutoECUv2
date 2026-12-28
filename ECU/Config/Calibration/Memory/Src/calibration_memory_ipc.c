@@ -8,6 +8,13 @@
 #include <stddef.h>
 
 #ifdef CORE_CM7
+static volatile uint32_t write_count;
+
+uint32_t ecu_calibration_memory_get_write_count(void)
+{
+  return write_count;
+}
+
 error_t ecu_calibration_memory_access(ecu_calibration_memory_address_t address, uint32_t offset, void *response,
     const void *argument, uint32_t bytes)
 {
@@ -40,6 +47,10 @@ error_t ecu_calibration_memory_access(ecu_calibration_memory_address_t address, 
     }
 
   } while(0);
+
+  if(err == E_OK && argument != NULL && bytes > 0u) {
+    write_count++;
+  }
 
   return err;
 }

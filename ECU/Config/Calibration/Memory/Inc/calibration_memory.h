@@ -9,6 +9,10 @@
 
 #include "calibration_memory_types.h"
 
+#ifdef CORE_CM7
+uint32_t ecu_calibration_memory_get_write_count(void);
+#endif /* CORE_CM7 */
+
 error_t ecu_calibration_memory_get_count(ecu_calibration_memory_type_t type, uint32_t *count);
 error_t ecu_calibration_memory_get_instances(ecu_calibration_memory_type_t type, uint32_t *instances);
 error_t ecu_calibration_memory_address_validate(ecu_calibration_memory_address_t address);

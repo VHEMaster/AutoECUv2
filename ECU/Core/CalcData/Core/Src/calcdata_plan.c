@@ -11,6 +11,7 @@
 #include "calcdata_timings.h"
 #include "config_global.h"
 #include "config_common.h"
+#include "calibration_memory.h"
 
 #include "Air/calcdata_air.h"
 #include "EngineState/calcdata_engine_state.h"
@@ -37,6 +38,7 @@ static const ecu_core_calcdata_node_get_func_t node_getters[] = {
 
 static BSS_SECTION ecu_core_calcdata_scheduler_t scheduler;
 static BSS_SECTION ecu_config_cylinders_t requested;
+static BSS_SECTION uint32_t plan_write_count;
 
 static error_t calcdata_plan_register(ecu_core_ctx_t *ctx)
 {
@@ -75,7 +77,8 @@ static error_t calcdata_plan_build(ecu_core_ctx_t *ctx, const ecu_config_cylinde
   error_t err;
   uint32_t prim;
 
-  // Remember failed attempts too. Do not rebuild the same invalid graph on every tick.
+  // A failed plan may depend on calibration outside the cylinder setup.
+  plan_write_count = ecu_calibration_memory_get_write_count();
   requested = *topology;
   ctx->plan_topology = topology;
   memset(&scheduler, 0, sizeof(scheduler));
@@ -129,7 +132,8 @@ void calcdata_plan_check_topology(ecu_core_ctx_t *ctx)
   const ecu_config_cylinders_t topology = ctx->calibration->cylinders;
 
   if(topology.banks_count != requested.banks_count || topology.cylinders_count != requested.cylinders_count ||
-      memcmp(&topology.setup, &requested.setup, sizeof(topology.setup)) != 0) {
+      memcmp(&topology.setup, &requested.setup, sizeof(topology.setup)) != 0 ||
+      (!calcdata_plan_is_ready() && plan_write_count != ecu_calibration_memory_get_write_count())) {
     (void)calcdata_plan_build(ctx, &topology);
   }
 }
