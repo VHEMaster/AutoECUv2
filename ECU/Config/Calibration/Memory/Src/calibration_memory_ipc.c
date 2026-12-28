@@ -47,6 +47,21 @@ error_t ecu_calibration_memory_access(ecu_calibration_memory_address_t address, 
     err = ecu_calibration_memory_resolve(address, calibration, &view);
     BREAK_IF(err != E_OK);
 
+    if(address.bitfield.type == ECU_CALIBRATION_MEMORY_TYPE_TABLE_COMMON &&
+        (address.bitfield.index == CALCDATA_TABLE_VE_MAP || address.bitfield.index == CALCDATA_TABLE_VE_TPS)) {
+      uint32_t revision = ecu_adaptation_base_revision(address.bitfield.index);
+
+      if(argument == NULL && bytes > 0 && offset <= size && bytes > size - offset) {
+        BREAK_IF_ACTION(bytes - (size - offset) > sizeof(revision), err = E_PARAM);
+        if(offset < size) {
+          err = ecu_calibration_memory_table_read(&view, offset, response, size - offset);
+          BREAK_IF(err != E_OK);
+        }
+        memcpy((uint8_t *)response + size - offset, &revision, bytes - (size - offset));
+        break;
+      }
+      size += sizeof(revision);
+    }
     if(argument != NULL) {
       BREAK_IF_ACTION(!ecu_storage_acquire(), err = E_AGAIN);
       err = ecu_calibration_memory_table_write(&view, &calibration->tables, offset, argument, bytes);

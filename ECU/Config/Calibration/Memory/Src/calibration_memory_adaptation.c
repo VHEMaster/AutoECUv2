@@ -1,6 +1,7 @@
 #ifdef CORE_CM7
 #include "calibration_memory_private.h"
 #include "config_adaptation.h"
+#include "core.h"
 #include "config_storage.h"
 #include "config_tables.h"
 #include <stddef.h>
@@ -281,6 +282,151 @@ static error_t adaptation_reset_group(ecu_calibration_memory_address_t address, 
   return err;
 }
 
+uint32_t ecu_adaptation_base_revision(ecu_config_calcdata_table_common_t id)
+{
+  switch(id) {
+    case CALCDATA_TABLE_VE_MAP:
+      return revisions.base[0];
+    case CALCDATA_TABLE_VE_TPS:
+      return revisions.base[1];
+    default:
+      return 0;
+  }
+}
+
+static error_t adaptation_merge(ecu_calibration_memory_address_t address, bool group, bool commit)
+{
+  ecu_adaptation_page_t pages[ECU_CYLINDER_MAX];
+  const ecu_config_cylinders_t *topology;
+  uint32_t selected = address.bitfield.instance;
+  uint32_t count, cells;
+  float correction, residual, value;
+  bool multiply;
+  error_t err;
+
+  core_get_topology(&topology);
+  switch(address.bitfield.type) {
+    case ECU_CALIBRATION_MEMORY_TYPE_ADAPTATION_BANK:
+      count = topology->banks_count;
+      break;
+    case ECU_CALIBRATION_MEMORY_TYPE_ADAPTATION_CYLINDER:
+      count = topology->cylinders_count;
+      break;
+    case ECU_CALIBRATION_MEMORY_TYPE_ADAPTATION_COMMON:
+      count = 1;
+      break;
+    default:
+      return E_PARAM;
+  }
+  RETURN_IF(selected >= count || count > ITEMSOF(pages), E_PARAM);
+
+  for(uint32_t i = 0; i < count; i++) {
+    address.bitfield.instance = i;
+    err = adaptation_resolve(address, &pages[i]);
+    RETURN_IF(err != E_OK, err);
+    RETURN_IF(!pages[i].base || pages[i].config->type == CALCDATA_CALIBRATION_TYPE_NONE, E_NOTSUPPORT);
+    RETURN_IF(pages[i].base != pages[0].base || pages[i].config->type != pages[0].config->type, E_INVALACT);
+    for(uint32_t j = 0; j < i; j++) {
+      RETURN_IF(pages[i].data.value == pages[j].data.value, E_INVALACT);
+    }
+  }
+
+  multiply = pages[0].config->type == CALCDATA_CALIBRATION_TYPE_MULTIPLICATIVE;
+  cells = pages[0].data.size * pages[0].data.size;
+  for(uint32_t cell = 0; cell < cells; cell++) {
+    correction = pages[selected].data.value[cell];
+    if(group && count > 1) {
+      correction = 0.0f;
+      for(uint32_t i = 0; i < count; i++) {
+        correction += pages[i].data.value[cell];
+      }
+      correction /= count;
+    }
+    RETURN_IF(multiply && !(correction > -1.0f), E_BADVALUE);
+    value = pages[0].base[cell];
+    value = multiply ? value * (1.0f + correction) : value + correction;
+    RETURN_IF(!(value >= -FLT_MAX && value <= FLT_MAX), E_BADVALUE);
+
+    for(uint32_t i = 0; i < count; i++) {
+      residual = pages[i].data.value[cell] - correction;
+      if(multiply) {
+        residual /= 1.0f + correction;
+      }
+      RETURN_IF(!(residual >= -FLT_MAX && residual <= FLT_MAX) || (multiply && residual <= -1.0f), E_BADVALUE);
+      if(commit) {
+        pages[i].data.value[cell] = residual;
+      }
+    }
+    if(commit) {
+      pages[0].base[cell] = value;
+    }
+  }
+
+  if(commit) {
+    for(uint32_t i = 0; i < count; i++) {
+      if(group || selected == i) {
+        ecu_adaptation_reset(&pages[i].data, 0, cells, false);
+      }
+      (*pages[i].revision)++;
+    }
+    if(pages[0].config->base == CALCDATA_TABLE_VE_MAP) {
+      revisions.base[0]++;
+    } else if(pages[0].config->base == CALCDATA_TABLE_VE_TPS) {
+      revisions.base[1]++;
+    }
+    ecu_storage_applied();
+  }
+
+  return E_OK;
+}
+
+static error_t adaptation_apply(const ecu_calibration_request_t *request)
+{
+  ecu_calibration_memory_address_t address = request->address;
+  bool all = request->command == ECU_CALIBRATION_COMMAND_APPLY_ALL ||
+      request->command == ECU_CALIBRATION_COMMAND_APPLY_ALL_AND_BURN;
+  bool group = all || request->command == ECU_CALIBRATION_COMMAND_APPLY_GROUP ||
+      request->command == ECU_CALIBRATION_COMMAND_APPLY_GROUP_AND_BURN;
+  const ecu_config_adaptations_t *bindings = &ecu_config_global_engine.calibration.calcdata.adaptations;
+  error_t err;
+
+  // The same writer owns both passes. Validate every affected cell before mutating any map.
+  for(uint32_t pass = 0; pass < 2; pass++) {
+    if(!all) {
+      err = adaptation_merge(address, group, pass != 0);
+      RETURN_IF(err != E_OK, err);
+      continue;
+    }
+
+    address.value = 0;
+    for(uint32_t type = ECU_CALIBRATION_MEMORY_TYPE_ADAPTATION_COMMON;
+        type <= ECU_CALIBRATION_MEMORY_TYPE_ADAPTATION_CYLINDER; type++) {
+      uint32_t count;
+
+      if(type == ECU_CALIBRATION_MEMORY_TYPE_ADAPTATION_COMMON &&
+          bindings->common.calibration_table_index == ECU_CONFIG_CALIBRATION_TABLE_NONE) {
+        continue;
+      }
+      address.bitfield.type = type;
+      err = ecu_calibration_memory_get_count(type, &count);
+      RETURN_IF(err != E_OK, err);
+      for(uint32_t i = 0; i < count; i++) {
+        address.bitfield.index = i;
+        err = adaptation_merge(address, true, pass != 0);
+        if(err == E_NOTSUPPORT) {
+          if(!pass) {
+            skipped++;
+          }
+          continue;
+        }
+        RETURN_IF(err != E_OK, err);
+      }
+    }
+  }
+
+  return E_OK;
+}
+
 static error_t adaptation_command(const ecu_calibration_request_t *request)
 {
   ecu_config_engine_calibration_t *cal = &ecu_config_global_engine.calibration;
@@ -290,6 +436,24 @@ static error_t adaptation_command(const ecu_calibration_request_t *request)
 
   skipped = 0;
   switch(request->command) {
+    case ECU_CALIBRATION_COMMAND_APPLY:
+    case ECU_CALIBRATION_COMMAND_APPLY_AND_BURN:
+    case ECU_CALIBRATION_COMMAND_APPLY_GROUP:
+    case ECU_CALIBRATION_COMMAND_APPLY_GROUP_AND_BURN:
+    case ECU_CALIBRATION_COMMAND_APPLY_ALL:
+    case ECU_CALIBRATION_COMMAND_APPLY_ALL_AND_BURN:
+      err = adaptation_apply(request);
+      BREAK_IF(err != E_OK);
+      if(request->command == ECU_CALIBRATION_COMMAND_APPLY_AND_BURN ||
+          request->command == ECU_CALIBRATION_COMMAND_APPLY_GROUP_AND_BURN ||
+          request->command == ECU_CALIBRATION_COMMAND_APPLY_ALL_AND_BURN) {
+        err = ecu_storage_start(ECU_STORAGE_PAGE, data, sizeof(*data));
+        if(err == E_AGAIN) {
+          // Apply has already committed in RAM. Do not replay it on a busy flash lock.
+          err = E_BUSY;
+        }
+      }
+      break;
     case ECU_CALIBRATION_COMMAND_BURN:
       err = ecu_calibration_memory_address_validate(address);
       BREAK_IF(err != E_OK);
