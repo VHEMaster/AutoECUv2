@@ -10,6 +10,8 @@
 #include "calibration_memory_types.h"
 
 #ifdef CORE_CM7
+void ecu_adaptation_process(void);
+bool ecu_adaptation_pending(void);
 uint32_t ecu_calibration_memory_get_write_count(void);
 #endif /* CORE_CM7 */
 

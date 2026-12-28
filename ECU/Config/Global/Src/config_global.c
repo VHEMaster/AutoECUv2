@@ -6,6 +6,7 @@
  */
 
 #ifdef CORE_CM7
+#include "calibration_memory.h"
 #include "config_storage.h"
 #endif
 #include <string.h>
@@ -1207,6 +1208,7 @@ void ecu_config_global_loop_main(void)
 
 void ecu_config_global_loop_slow(void)
 {
+  ecu_adaptation_process();
   ecu_storage_loop();
 
 }

@@ -34,6 +34,7 @@ error_t ecu_calibration_memory_access(ecu_calibration_memory_address_t address, 
       break;
     }
 
+    BREAK_IF_ACTION(ecu_adaptation_pending(), err = E_AGAIN);
     if(address.bitfield.type == ECU_CALIBRATION_MEMORY_TYPE_PARAMETER) {
       err = ecu_calibration_memory_address_validate(address);
       BREAK_IF(err != E_OK);
