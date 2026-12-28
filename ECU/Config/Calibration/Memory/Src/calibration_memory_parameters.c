@@ -5,6 +5,9 @@
  */
 
 #ifdef CORE_CM7
+#ifdef CORE_CM7
+#include "config_storage.h"
+#endif
 #include "calibration_memory_private.h"
 #include <stddef.h>
 
@@ -209,7 +212,7 @@ error_t ecu_calibration_memory_parameter_access(ecu_calibration_parameter_t para
 
     if(page->data != NULL) {
       if(argument != NULL) {
-        memcpy((uint8_t *)page->data + offset, argument, bytes);
+        err = ecu_storage_copy((uint8_t *)page->data + offset, argument, bytes);
       } else {
         memcpy(response, (const uint8_t *)page->data + offset, bytes);
       }

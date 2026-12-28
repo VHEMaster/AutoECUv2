@@ -5,6 +5,9 @@
  *      Author: VHEMaster
  */
 
+#ifdef CORE_CM7
+#include "config_storage.h"
+#endif
 #include <string.h>
 #include "compiler.h"
 #include "crc.h"
@@ -1001,6 +1004,7 @@ error_t ecu_config_global_init(void)
     ctx->comms_ctx = ecu_config_global_comms_ctx;
 
     for(int c = 0; c < ctx->devices_count; c++) {
+      ecu_storage_register(&ctx->devices_config[c].generic, ctx->devices_config[c].instances_count);
       ctx->devices_ctx[c].config = &ctx->devices_config[c];
       for(int i = 0; i < ctx->devices_config[c].instances_count; i++) {
         err = flash_mem_layout_get_section_info(&section_info, ctx->devices_config[c].generic.flash_section_type, i);
@@ -1021,6 +1025,7 @@ error_t ecu_config_global_init(void)
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
     for(int c = 0; c < ctx->sensors_count; c++) {
+      ecu_storage_register(&ctx->sensors_config[c].generic, ctx->sensors_config[c].instances_count);
       ctx->sensors_ctx[c].config = &ctx->sensors_config[c];
       for(int i = 0; i < ctx->sensors_config[c].instances_count; i++) {
         err = flash_mem_layout_get_section_info(&section_info, ctx->sensors_config[c].generic.flash_section_type, i);
@@ -1042,6 +1047,7 @@ error_t ecu_config_global_init(void)
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
     for(int c = 0; c < ctx->modules_count; c++) {
+      ecu_storage_register(&ctx->modules_config[c].generic, ctx->modules_config[c].instances_count);
       ctx->modules_ctx[c].config = &ctx->modules_config[c];
       for(int i = 0; i < ctx->modules_config[c].instances_count; i++) {
         err = flash_mem_layout_get_section_info(&section_info, ctx->modules_config[c].generic.flash_section_type, i);
@@ -1062,6 +1068,7 @@ error_t ecu_config_global_init(void)
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
     for(int c = 0; c < ctx->timings_count; c++) {
+      ecu_storage_register(&ctx->timings_config[c].generic, ctx->timings_config[c].instances_count);
       ctx->timings_ctx[c].config = &ctx->timings_config[c];
       for(int i = 0; i < ctx->timings_config[c].instances_count; i++) {
         err = flash_mem_layout_get_section_info(&section_info, ctx->timings_config[c].generic.flash_section_type, i);
@@ -1082,6 +1089,7 @@ error_t ecu_config_global_init(void)
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
     for(int c = 0; c < ctx->calibrations_count; c++) {
+      ecu_storage_register(&ctx->calibrations_config[c], 1u);
       ctx->calibrations_ctx[c].config = &ctx->calibrations_config[c];
       err = flash_mem_layout_get_section_info(&section_info, ctx->calibrations_config[c].flash_section_type, 0);
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
@@ -1100,6 +1108,7 @@ error_t ecu_config_global_init(void)
     BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
 
     for(int c = 0; c < ctx->runtimes_count; c++) {
+      ecu_storage_register(&ctx->runtimes_config[c], 1u);
       ctx->runtimes_ctx[c].config = &ctx->runtimes_config[c];
       err = flash_mem_layout_get_section_info(&section_info, ctx->runtimes_config[c].flash_section_type, 0);
       BREAK_IF_ACTION(err != E_OK, BREAKPOINT(0));
@@ -1118,6 +1127,7 @@ error_t ecu_config_global_init(void)
     BREAK_IF(err != E_OK);
 
     for(int c = 0; c < ctx->comms_count; c++) {
+      ecu_storage_register(&ctx->comms_config[c].generic, ctx->comms_config[c].instances_count);
       ctx->comms_ctx[c].config = &ctx->comms_config[c];
       for(int i = 0; i < ctx->comms_config[c].instances_count; i++) {
         err = flash_mem_layout_get_section_info(&section_info, ctx->comms_config[c].generic.flash_section_type, i);

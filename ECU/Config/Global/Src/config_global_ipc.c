@@ -4,6 +4,9 @@
  *  Created on: Nov 23, 2026
  */
 
+#ifdef CORE_CM7
+#include "config_storage.h"
+#endif
 #include "config_global_ipc.h"
 #include "calibration_memory_private.h"
 #include "config_ipc.h"
@@ -178,7 +181,7 @@ static error_t ecu_config_global_rpc_access(ecu_ipc_rpc_func_t func,
         memcpy(response, data, request->bytes);
         break;
       case ECU_IPC_RPC_FUNC_CONFIG_GLOBAL_WRITE:
-        memcpy(data, argument, request->bytes);
+        err = ecu_storage_copy(data, argument, request->bytes);
         break;
       default:
         err = E_PARAM;
