@@ -72,7 +72,7 @@ error_t flash_fsm(flash_runtime_ctx_t *ctx)
           ctx->cmd_address = address;
           ctx->cmd_address_base = address;
 
-          if(ctx->cmd_dupl_index >= 2) {
+          if(ctx->cmd_dupl_index >= (ctx->copy == FLASH_COPY_BOTH ? 2u : 1u)) {
             if(ctx->cmd_request == FLASH_CMD_READ) {
               err = E_BADVALUE;
               // TODO: better handling
@@ -82,7 +82,7 @@ error_t flash_fsm(flash_runtime_ctx_t *ctx)
             ctx->cmd_errcode_internal = err;
             ctx->fsm_process = FLASH_FSM_FLASH_UNLOCK;
             continue;
-          } else if(ctx->cmd_dupl_index > 0) {
+          } else if(ctx->cmd_dupl_index > 0 || ctx->copy == FLASH_COPY_BACKUP) {
             insector_addr_mask = ctx->qspi_ctx->init.erase_sector_size - 1;
             address = ctx->cmd_address;
             address &= ~insector_addr_mask;
@@ -238,6 +238,7 @@ error_t flash_fsm(flash_runtime_ctx_t *ctx)
         if(err == E_OK) {
           memset(&ctx->dma_ctx->section_header, 0u, sizeof(ctx->dma_ctx->section_header));
           memset(&ctx->dma_ctx->section_header, 0, ECU_FLASH_SECTION_HEADER_LENGTH);
+          ctx->dma_ctx->section_header.generation = ctx->generation;
           ctx->dma_ctx->section_header.length = ctx->cmd_length;
           ctx->dma_ctx->section_header.section_type = ctx->cmd_section_type;
           ctx->dma_ctx->section_header.section_index = ctx->cmd_section_index;

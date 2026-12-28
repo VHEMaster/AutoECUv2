@@ -5,6 +5,7 @@ typedef struct {
     const ecu_config_generic_config_t *config;
     uint32_t count;
     uint32_t modified;
+    uint32_t pending;
 }ecu_storage_section_t;
 
 static BSS_SECTION ecu_storage_section_t sections[FLASH_SECTION_TYPE_MAX];
@@ -63,5 +64,178 @@ error_t ecu_storage_copy(void *data, const void *source, uint32_t bytes)
   ecu_storage_release();
 
   return E_OK;
+}
+
+
+#define BASE_SECTION FLASH_SECTION_TYPE_CALIBRATION_TABLES
+#define ADAPTATION_SECTION FLASH_SECTION_TYPE_RUNTIME_CORRECTIONS
+
+static struct {
+    ecu_storage_status_t status;
+    uint32_t generation;
+    uint32_t total;
+    uint32_t completed;
+    uint32_t section;
+    uint32_t pair_step;
+    bool restoring;
+}storage;
+
+// A paired write commits both primary sections before touching either backup.
+// If power failed between them, reload both backups before starting CalcData.
+bool ecu_storage_restore_pair(ecu_config_global_runtime_ctx_t *ctx, bool valid)
+{
+  uint32_t generation = valid ? flash_read_generation() : 0;
+  const ecu_config_generic_config_t *base = sections[BASE_SECTION].config;
+  const ecu_config_generic_config_t *adaptation = sections[ADAPTATION_SECTION].config;
+
+  if(ctx->op_req_ctx.flash_section_type == BASE_SECTION) {
+    storage.generation = generation;
+  } else if(ctx->op_req_ctx.flash_section_type == ADAPTATION_SECTION) {
+    if(storage.generation != generation && !storage.restoring) {
+      storage.restoring = true;
+      flash_select_copy(FLASH_COPY_BACKUP, 0);
+      ctx->op_type_index = ECU_CONFIG_TYPE_CALIBRATION;
+      ctx->op_index_max = ctx->calibrations_count;
+      ctx->op_index = ECU_CONFIG_CALIB_TYPE_TABLES;
+      ctx->op_instance = 0;
+      ctx->op_instance_max = 1;
+      return false;
+    }
+    if(storage.generation != generation) {
+      base->get_default_cfg_func(0, base->data_ptr);
+      memset(adaptation->data_ptr, 0, adaptation->data_size);
+      storage.generation = 0;
+    }
+    storage.restoring = false;
+    flash_select_copy(FLASH_COPY_BOTH, 0);
+  }
+
+  return true;
+}
+
+void ecu_storage_applied(void)
+{
+  storage.status.applied = true;
+  sections[BASE_SECTION].modified = 1;
+  sections[ADAPTATION_SECTION].modified = 1;
+}
+
+void ecu_storage_status(ecu_storage_status_t *status)
+{
+  *status = storage.status;
+  status->adaptations_dirty = sections[ADAPTATION_SECTION].modified != 0;
+  for(uint32_t i = 0; i < ITEMSOF(sections); i++) {
+    if(i != ADAPTATION_SECTION && sections[i].modified) {
+      status->configuration_dirty = true;
+      break;
+    }
+  }
+}
+
+static bool storage_select(uint32_t type, ecu_storage_scope_t scope, const void *page, uint32_t size)
+{
+  if(scope == ECU_STORAGE_PAGE) {
+    return storage_instances(&sections[type], page, size) != 0;
+  }
+  return true;
+}
+
+// Caller owns writer. Keep the selected payloads stable through DMA and CRC verification.
+error_t ecu_storage_start(ecu_storage_scope_t scope, const void *page, uint32_t size)
+{
+  error_t err = E_OK;
+  bool pair = storage.status.applied && (storage_select(BASE_SECTION, scope, page, size) ||
+      storage_select(ADAPTATION_SECTION, scope, page, size));
+
+  do {
+    BREAK_IF_ACTION(storage.status.active, err = E_AGAIN);
+    storage.section = 0;
+    storage.completed = 0;
+    storage.pair_step = 0;
+    storage.total = pair ? 4u : 0u;
+    for(uint32_t i = 0; i < ITEMSOF(sections); i++) {
+      ecu_storage_section_t *section = &sections[i];
+
+      section->pending = 0;
+      if((i == BASE_SECTION || i == ADAPTATION_SECTION) && storage.status.applied) {
+        continue;
+      }
+      if(section->modified && storage_select(i, scope, page, size)) {
+        section->pending = section->modified;
+        storage.total += __builtin_popcount(section->pending);
+      }
+    }
+    storage.status.progress = 100;
+    storage.status.result = E_OK;
+    BREAK_IF(storage.total == 0);
+    err = flash_lock();
+    BREAK_IF(err != E_OK);
+    storage.status.progress = 0;
+    storage.status.active = true;
+    storage.status.result = E_AGAIN;
+    if(pair) {
+      storage.pair_step = 1;
+      storage.generation++;
+    }
+  } while(0);
+
+  return err;
+}
+
+static error_t storage_write(uint32_t type, uint32_t instance, flash_copy_t copy)
+{
+  const ecu_config_generic_config_t *config = sections[type].config;
+  uint32_t generation = type == BASE_SECTION || type == ADAPTATION_SECTION ? storage.generation : 0;
+
+  flash_select_copy(copy, generation);
+  return flash_section_write(type, instance, config->versions_count - 1u,
+      (const uint8_t *)config->data_ptr + config->data_size * instance, config->data_size);
+}
+
+void ecu_storage_loop(void)
+{
+  ecu_storage_section_t *section;
+  uint32_t instance;
+  error_t err = E_OK;
+
+  if(!storage.status.active) {
+    return;
+  }
+
+  if(storage.pair_step) {
+    err = storage_write(storage.pair_step & 1u ? BASE_SECTION : ADAPTATION_SECTION, 0,
+        storage.pair_step <= 2 ? FLASH_COPY_PRIMARY : FLASH_COPY_BACKUP);
+    if(err == E_OK && ++storage.pair_step > 4) {
+      storage.pair_step = 0;
+      storage.status.applied = false;
+      sections[BASE_SECTION].modified = 0;
+      sections[ADAPTATION_SECTION].modified = 0;
+    }
+  } else {
+    while(storage.section < ITEMSOF(sections) && !sections[storage.section].pending) {
+      storage.section++;
+    }
+    if(storage.section >= ITEMSOF(sections)) {
+      err = E_INVALACT;
+    } else {
+      section = &sections[storage.section];
+      instance = __builtin_ctz(section->pending);
+      err = storage_write(storage.section, instance, FLASH_COPY_BOTH);
+      if(err == E_OK) {
+        section->modified &= ~(1u << instance);
+        section->pending &= ~(1u << instance);
+      }
+    }
+  }
+
+  if(err == E_OK) {
+    storage.status.progress = ++storage.completed * 100u / storage.total;
+  }
+  if(err != E_AGAIN && (err != E_OK || storage.completed == storage.total)) {
+    storage.status.result = err;
+    storage.status.active = false;
+    flash_unlock();
+    ecu_storage_release();
+  }
 }
 #endif /* CORE_CM7 */

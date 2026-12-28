@@ -21,6 +21,18 @@ static flash_runtime_ctx_t flash_runtime_ctx = {0};
 
 static BUFFER_DMA ALIGNED_CACHE flash_runtime_dma_ctx_t flash_runtime_dma_ctx = {0};
 
+// Only the owner of flash_lock may select a single copy for a paired update.
+void flash_select_copy(flash_copy_t copy, uint32_t generation)
+{
+  flash_runtime_ctx.copy = copy;
+  flash_runtime_ctx.generation = generation;
+}
+
+uint32_t flash_read_generation(void)
+{
+  return flash_runtime_ctx.dma_ctx->section_header.generation;
+}
+
 error_t flash_init(void)
 {
   flash_runtime_ctx_t *ctx = &flash_runtime_ctx;
@@ -94,6 +106,7 @@ error_t flash_unlock(void)
       if(ctx->powermoding_funcs.reset != NULL) {
         err = ctx->powermoding_funcs.reset();
       }
+      flash_select_copy(FLASH_COPY_BOTH, 0);
       ATOMIC_RELEASE(ctx->locked);
     }
 

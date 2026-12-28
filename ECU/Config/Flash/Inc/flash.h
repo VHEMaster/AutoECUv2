@@ -97,6 +97,14 @@ typedef struct {
     uint16_t crc;
 }flash_section_header_t ALIGNED_CACHE;
 
+typedef enum {
+  FLASH_COPY_BOTH = 0,
+  FLASH_COPY_PRIMARY,
+  FLASH_COPY_BACKUP
+}flash_copy_t;
+
+void flash_select_copy(flash_copy_t copy, uint32_t generation);
+uint32_t flash_read_generation(void);
 error_t flash_init(void);
 void flash_loop_fast(void);
 

@@ -6,6 +6,7 @@
  */
 
 #include "config_global_fsm.h"
+#include "config_storage.h"
 #include "compiler.h"
 
 static error_t ecu_config_global_fsm_flash_init(ecu_config_global_runtime_ctx_t *ctx)
@@ -665,6 +666,7 @@ static error_t ecu_config_global_fsm_operation(ecu_config_global_runtime_ctx_t *
 {
   error_t err = E_OK;
   HAL_StatusTypeDef status;
+  bool read_valid;
   const ecu_config_generic_config_t *req_config;
   uint32_t addr;
   time_us_t now;
@@ -933,7 +935,8 @@ static error_t ecu_config_global_fsm_operation(ecu_config_global_runtime_ctx_t *
           err = E_INVALACT;
         }
 
-       if(err == E_OK || err == E_CHECKSUM || err == E_BADVALUE) {
+        read_valid = err == E_OK;
+        if(err == E_OK || err == E_CHECKSUM || err == E_BADVALUE) {
           if(ctx->op_request == ECU_CONFIG_OP_READ) {
             if(err != E_OK) {
               // TODO: set DTC here?
@@ -983,6 +986,12 @@ static error_t ecu_config_global_fsm_operation(ecu_config_global_runtime_ctx_t *
                 continue;
               }
             }
+          }
+
+          if(ctx->op_request == ECU_CONFIG_OP_READ && ctx->op_req_type == ECU_CONFIG_TYPE_ALL &&
+              !ecu_storage_restore_pair(ctx, read_valid)) {
+            ctx->fsm_operation = ECU_CONFIG_FSM_OPERATION_DEFINE;
+            continue;
           }
 
           if(err == E_OK) {

@@ -1185,6 +1185,7 @@ void ecu_config_global_loop_main(void)
 
 void ecu_config_global_loop_slow(void)
 {
+  ecu_storage_loop();
 
 }
 
