@@ -7,6 +7,7 @@
 
 #include "KnockWindow/calcdata_knock_window.h"
 #include "calcdata_scheduler.h"
+#include "config_adaptation.h"
 #include "config_global.h"
 
 typedef enum {
@@ -90,12 +91,56 @@ static const ecu_core_calcdata_parameter_ref_t cylinder_outputs[] = {
     }
 };
 
+typedef enum {
+  CALCDATA_KNOCK_INPUT_X,
+  CALCDATA_KNOCK_INPUT_Y
+}ecu_core_knock_input_t;
+
+static error_t knock_window_cylinder_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
+{
+  const ecu_config_calcdata_t *config = &ctx->calibration->calcdata;
+  ecu_cylinder_t cylinder = builder->instance->location.cylinder;
+  const ecu_config_adaptation_t *binding = &config->adaptations.cylinder[CALCDATA_ADAPTATION_KNOCK_RETARD][cylinder];
+  const ecu_config_calcdata_table_t *base;
+  ecu_core_calcdata_dependency_t input;
+  error_t err = E_OK;
+
+  do {
+    BREAK_IF(binding->calibration_table_index == ECU_CONFIG_CALIBRATION_TABLE_NONE);
+    BREAK_IF_ACTION((uint32_t)binding->base >= CALCDATA_TABLE_COMMON_MAX, err = E_PARAM);
+    base = &config->tables.common[binding->base];
+    BREAK_IF_ACTION(base->type != CALCDATA_OUTPUT_TYPE_2D || binding->inherit_axes, err = E_PARAM);
+    input.parameter = base->axis_x.parameter;
+    input.time = base->axis_x.time;
+    err = calcdata_builder_input(builder, &input);
+    BREAK_IF(err != E_OK);
+    input.parameter = base->axis_y.parameter;
+    input.time = base->axis_y.time;
+    err = calcdata_builder_input(builder, &input);
+  } while(0);
+
+  return err;
+}
+
 static void knock_window_cylinder(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
 
+  const ecu_config_adaptation_t *binding =
+      &ctx->calibration->calcdata.adaptations.cylinder[CALCDATA_ADAPTATION_KNOCK_RETARD][step->location.cylinder];
+  ecu_config_engine_runtime_t *runtime;
+  ecu_adaptation_view_t view;
+  float retard = 0.0f;
+
+  if(step->inputs_count && binding->type == CALCDATA_CALIBRATION_TYPE_ADDITIVE &&
+      step->inputs[CALCDATA_KNOCK_INPUT_X].value->valid && step->inputs[CALCDATA_KNOCK_INPUT_Y].value->valid &&
+      ecu_config_global_get_engine_runtime_config(&runtime) == E_OK &&
+      ecu_adaptation_get(&runtime->corrections, binding->calibration_table_index, &view) == E_OK) {
+    retard = ecu_adaptation_lookup(binding, &view, step->inputs[CALCDATA_KNOCK_INPUT_X].value->value,
+        step->inputs[CALCDATA_KNOCK_INPUT_Y].value->value);
+  }
   calcdata_step_publish(ctx, step, CALCDATA_KNOCK_WINDOW_CYLINDER_OUTPUT_KNOCK_RETARD, (ecu_core_runtime_value_ctx_t) {
-      .value = 0.0f,
+      .value = MAX(0.0f, retard),
       .valid = true
   });
 }
@@ -172,6 +217,7 @@ static const ecu_core_calcdata_step_t steps[] = {
     {
         .id = CALCDATA_KNOCK_WINDOW_STEP_CYLINDER,
         .scope = CALCDATA_SCOPE_CYLINDER,
+        .configure = knock_window_cylinder_configure,
         .process = knock_window_cylinder,
         .outputs = cylinder_outputs,
         .outputs_count = ITEMSOF(cylinder_outputs)
