@@ -28,30 +28,51 @@ error_t temperature_init(temperature_ctx_t *ctx, const temperature_init_ctx_t *i
   return err;
 }
 
+static error_t temperature_validate(const temperature_config_t *config)
+{
+  uint32_t items;
+  const float *axis = NULL;
+
+  RETURN_IF((unsigned)config->calc_mode >= TEMPERATURE_CALC_MODE_MAX, E_PARAM);
+  RETURN_IF(!config->enabled, E_OK);
+
+  switch(config->calc_mode) {
+    case TEMPERATURE_CALC_MODE_VOLTAGE_STEP_TABLE:
+      RETURN_IF(!(config->signal_step_voltage_to_value.input_step > 0.0f), E_PARAM);
+      items = config->signal_step_voltage_to_value.items;
+      break;
+    case TEMPERATURE_CALC_MODE_VOLTAGE_REF_TABLE:
+      axis = config->signal_voltage_to_value.input;
+      items = config->signal_voltage_to_value.items;
+      break;
+    case TEMPERATURE_CALC_MODE_RESISTANCE_REF_TABLE:
+      axis = config->signal_resistance_to_value.input;
+      items = config->signal_resistance_to_value.items;
+      break;
+    case TEMPERATURE_CALC_MODE_RESISTANCE_CALCULATED:
+      RETURN_IF(!(config->signal_resistance_calculated.calibration_resistance > 0.0f), E_PARAM);
+      RETURN_IF(!(config->signal_resistance_calculated.thermistor_beta > 0.0f), E_PARAM);
+      RETURN_IF(!(config->signal_resistance_calculated.calibration_temperature > MATH_MISC_TEMPERATURE_ZERO_K), E_PARAM);
+      return E_OK;
+    default:
+      return E_PARAM;
+  }
+
+  RETURN_IF(items < TEMPERATURE_RELATION_ITEMS_MIN || items > TEMPERATURE_RELATION_ITEMS_MAX, E_PARAM);
+  RETURN_IF(axis != NULL && !math_axis_is_increasing(axis, items), E_PARAM);
+  return E_OK;
+}
+
 error_t temperature_configure(temperature_ctx_t *ctx, const temperature_config_t *config)
 {
   error_t err = E_OK;
 
   do {
     BREAK_IF_ACTION(ctx == NULL || config == NULL, err = E_PARAM);
-    BREAK_IF_ACTION((unsigned)config->signal_mode >= TEMPERATURE_SIGNAL_MODE_MAX, err = E_PARAM);
-    BREAK_IF_ACTION((unsigned)config->calc_mode >= TEMPERATURE_CALC_MODE_MAX, err = E_PARAM);
-
-    if(config->enabled && (config->calc_mode == TEMPERATURE_CALC_MODE_TABLE_REF_VALUE || config->calc_mode == TEMPERATURE_CALC_MODE_TABLE_VALUE)) {
-      BREAK_IF_ACTION(config->signal_voltage_to_value.table.items > TEMPERATURE_RELATION_ITEMS_MAX, err = E_PARAM);
-      BREAK_IF_ACTION(config->signal_resistance_to_value.table.items > TEMPERATURE_RELATION_ITEMS_MAX, err = E_PARAM);
-      BREAK_IF_ACTION(config->signal_mode == TEMPERATURE_SIGNAL_MODE_VOLTAGE && config->signal_voltage_to_value.table.items < TEMPERATURE_RELATION_ITEMS_MIN, err = E_PARAM);
-      BREAK_IF_ACTION(config->signal_mode == TEMPERATURE_SIGNAL_MODE_RESISTANCE && config->signal_resistance_to_value.table.items < TEMPERATURE_RELATION_ITEMS_MIN, err = E_PARAM);
-      if(config->calc_mode == TEMPERATURE_CALC_MODE_TABLE_VALUE) {
-        float step = config->signal_mode == TEMPERATURE_SIGNAL_MODE_VOLTAGE ?
-            config->signal_voltage_to_value.input_step : config->signal_resistance_to_value.input_step;
-        BREAK_IF_ACTION(!(step > 0.0f), err = E_PARAM);
-      }
-    } else if(config->calc_mode == TEMPERATURE_CALC_MODE_RESISTANCE_CALCULATED) {
-      BREAK_IF_ACTION(config->signal_mode != TEMPERATURE_SIGNAL_MODE_RESISTANCE, err = E_PARAM);
-    }
-
     BREAK_IF_ACTION(ctx->ready == false, err = E_NOTRDY);
+
+    err = temperature_validate(config);
+    BREAK_IF(err != E_OK);
 
     if(ctx->configured == true) {
       err = temperature_reset(ctx);
@@ -116,14 +137,46 @@ error_t temperature_reset(temperature_ctx_t *ctx)
   return err;
 }
 
+static float temperature_calculate(const temperature_config_t *config, float input, float *low, float *high)
+{
+  const temperature_config_step_t *step = &config->signal_step_voltage_to_value;
+  const temperature_config_ref_t *ref;
+  const temperature_config_resistance_calc_t *ntc = &config->signal_resistance_calculated;
+
+  switch(config->calc_mode) {
+    case TEMPERATURE_CALC_MODE_VOLTAGE_STEP_TABLE:
+      *low = step->input_low;
+      *high = step->input_high;
+      return math_interpolate_1d_step(input, step->input_step, step->output, step->items);
+    case TEMPERATURE_CALC_MODE_VOLTAGE_REF_TABLE:
+      ref = &config->signal_voltage_to_value;
+      break;
+    case TEMPERATURE_CALC_MODE_RESISTANCE_REF_TABLE:
+      ref = &config->signal_resistance_to_value;
+      break;
+    case TEMPERATURE_CALC_MODE_RESISTANCE_CALCULATED:
+      *low = ntc->input_low;
+      *high = ntc->input_high;
+      return math_calc_ntc_thermistor(ntc->calibration_temperature, ntc->calibration_resistance,
+          ntc->thermistor_beta, input);
+    default:
+      *low = 1.0f;
+      *high = -1.0f;
+      return 0.0f;
+  }
+
+  *low = ref->input_low;
+  *high = ref->input_high;
+
+  return math_interpolate_1d_direct(input, ref->input, ref->output, ref->items);
+}
+
 void temperature_loop_slow(temperature_ctx_t *ctx)
 {
   error_t err = E_OK;
-  uint32_t last;
   input_value_t input_analog_value;
-  sMathInterpolateInput interpolate_input = {0};
-  const temperature_config_signal_mode_cfg_t *signal_mode_cfg = NULL;
-  float value_div_step, value, value_old, allowed_rate, value_diff;
+  float input_low, input_high;
+  float value, value_old, allowed_rate, value_diff;
   time_us_t now = time_now_us();
   time_delta_us_t time_delta;
   bool data_valid = false;
@@ -143,56 +196,15 @@ void temperature_loop_slow(temperature_ctx_t *ctx)
         }
 
         ctx->data.input_value = (float)input_analog_value * INPUTS_ANALOG_MULTIPLIER_R;
-        switch(ctx->config.signal_mode) {
-          case TEMPERATURE_SIGNAL_MODE_VOLTAGE:
-            signal_mode_cfg = &ctx->config.signal_voltage_to_value;
-            break;
-          case TEMPERATURE_SIGNAL_MODE_RESISTANCE:
-            signal_mode_cfg = &ctx->config.signal_resistance_to_value;
-            break;
-          default:
-            ctx->data.valid = false;
-            return;
-        }
-
-        if(ctx->data.input_value > signal_mode_cfg->input_high) {
+        value = temperature_calculate(&ctx->config, ctx->data.input_value, &input_low, &input_high);
+        if(ctx->data.input_value > input_high) {
           ctx->diag.bits.level_high = true;
           data_valid = false;
         }
-
-        if(ctx->data.input_value < signal_mode_cfg->input_low) {
+        if(ctx->data.input_value < input_low) {
           ctx->diag.bits.level_low = true;
           data_valid = false;
         }
-
-        if(signal_mode_cfg != NULL) {
-          if(ctx->config.calc_mode == TEMPERATURE_CALC_MODE_TABLE_REF_VALUE) {
-            value = math_interpolate_1d_direct(ctx->data.input_value, signal_mode_cfg->table.input, signal_mode_cfg->table.output, signal_mode_cfg->table.items);
-          } else if(ctx->config.calc_mode == TEMPERATURE_CALC_MODE_TABLE_VALUE) {
-            last = signal_mode_cfg->table.items - 1;
-            value_div_step = CLAMPF(ctx->data.input_value / signal_mode_cfg->input_step, 0.0f, (float)last);
-            interpolate_input.indexes[0] = (uint32_t)value_div_step;
-            interpolate_input.indexes[1] = interpolate_input.indexes[0] + 1;
-            interpolate_input.mult = value_div_step - interpolate_input.indexes[0];
-            interpolate_input.indexes[0] = MIN(interpolate_input.indexes[0], last);
-            interpolate_input.indexes[1] = MIN(interpolate_input.indexes[1], last);
-
-            value = math_interpolate_1d(&interpolate_input, signal_mode_cfg->table.output);
-          } else if(ctx->config.calc_mode == TEMPERATURE_CALC_MODE_RESISTANCE_CALCULATED) {
-            value = math_calc_ntc_thermistor(
-                ctx->config.signal_resistance_calculated.calibration_temperature,
-                ctx->config.signal_resistance_calculated.calibration_resistance,
-                ctx->config.signal_resistance_calculated.thermistor_beta,
-                ctx->data.input_value);
-          } else {
-            data_valid = false;
-            value = 0;
-          }
-        } else {
-          data_valid = false;
-          value = 0;
-        }
-
 
         if(ctx->poll_time != 0) {
           value_old = ctx->data.temperature;

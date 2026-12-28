@@ -21,44 +21,44 @@ typedef enum {
 #define TEMPERATURE_RELATION_ITEMS_MIN    8
 
 typedef enum {
-  TEMPERATURE_SIGNAL_MODE_VOLTAGE = 0,
-  TEMPERATURE_SIGNAL_MODE_RESISTANCE,
-  TEMPERATURE_SIGNAL_MODE_MAX
-}temperature_config_signal_mode_t;
-
-typedef enum {
-  TEMPERATURE_CALC_MODE_TABLE_REF_VALUE = 0,
-  TEMPERATURE_CALC_MODE_TABLE_VALUE,
+  TEMPERATURE_CALC_MODE_VOLTAGE_STEP_TABLE = 0,
+  TEMPERATURE_CALC_MODE_VOLTAGE_REF_TABLE,
+  TEMPERATURE_CALC_MODE_RESISTANCE_REF_TABLE,
   TEMPERATURE_CALC_MODE_RESISTANCE_CALCULATED,
   TEMPERATURE_CALC_MODE_MAX
 }temperature_config_calc_mode_t;
 
 typedef struct {
     uint32_t items;
-    float input[TEMPERATURE_RELATION_ITEMS_MAX];
     float output[TEMPERATURE_RELATION_ITEMS_MAX];
-}temperature_config_relation_t;
-
-typedef struct {
-    temperature_config_relation_t table;
+    float input_step;
     float input_low;
     float input_high;
-    float input_step;
-}temperature_config_signal_mode_cfg_t;
+}temperature_config_step_t;
+
+typedef struct {
+    uint32_t items;
+    float input[TEMPERATURE_RELATION_ITEMS_MAX];
+    float output[TEMPERATURE_RELATION_ITEMS_MAX];
+    float input_low;
+    float input_high;
+}temperature_config_ref_t;
 
 typedef struct {
     float calibration_resistance;
     float calibration_temperature;
     float thermistor_beta;
-}temperature_config_resistance_calc_cfg_t;
+    float input_low;
+    float input_high;
+}temperature_config_resistance_calc_t;
 
 typedef struct {
     bool enabled;
-    temperature_config_signal_mode_t signal_mode;
     temperature_config_calc_mode_t calc_mode;
-    temperature_config_signal_mode_cfg_t signal_voltage_to_value;
-    temperature_config_signal_mode_cfg_t signal_resistance_to_value;
-    temperature_config_resistance_calc_cfg_t signal_resistance_calculated;
+    temperature_config_step_t signal_step_voltage_to_value;
+    temperature_config_ref_t signal_voltage_to_value;
+    temperature_config_ref_t signal_resistance_to_value;
+    temperature_config_resistance_calc_t signal_resistance_calculated;
     float slew_rate;
 
     time_delta_us_t boot_time;
