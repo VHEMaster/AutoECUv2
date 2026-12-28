@@ -115,6 +115,21 @@ static const ecu_calibration_parameter_page_t pages[ECU_CALIBRATION_PARAMETER_MA
     [ECU_CALIBRATION_PARAMETER_DEVICE_TCS] = {
         PARAMETER_PAGE_DATA(devs.tcs),
     },
+    [ECU_CALIBRATION_PARAMETER_TIMING_BASE] = {
+        PARAMETER_PAGE_DATA(timings.base),
+    },
+    [ECU_CALIBRATION_PARAMETER_TIMING_CYBALANCE] = {
+        PARAMETER_PAGE_DATA(timings.cybalance),
+    },
+    [ECU_CALIBRATION_PARAMETER_TIMING_KNOCKWINDOW] = {
+        PARAMETER_PAGE_DATA(timings.knockwindow),
+    },
+    [ECU_CALIBRATION_PARAMETER_INJECTION_MASS_FAILSAFE] = {
+        PARAMETER_PAGE_DATA(calibration.calcdata.setup.injection_mass_failsafe),
+    },
+    [ECU_CALIBRATION_PARAMETER_POWERMODING] = {
+        PARAMETER_PAGE_DATA(calibration.powermoding),
+    },
 };
 
 /* An engine write can span both counts and several cylinder assignments. */
