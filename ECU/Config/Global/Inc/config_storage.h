@@ -21,6 +21,7 @@ typedef struct {
 error_t ecu_storage_start(ecu_storage_scope_t scope, const void *page, uint32_t size);
 void ecu_storage_loop(void);
 void ecu_storage_applied(void);
+bool ecu_storage_active(void);
 void ecu_storage_status(ecu_storage_status_t *status);
 bool ecu_storage_restore_pair(ecu_config_global_runtime_ctx_t *ctx, bool valid);
 void ecu_storage_register(const ecu_config_generic_config_t *config, uint32_t count);

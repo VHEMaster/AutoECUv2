@@ -24,11 +24,25 @@ typedef struct {
 
 STATIC_ASSERT(sizeof(ecu_adaptation_header_t) == 284u, "Virtual adaptation header");
 
-static struct {
+typedef struct {
     uint32_t common;
     uint32_t bank[CALCDATA_ADAPTATION_BANK_MAX][ECU_BANK_MAX];
     uint32_t cylinder[CALCDATA_ADAPTATION_CYLINDER_MAX][ECU_CYLINDER_MAX];
-}revisions;
+    uint32_t base[2];
+}ecu_adaptation_revisions_t;
+
+typedef struct {
+    ecu_storage_status_t storage;
+    uint32_t result;
+    uint32_t skipped;
+    ecu_adaptation_revisions_t revisions;
+}ecu_adaptation_status_t;
+
+STATIC_ASSERT(sizeof(ecu_adaptation_status_t) == ECU_CALIBRATION_STATUS_SIZE, "Adaptation runtime status");
+
+static ecu_adaptation_revisions_t revisions;
+static uint32_t skipped;
+
 
 typedef struct {
     ecu_calibration_memory_address_t address;
@@ -210,12 +224,126 @@ static error_t adaptation_write(ecu_adaptation_page_t *page, uint32_t offset, co
   return err;
 }
 
+static error_t adaptation_control(ecu_calibration_memory_address_t address, uint32_t offset,
+    void *response, const void *argument, uint32_t bytes)
+{
+  ecu_adaptation_status_t status;
+  uint32_t size = sizeof(status);
+  error_t err = E_OK;
+
+  do {
+    if(argument != NULL) {
+      BREAK_IF_ACTION(offset || bytes != sizeof(ecu_calibration_request_t), err = E_PARAM);
+      err = adaptation_enqueue(address, offset, argument, bytes);
+      break;
+    }
+    BREAK_IF_ACTION(response == NULL || offset > size || bytes > size - offset, err = E_PARAM);
+    if(bytes == 0) {
+      memcpy(response, &size, sizeof(size));
+    } else {
+      ecu_storage_status(&status.storage);
+      status.result = ecu_adaptation_pending() ? E_AGAIN : queue.result;
+      status.skipped = skipped;
+      status.revisions = revisions;
+      memcpy(response, (uint8_t *)&status + offset, bytes);
+    }
+  } while(0);
+
+  return err;
+}
+
+static error_t adaptation_reset_group(ecu_calibration_memory_address_t address, bool group)
+{
+  ecu_adaptation_page_t page;
+  uint32_t count = 1;
+  error_t err;
+
+  do {
+    err = ecu_calibration_memory_address_validate(address);
+    BREAK_IF(err != E_OK);
+    if(group) {
+      err = ecu_calibration_memory_get_instances(address.bitfield.type, &count);
+      BREAK_IF(err != E_OK);
+    }
+    for(uint32_t i = 0; i < count; i++) {
+      if(group) {
+        address.bitfield.instance = i;
+      }
+      err = adaptation_resolve(address, &page);
+      BREAK_IF(err != E_OK);
+      err = ecu_adaptation_reset(&page.data, 0, page.data.size * page.data.size, true);
+      BREAK_IF(err != E_OK);
+      (*page.revision)++;
+      ecu_storage_changed(page.data.value, sizeof(float));
+    }
+  } while(0);
+
+  return err;
+}
+
+static error_t adaptation_command(const ecu_calibration_request_t *request)
+{
+  ecu_config_engine_calibration_t *cal = &ecu_config_global_engine.calibration;
+  ecu_config_corrections_t *data = &ecu_config_global_engine.runtime.corrections;
+  ecu_calibration_memory_address_t address = request->address;
+  error_t err = E_OK;
+
+  skipped = 0;
+  switch(request->command) {
+    case ECU_CALIBRATION_COMMAND_BURN:
+      err = ecu_calibration_memory_address_validate(address);
+      BREAK_IF(err != E_OK);
+      if(address.bitfield.type == ECU_CALIBRATION_MEMORY_TYPE_PARAMETER) {
+        err = ecu_calibration_parameter_burn(address.bitfield.index);
+      } else if(address.bitfield.type >= ECU_CALIBRATION_MEMORY_TYPE_ADAPTATION_COMMON) {
+        err = ecu_storage_start(ECU_STORAGE_PAGE, data, sizeof(*data));
+      } else {
+        err = ecu_storage_start(ECU_STORAGE_PAGE, &cal->tables, sizeof(cal->tables));
+      }
+      break;
+    case ECU_CALIBRATION_COMMAND_BURN_ALL:
+      err = ecu_storage_start(ECU_STORAGE_ALL, NULL, 0);
+      break;
+    case ECU_CALIBRATION_COMMAND_RESET:
+    case ECU_CALIBRATION_COMMAND_RESET_GROUP:
+      err = adaptation_reset_group(address, request->command == ECU_CALIBRATION_COMMAND_RESET_GROUP);
+      break;
+    case ECU_CALIBRATION_COMMAND_RESET_ALL:
+      memset(data, 0, sizeof(*data));
+      ecu_storage_changed(data, sizeof(*data));
+      revisions.common++;
+      for(uint32_t i = 0; i < CALCDATA_ADAPTATION_BANK_MAX; i++) {
+        for(uint32_t j = 0; j < ECU_BANK_MAX; j++) {
+          revisions.bank[i][j]++;
+        }
+      }
+      for(uint32_t i = 0; i < CALCDATA_ADAPTATION_CYLINDER_MAX; i++) {
+        for(uint32_t j = 0; j < ECU_CYLINDER_MAX; j++) {
+          revisions.cylinder[i][j]++;
+        }
+      }
+      break;
+    default:
+      err = E_NOTSUPPORT;
+      break;
+  }
+
+  return err;
+}
+
 static error_t adaptation_execute(const ecu_adaptation_request_t *request)
 {
   ecu_adaptation_page_t page;
   error_t err;
 
   do {
+    if(request->address.bitfield.type == ECU_CALIBRATION_MEMORY_TYPE_CONTROL) {
+      ecu_calibration_request_t command;
+
+      memcpy(&command, request->data, sizeof(command));
+      err = adaptation_command(&command);
+      break;
+    }
     err = adaptation_resolve(request->address, &page);
     BREAK_IF(err != E_OK);
     err = adaptation_write(&page, request->offset, request->data, request->bytes);
@@ -237,7 +365,9 @@ void ecu_adaptation_process(void)
       queue.result = err;
       ATOMIC_STORE(queue.tail, tail + 1u);
     }
-    ecu_storage_release();
+    if(!ecu_storage_active()) {
+      ecu_storage_release();
+    }
   }
 }
 
@@ -248,6 +378,10 @@ error_t ecu_adaptation_access(ecu_calibration_memory_address_t address, uint32_t
   error_t err;
 
   do {
+    if(address.bitfield.type == ECU_CALIBRATION_MEMORY_TYPE_CONTROL) {
+      err = adaptation_control(address, offset, response, argument, bytes);
+      break;
+    }
     err = adaptation_resolve(address, &page);
     BREAK_IF(err != E_OK);
     if(argument != NULL) {

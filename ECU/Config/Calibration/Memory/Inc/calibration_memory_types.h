@@ -93,6 +93,28 @@ typedef union {
 
 STATIC_ASSERT(sizeof(ecu_calibration_memory_address_t) == sizeof(uint32_t), "Calibration address layout");
 
+typedef enum {
+  ECU_CALIBRATION_COMMAND_APPLY = 1,
+  ECU_CALIBRATION_COMMAND_APPLY_AND_BURN,
+  ECU_CALIBRATION_COMMAND_APPLY_GROUP,
+  ECU_CALIBRATION_COMMAND_APPLY_GROUP_AND_BURN,
+  ECU_CALIBRATION_COMMAND_APPLY_ALL,
+  ECU_CALIBRATION_COMMAND_APPLY_ALL_AND_BURN,
+  ECU_CALIBRATION_COMMAND_RESET,
+  ECU_CALIBRATION_COMMAND_RESET_GROUP,
+  ECU_CALIBRATION_COMMAND_RESET_ALL,
+  ECU_CALIBRATION_COMMAND_BURN,
+  ECU_CALIBRATION_COMMAND_BURN_ALL,
+  ECU_CALIBRATION_COMMAND_MAX
+}ecu_calibration_command_t;
+
+typedef struct {
+    uint32_t command;
+    ecu_calibration_memory_address_t address;
+}ecu_calibration_request_t;
+
+#define ECU_CALIBRATION_STATUS_SIZE 148u
+
 typedef struct {
     uint16_t table_index;
     uint16_t axis_x_index;

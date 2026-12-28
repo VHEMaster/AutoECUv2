@@ -122,6 +122,11 @@ void ecu_storage_applied(void)
   sections[ADAPTATION_SECTION].modified = 1;
 }
 
+bool ecu_storage_active(void)
+{
+  return storage.status.active;
+}
+
 void ecu_storage_status(ecu_storage_status_t *status)
 {
   *status = storage.status;

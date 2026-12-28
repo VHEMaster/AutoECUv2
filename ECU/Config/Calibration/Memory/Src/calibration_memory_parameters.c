@@ -190,6 +190,13 @@ static error_t engine_write_validate(uint32_t offset, const void *argument, uint
   return E_OK;
 }
 
+error_t ecu_calibration_parameter_burn(ecu_calibration_parameter_t parameter)
+{
+  RETURN_IF((uint32_t)parameter >= ITEMSOF(pages) || pages[parameter].data == NULL, E_PARAM);
+
+  return ecu_storage_start(ECU_STORAGE_PAGE, pages[parameter].data, pages[parameter].size);
+}
+
 error_t ecu_calibration_memory_parameter_access(ecu_calibration_parameter_t parameter,
     uint32_t offset, void *response, const void *argument, uint32_t bytes)
 {
