@@ -14,7 +14,6 @@ typedef error_t (*ecu_calibration_parameter_write_t)(uint32_t offset, const void
 typedef struct {
     void *data;
     uint32_t size;
-    uint32_t write_offset;
     ecu_calibration_parameter_read_t read;
     ecu_calibration_parameter_write_t write;
 }ecu_calibration_parameter_page_t;
@@ -28,7 +27,6 @@ extern ecu_config_global_engine_t ecu_config_global_engine;
 static const ecu_calibration_parameter_page_t pages[ECU_CALIBRATION_PARAMETER_MAX] = {
     [ECU_CALIBRATION_PARAMETER_ENGINE] = {
         PARAMETER_PAGE_DATA(calibration.cylinders),
-        .write_offset = offsetof(ecu_config_cylinders_t, setup),
     },
     [ECU_CALIBRATION_PARAMETER_AIR] = {
         PARAMETER_PAGE_DATA(calibration.calcdata.setup.air_calc_model),
@@ -119,6 +117,22 @@ static const ecu_calibration_parameter_page_t pages[ECU_CALIBRATION_PARAMETER_MA
     },
 };
 
+/* An engine write can span both counts and several cylinder assignments. */
+static error_t engine_write_validate(uint32_t offset, const void *argument, uint32_t bytes)
+{
+  ecu_config_cylinders_t config = ecu_config_global_engine.calibration.cylinders;
+
+  memcpy((uint8_t *)&config + offset, argument, bytes);
+  RETURN_IF(config.banks_count == 0u || config.banks_count > ECU_BANK_MAX, E_PARAM);
+  RETURN_IF(config.cylinders_count == 0u || config.cylinders_count > ECU_CYLINDER_MAX, E_PARAM);
+  for(uint32_t i = 0u; i < config.cylinders_count; i++) {
+    RETURN_IF(config.setup.cylinders[i].bank >= config.banks_count, E_PARAM);
+    RETURN_IF(config.setup.cylinders[i].cy_opposed >= ECU_CYLINDER_MAX, E_PARAM);
+  }
+
+  return E_OK;
+}
+
 error_t ecu_calibration_memory_parameter_access(ecu_calibration_parameter_t parameter,
     uint32_t offset, void *response, const void *argument, uint32_t bytes)
 {
@@ -137,7 +151,10 @@ error_t ecu_calibration_memory_parameter_access(ecu_calibration_parameter_t para
 
     BREAK_IF_ACTION(offset > page->size || bytes > page->size - offset, err = E_PARAM);
     BREAK_IF_ACTION(argument == NULL && response == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(argument != NULL && offset < page->write_offset, err = E_INVALACT);
+    if(argument != NULL && parameter == ECU_CALIBRATION_PARAMETER_ENGINE) {
+      err = engine_write_validate(offset, argument, bytes);
+      BREAK_IF(err != E_OK);
+    }
 
     if(page->data != NULL) {
       if(argument != NULL) {
