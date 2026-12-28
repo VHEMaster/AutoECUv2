@@ -32,6 +32,7 @@ typedef struct {
     const ecu_config_calcdata_table_t *config;
     const float *data[CALCDATA_MULTIMAP_MAX];
     uint8_t size;
+    bool idle_deviation_fallback;
 }ecu_core_calcdata_table_definition_t;
 
 typedef struct {
@@ -419,6 +420,7 @@ static error_t table_multimap(const ecu_config_tables_t *tables, const ecu_confi
 error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
 {
   const ecu_config_calcdata_t *config = &cal->calcdata;
+  const ecu_config_calcdata_table_t *table;
   error_t err = E_OK;
 
   do {
@@ -431,6 +433,13 @@ error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
     memset(&tables_ctx, 0, sizeof(tables_ctx));
     err = table_definitions(cal, config->tables.common, tables_ctx.common, CALCDATA_TABLE_COMMON_MAX);
     BREAK_IF(err != E_OK);
+    for(uint32_t i = CALCDATA_TABLE_IDLE_REG_STEPPER_PID_RPM_P; i <= CALCDATA_TABLE_IDLE_IGN_ADV_PID_RPM_D; i++) {
+      table = &config->tables.common[i];
+
+      tables_ctx.common[i].idle_deviation_fallback = table->type == CALCDATA_OUTPUT_TYPE_1D &&
+          table->axis_x.parameter.address == CALCDATA_ADDRESS_BANK &&
+          table->axis_x.parameter.bank.parameter == ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION;
+    }
     for(ecu_bank_t bank = 0; bank < ECU_BANK_MAX; bank++) {
       err = table_definitions(cal, config->tables.banks[bank], tables_ctx.banks[bank], CALCDATA_TABLE_BANK_MAX);
       BREAK_IF(err != E_OK);
@@ -560,10 +569,10 @@ static error_t table_cylinder_configure(const ecu_core_ctx_t *ctx, ecu_core_calc
   return table_bind(builder, &tables_ctx.cylinders[cy][id], NULL);
 }
 
-STATIC_INLINE void table_prepare_axis(ecu_core_calcdata_axis_t *axis)
+STATIC_INLINE void table_prepare_axis(ecu_core_calcdata_axis_t *axis, float value)
 {
   if(!axis->ready) {
-    axis->interpolation = math_interpolate_input(axis->source->value, axis->points, axis->size);
+    axis->interpolation = math_interpolate_input(value, axis->points, axis->size);
     axis->ready = true;
   }
 }
@@ -587,12 +596,14 @@ static void table_process(ecu_core_ctx_t *ctx, const void *userdata)
     result.valid = false;
   }
 
-  if(table->x && table->x->source->valid && (!table->y || table->y->source->valid)) {
-    table_prepare_axis(table->x);
+  if(table->x && (table->x->source->valid || table->definition->idle_deviation_fallback) &&
+      (!table->y || table->y->source->valid)) {
+    // Use the on-target gains without changing the published RPM ratio.
+    table_prepare_axis(table->x, ecu_get_value_safe(table->x->source, 1.0f));
     if(table->y) {
       size = table->x->size;
 
-      table_prepare_axis(table->y);
+      table_prepare_axis(table->y, table->y->source->value);
       result.value = math_interpolate_2d_ex(&table->x->interpolation, &table->y->interpolation,
           size, (const float (*)[size])table->data, config->interpolation_limit);
     } else {
