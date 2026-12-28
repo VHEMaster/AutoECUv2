@@ -34,7 +34,7 @@ If the controller reports the expected signature but exposes an incompatible lay
 - Write English captions and comments. Save the INI as Latin-1 without a byte order mark. Use a single-byte degree sign. Preserve the line endings of the working copy and the final newline. Use LF for new files. A Windows checkout may use CRLF. Avoid converting the whole file during an edit.
 - Preserve existing identifiers, capitalization, whitespace, comments, ordering and numeric precision wherever the corresponding definition remains unchanged. Avoid renumbering unrelated controls.
 - Preserve section order, indentation and line breaks from the approved INI. Keep command arrays on their original logical lines. Leave unrelated sections untouched.
-- For a new file, start with `[TunerStudio]`, `[Constants]` and `[ConstantsExtensions]`. Follow with `[OutputChannels]`, `[GaugeConfigurations]`, `[Datalog]` and `[FrontPage]`. Finish with `[Menu]`, `[CurveEditor]`, `[TableEditor]` and `[UiDialogs]`.
+- For a new file, start with `[TunerStudio]`, `[Constants]` and `[ConstantsExtensions]`. Follow with `[OutputChannels]`, `[GaugeConfigurations]`, `[Datalog]` and `[FrontPage]`. Insert `[ControllerCommands]` and `[EventTriggers]` before the menus. Finish with `[Menu]`, `[CurveEditor]`, `[TableEditor]` and `[UiDialogs]`.
 - Keep the order of runtime values, dashboard controls and log columns independent. A change in one order does not imply a change in either of the others.
 
 ## 3. Define the TunerStudio wire protocol
@@ -46,7 +46,7 @@ Use the basic serial protocol without an extra packet envelope. Set both `queryC
 - Encode offset and count as unsigned 16-bit little-endian values. Keep the TunerStudio placeholders `%2o`, `%2c` and `%v` in transmission order.
 - Set `blockingFactor` to the maximum supported payload in bytes. The current limit is 512 bytes. Keep it independent of total page length and runtime image length. Allow a request or response to span multiple transport transfers.
 - Keep `noCommReadDelay` true and `tsWriteBlocks` on. Set `pageActivationDelay` and `interWriteDelay` to zero for immediate RAM access. Preserve the 1000 ms `blockReadTimeout` unless the transport requirements change. Avoid introducing a fixed delay after every cell edit.
-- Expect exactly the requested number of bytes on reads. Writes return no payload. Read the current page before editing and verify each write by reading back the affected range. A successful RAM readback does not imply persistence or hardware reinitialization. Leave burn commands empty while the controller supports RAM editing only.
+- Expect exactly the requested number of bytes on reads. Writes return no payload. Read the current page before editing and verify each write by reading back the affected range. A successful RAM readback does not imply persistence or hardware reinitialization.
 
 ## 4. Build the calibration page list
 
@@ -54,11 +54,11 @@ Prepare one ordered list containing the page number, wire address, length, purpo
 
 Use the table and parameter registries in `ECU/Config/Calibration/Memory/Src/`. Read `calibration_memory_tables.c` for table mapping and `calibration_memory_parameters.c` for group ownership, access and page payloads. Resolve the actual indices from their declarations. Menu order and address order are independent. Recalculate page boundaries whenever a table, group or instance is added or removed.
 
-Rebuild the introductory comments from the same layout. Identify the runtime boundaries, group address range, purpose of each page range, final index page and transfer limit. Record RAM-only operation, the need for readback, topology constraints and the absence of automatic hardware reinitialization. Include the CAN identifier convention, RX and TX perspective and the source of parameter IDs.
+Rebuild the introductory comments from the same layout. Identify the runtime boundaries, group address range, purpose of each page range, final index page and transfer limit. Record RAM edits, explicit storage commands, the need for readback, topology constraints and the absence of automatic hardware reinitialization. Include the CAN identifier convention, RX and TX perspective and the source of parameter IDs.
 
-Keep common tables first, followed by bank tables, cylinder tables and parameter groups including component settings. Append the shared read-only index page last. Within each scope, preserve controller index order. Keep all tables for one instance together before advancing to the next instance.
+Keep common tables first, followed by bank tables, cylinder tables and parameter groups including component settings and storage policy. Follow with adaptation pages in group order, then instance order. Append the shared read-only index page last. Within each scope, preserve controller index order. Keep all tables for one instance together before advancing to the next instance.
 
-Set `nPages` to the sum of common tables, all bank and cylinder table instances, all parameter groups and one index page. A group at zero-based index `g` belongs to INI page `tablePageCount + g + 1`. A new parameter group moves the shared index page and all references to its page number while leaving its wire address unchanged. Ensure that `pageSize`, `pageReadCommand`, `pageChunkWrite` and `burnCommand` each contain exactly one entry for every page. Retain empty burn entries so subsequent entries stay aligned.
+Set `nPages` to the sum of common tables, all bank and cylinder table instances, all parameter groups, all assigned adaptation instances and one index page. A group at zero-based index `g` belongs to INI page `tablePageCount + g + 1`. A new parameter group moves the shared index page and all references to its page number while leaving its wire address unchanged. Ensure that `pageSize`, `pageReadCommand`, `pageChunkWrite` and `burnCommand` each contain exactly one entry for every page. Retain empty burn entries so subsequent entries stay aligned.
 
 ### Table pages
 
@@ -194,6 +194,24 @@ For each table, take the factory count from that instance and conversion. Preser
 
 For reference tables bind the editable F32 input and output arrays from the same conversion. Track the physical input of that sensor instance. Check that the active input points follow the controller's interpolation order. Fixed-step voltage tables store only outputs, the count, the step and limits. Obtain their X values from the shared page below.
 
+### Storage and adaptation pages
+
+Derive policy offsets from the global storage configuration. Expose separate flags for adaptations, ordinary configuration and applied pairs. Default only the first flag to enabled. Keep the policy in its own parameter page.
+
+Resolve each adaptive binding by scope, group and instance. Use the adaptation address type in the high nibble, the zero-based instance at bit 16 and the logical group in the low bits. Keep physical flash positions and storage slot indices out of command addresses.
+
+Use the virtual header layout. Place a read-only U32 revision first, then F32 confirmation threshold and cell window scaled by 100 for percent display. Use the inheritance flag at byte 12. Preserve the binding fields. X begins at byte 20 and Y at 148. Reserve 32 floats per axis and expose only the active dimension. At byte 276 append four square arrays in row order. Each array occupies four bytes per cell.
+
+- Display multiplicative deltas as percentages with zero as neutral. Use engineering units for additive corrections and counts for knock events.
+- Make confirmation and both time arrays read-only. Scale confirmation by 100. Interpret total and confirmed time as U32 milliseconds with a scale of 0.001 and one decimal place in seconds.
+- Show settings and four grids per binding. Group cylinders in sets of four and track the assigned bank for the charge axis. Use configured counts for visibility. Only offer inheritance where the base dimensions match.
+
+Place global actions in **Adaptations → Commands**. Encode each controller command as a write to address `0x90000000` at offset zero. The eight-byte payload contains a little-endian U32 command followed by the internal logical address. Strip the wire prefix only from parameter addresses. Derive command values from the calibration command enumeration. Disable actions during a save and show command result, skipped groups, dirty state, flash result and progress.
+
+Keep the active native burn list empty to prevent implicit flash writes. Provide the optional per-page command list as a comment. Only enable that list after disabling both `autoBurnOnCloseDialog` and `autoBurnOnPageChange` in the application properties. Provide explicit section saves and Burn All Changes regardless of this setting.
+
+Append read-only revision words to both VE base pages. Compare each tracked page revision with its live counterpart using `triggeredPageRefresh`. Verify that applying a correction refreshes the base and residual maps and that changing a shared axis refreshes inherited grids. Check independent-axis rejection and unchanged data after rejection.
+
 ### Shared CM4 index page and fixed-step voltage
 
 Append one 256-byte page at wire address `0x50000000`. Its read command is `r\x50\x00\x00\x00%2o%2c`. Use empty strings for its chunk-write and burn entries. CM4 generates each byte as the requested offset plus its position in the reply. This page consumes no parameter index, runtime slot, validity bit or log column.
@@ -206,7 +224,7 @@ Append one 256-byte page at wire address `0x50000000`. Its read command is `r\x5
 
 ### Communication pages and menus
 
-Treat Communication as a set of editable RAM parameter groups. Build their pages in the order of the controller's group registry, immediately before the shared index page. Keep page ownership even when a dialog combines fields from different groups. Preserve the full storage stride for disabled services, unused array entries and reserved bytes. Derive addresses from the transmitted layout. Include the group wire address and logical path in a comment before each page.
+Treat Communication as a set of editable RAM parameter groups. Build their pages in the order of the controller's group registry. Keep page ownership even when a dialog combines fields from different groups. Preserve the full storage stride for disabled services, unused array entries and reserved bytes. Derive addresses from the transmitted layout. Include the group wire address and logical path in a comment before each page.
 
 Use the ECU's perspective throughout. Upstream lists are RX and downstream lists are TX. In the menu, start with the CAN controller, RX filters and signal service. For each direction, show messages, signals and CAN routes in that order, RX before TX. Follow with diagnostic routing, services, DoIP, transports and the OBD2 PID groups. Expose each allocated entry, including disabled entries. Number ordinary instances from one in captions. Use at least two digits for message, signal, route and filter numbers. Split message and signal lists into consecutive groups of at most 24 entries. Use inclusive bounds and truncate the final group at the actual capacity.
 
@@ -287,10 +305,11 @@ Use independent zero-based indices for FINAL and IO. Each floating-point value o
 | Reserved region | Preserve the protocol's reserved byte between FINAL validity and IO values. |
 | IO values | Immediately after the reserved region |
 | IO validity | Immediately after the last IO value. Round the IO count divided by eight up to a whole byte. |
+| Storage and revisions | Append the packed control status after IO validity. Preserve the common revision word even when no common binding is assigned. |
 
 For a value, multiply its slot index by four and add the start of its value region. For validity, divide the slot index by eight. Add the integer quotient to the start of the corresponding mask region and use the remainder as the bit number.
 
-Set `ochBlockSize` to the first byte offset after the final mask. Keep three-digit numbering for FINAL masks and two-digit numbering for IO masks. Test the validity bit independently of the value. A valid measurement may be zero.
+Set `ochBlockSize` to the first byte offset after the status and revision block. Keep three-digit numbering for FINAL masks and two-digit numbering for IO masks. Test the validity bit independently of the value. A valid measurement may be zero.
 
 Keep the runtime layout comment synchronized with the actual boundaries. Check that the last validity byte includes the final slot and clears any unused bits. Divide the total block length by the payload limit, rounding up, to determine the number of requests for a full read. Dashboard-only reads may use smaller ranges.
 
@@ -350,7 +369,7 @@ Use Disabled, Inactive, Stopped and NOT Allowed where appropriate. For digital i
 
 ## 7. Maintain log columns
 
-Include host time and every scalar in `[OutputChannels]` exactly once. Exclude bit aliases and display expressions. A restricted gauge menu must leave the full set of log channels available. Count one column each for host time and ECU time, then add all FINAL and IO values and the separately rounded mask byte counts.
+Include host time and every measurement and validity scalar in `[OutputChannels]` exactly once. Exclude bit aliases and display expressions, storage status and page revisions. A restricted gauge menu must leave the full set of log channels available. Count one column each for host time and ECU time, then add all FINAL and IO values and the separately rounded mask byte counts.
 
 ### Place a new column
 
