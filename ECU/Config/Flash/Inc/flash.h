@@ -91,7 +91,9 @@ typedef struct {
     uint16_t section_index;
     uint16_t payload_version;
     uint16_t pages;
-    uint16_t reserved[11];
+    uint32_t length;
+    uint32_t generation;
+    uint16_t reserved[7];
     uint16_t crc;
 }flash_section_header_t ALIGNED_CACHE;
 

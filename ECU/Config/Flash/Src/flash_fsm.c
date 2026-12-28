@@ -131,10 +131,13 @@ error_t flash_fsm(flash_runtime_ctx_t *ctx)
       case FLASH_FSM_READ_HEADER_SYNC:
         err = qspi_sync(ctx->qspi_ctx);
         if(err == E_OK) {
-          if(ctx->dma_ctx->section_header.section_type != ctx->cmd_section_type || ctx->dma_ctx->section_header.section_index != ctx->cmd_section_index) {
+          if(ctx->dma_ctx->section_header.length != ctx->cmd_length ||
+              ctx->dma_ctx->section_header.payload_version != ctx->cmd_payload_version ||
+              ctx->dma_ctx->section_header.section_type != ctx->cmd_section_type || ctx->dma_ctx->section_header.section_index != ctx->cmd_section_index) {
             ctx->fsm_process = FLASH_FSM_SECTION_ADDR;
             continue;
           }
+          ctx->cmd_left_len = ctx->cmd_length;
           ctx->cmd_address += ECU_FLASH_SECTION_HEADER_LENGTH;
           ctx->fsm_process = FLASH_FSM_READ_PAYLOAD;
           continue;
@@ -144,7 +147,10 @@ error_t flash_fsm(flash_runtime_ctx_t *ctx)
         }
         break;
       case FLASH_FSM_READ_PAYLOAD:
-        err = qspi_fast_read(ctx->qspi_ctx, ctx->cmd_address, ctx->cmd_payload_rx, ctx->cmd_length);
+        // Keep each DMA transfer within one MDMA block.
+        ctx->cmd_cur_len = MIN(ctx->cmd_left_len, 32768u);
+        err = qspi_fast_read(ctx->qspi_ctx, ctx->cmd_address,
+            (uint8_t *)ctx->cmd_payload_rx + ctx->cmd_length - ctx->cmd_left_len, ctx->cmd_cur_len);
         if(err == E_OK) {
           ctx->fsm_process = FLASH_FSM_READ_PAYLOAD_SYNC;
           continue;
@@ -156,7 +162,9 @@ error_t flash_fsm(flash_runtime_ctx_t *ctx)
       case FLASH_FSM_READ_PAYLOAD_SYNC:
         err = qspi_sync(ctx->qspi_ctx);
         if(err == E_OK) {
-          ctx->fsm_process = FLASH_FSM_READ_CHECKSUM_LOCK;
+          ctx->cmd_address += ctx->cmd_cur_len;
+          ctx->cmd_left_len -= ctx->cmd_cur_len;
+          ctx->fsm_process = ctx->cmd_left_len ? FLASH_FSM_READ_PAYLOAD : FLASH_FSM_READ_CHECKSUM_LOCK;
           continue;
         } else if(err != E_AGAIN) {
           ctx->cmd_errcode_internal = err;
@@ -229,6 +237,8 @@ error_t flash_fsm(flash_runtime_ctx_t *ctx)
         err = crc_lock();
         if(err == E_OK) {
           memset(&ctx->dma_ctx->section_header, 0u, sizeof(ctx->dma_ctx->section_header));
+          memset(&ctx->dma_ctx->section_header, 0, ECU_FLASH_SECTION_HEADER_LENGTH);
+          ctx->dma_ctx->section_header.length = ctx->cmd_length;
           ctx->dma_ctx->section_header.section_type = ctx->cmd_section_type;
           ctx->dma_ctx->section_header.section_index = ctx->cmd_section_index;
           ctx->dma_ctx->section_header.payload_version = ctx->cmd_payload_version;

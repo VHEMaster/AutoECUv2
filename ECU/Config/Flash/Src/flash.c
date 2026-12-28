@@ -116,6 +116,7 @@ error_t flash_section_read(uint16_t section_type, uint16_t section_index, flash_
     if(ctx->cmd_request == FLASH_CMD_NONE) {
       ctx->cmd_section_type = section_type;
       ctx->cmd_section_index = section_index;
+      ctx->cmd_payload_version = payload_version != NULL ? *payload_version : 0;
       ctx->cmd_payload_version_p = payload_version;
       ctx->cmd_payload_rx = payload;
       ctx->cmd_length = length;
