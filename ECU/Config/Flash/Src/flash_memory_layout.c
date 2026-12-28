@@ -951,7 +951,7 @@ static const flash_mem_layout_section_info_t flash_mem_layout_sections[] = {
 
     {
         .section_type = FLASH_SECTION_TYPE_RUNTIME_CORRECTIONS,
-        .section_length = ECU_FLASH_BLOCK_SIZE_128K,
+        .section_length = 2u * ECU_FLASH_BLOCK_SIZE_128K,
         .block_index = 32,
         .sector_index = 0,
         .uses_full_block = true,

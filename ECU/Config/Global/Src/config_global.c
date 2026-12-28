@@ -27,7 +27,6 @@
 #include "config_engine.h"
 
 extern ecu_config_global_engine_t ecu_config_global_engine;
-extern ecu_config_global_engine_double_t ecu_config_global_engine_double;
 
 static ecu_config_global_runtime_ctx_t ecu_config_global_runtime_ctx = {0};
 
@@ -687,7 +686,6 @@ static const ecu_config_generic_config_t ecu_config_global_runtimes_config[ECU_C
         .flash_section_type = FLASH_SECTION_TYPE_RUNTIME_CORRECTIONS,
         .get_default_cfg_func = (ecu_config_get_default_cfg_func_t)NULL,
         .data_ptr = &ecu_config_global_engine.runtime.corrections,
-        .double_data_ptr = &ecu_config_global_engine_double.runtime.corrections,
         .data_size = sizeof(ecu_config_global_engine.runtime.corrections),
         .versions_count = CORRECTIONS_CONFIG_VERSION_MAX,
         .versions = {
