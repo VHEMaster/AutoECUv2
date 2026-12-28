@@ -34,7 +34,6 @@ static const ecu_core_calcdata_parameter_ref_t position_outputs[] = {
 
 typedef enum {
   CALCDATA_ENGINE_IDLE_RPM_INPUT_RUNUP_FLAG = 0,
-  CALCDATA_ENGINE_IDLE_RPM_INPUT_RPM,
 
   CALCDATA_ENGINE_IDLE_RPM_INPUT_MAX
 }ecu_core_calcdata_engine_idle_rpm_input_t;
@@ -46,7 +45,8 @@ typedef enum {
 }ecu_core_calcdata_engine_idle_rpm_output_t;
 
 typedef enum {
-  CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_THRESHOLD_LOW = 0,
+  CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_DEVIATION = 0,
+  CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_THRESHOLD_LOW,
   CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_THRESHOLD_HIGH,
 
   CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_MAX
@@ -62,19 +62,7 @@ static const ecu_core_calcdata_dependency_t rpm_dependencies[] = {
             .global = ECU_CALCDATA_GLOBAL_READ_PARAM_RUNUP_FLAG
         },
         .time = CALCDATA_DEPENDENCY_CURRENT
-    },
-    [CALCDATA_ENGINE_IDLE_RPM_INPUT_RPM] = {
-        .parameter = {
-            .address = CALCDATA_ADDRESS_IO,
-            .io = {
-                .role = CALCDATA_IO_ROLE_CKP,
-                .slot = ECU_CONFIG_IO_CKP_PRIMARY,
-                .read_write = ECU_COMMON_READ,
-                .parameter = ECU_SENSOR_CKP_READ_PARAM_RPM
-            }
-        },
-        .time = CALCDATA_DEPENDENCY_CURRENT
-    },
+    }
 };
 
 static const ecu_core_calcdata_parameter_ref_t rpm_outputs[] = {
@@ -243,6 +231,13 @@ static void engine_idle_position(ecu_core_ctx_t *ctx, const void *userdata)
 static error_t rpm_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builder_t *builder)
 {
   ecu_core_calcdata_dependency_t inputs[] = {
+      [CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_DEVIATION] = {
+          .parameter = {
+              .address = CALCDATA_ADDRESS_BANK,
+              .bank.parameter = ECU_CALCDATA_BANK_READ_PARAM_IDLE_TARGET_RPM_DEVIATION
+          },
+          .time = CALCDATA_DEPENDENCY_CURRENT
+      },
       [CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_THRESHOLD_LOW] = {
           .parameter = {
               .address = CALCDATA_ADDRESS_BANK,
@@ -277,19 +272,20 @@ static error_t rpm_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builde
 static void engine_idle_rpm(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
-  const ecu_core_runtime_value_ctx_t *rpm = step->inputs[CALCDATA_ENGINE_IDLE_RPM_INPUT_RPM].value;
   bool running = ecu_get_value_safe(step->inputs[CALCDATA_ENGINE_IDLE_RPM_INPUT_RUNUP_FLAG].value, 0);
   bool high = running && ctx->runtime.state.global.idle_rpm;
-  bool speed = rpm->valid;
+  bool speed = ctx->runtime.global.banks_count > 0;
   ecu_core_calcdata_engine_idle_rpm_bank_input_t selection = high ?
       CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_THRESHOLD_HIGH : CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_THRESHOLD_LOW;
   uint32_t offset;
+  const ecu_core_runtime_value_ctx_t *deviation;
   const ecu_core_runtime_value_ctx_t *threshold;
 
   for(uint32_t i = 0; i < ctx->runtime.global.banks_count; i++) {
     offset = CALCDATA_ENGINE_IDLE_RPM_INPUT_MAX + i * CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_MAX;
+    deviation = step->inputs[offset + CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_DEVIATION].value;
     threshold = step->inputs[offset + selection].value;
-    speed &= threshold->valid && rpm->value <= threshold->value;
+    speed &= deviation->valid && threshold->valid && deviation->value <= 1.0f + threshold->value;
   }
   ctx->runtime.state.global.idle_rpm = speed;
   calcdata_step_publish(ctx, step, CALCDATA_ENGINE_IDLE_RPM_OUTPUT_RPM_IDLE_FLAG, (ecu_core_runtime_value_ctx_t) {

@@ -80,15 +80,13 @@ static void engine_deviation(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_calcdata_instance_t *step = userdata;
   const ecu_core_runtime_value_ctx_t *rpm = step->inputs[CALCDATA_ENGINE_IDLE_DEVIATION_INPUT_RPM].value;
   const ecu_core_runtime_value_ctx_t *target = step->inputs[CALCDATA_ENGINE_IDLE_DEVIATION_INPUT_IDLE_TARGET_RPM].value;
-  float value = 1.0f;
+  ecu_core_runtime_value_ctx_t result = {0};
 
-  if(rpm->valid && target->valid && target->value != 0.0f) {
-    value = rpm->value / target->value;
+  if(rpm->valid && target->valid && target->value > 0.0f) {
+    result.value = rpm->value / target->value;
+    result.valid = true;
   }
-  calcdata_step_publish(ctx, step, CALCDATA_ENGINE_IDLE_DEVIATION_OUTPUT_IDLE_TARGET_RPM_DEVIATION, (ecu_core_runtime_value_ctx_t) {
-      .value = value,
-      .valid = true
-  });
+  calcdata_step_publish(ctx, step, CALCDATA_ENGINE_IDLE_DEVIATION_OUTPUT_IDLE_TARGET_RPM_DEVIATION, result);
 }
 
 error_t calcdata_engine_idle_deviation_get_node(const ecu_core_calcdata_node_t **node)
