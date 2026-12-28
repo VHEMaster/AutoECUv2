@@ -117,8 +117,8 @@ static void air_bank_maf(ecu_core_ctx_t *ctx, const void *userdata)
   ecu_core_runtime_value_ctx_t result = {0};
   uint32_t count = 0;
 
-  for(uint32_t i = 0; i < ctx->runtime.global.cylinders_count; i++) {
-    if(ctx->calibration->cylinders.setup.cylinders[i].bank == bank) {
+  for(uint32_t i = 0; i < ctx->runtime.global.topology.cylinders_count; i++) {
+    if(ctx->runtime.global.topology.setup.cylinders[i].bank == bank) {
       count++;
     }
   }
@@ -144,7 +144,7 @@ static error_t total_maf_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_
   error_t err = E_OK;
 
   do {
-    for(ecu_bank_t i = 0; i < ctx->calibration->cylinders.banks_count; i++) {
+    for(ecu_bank_t i = 0; i < ctx->plan_topology->banks_count; i++) {
       input.parameter.bank.instance = i;
       err = calcdata_builder_input(builder, &input);
       BREAK_IF(err != E_OK);

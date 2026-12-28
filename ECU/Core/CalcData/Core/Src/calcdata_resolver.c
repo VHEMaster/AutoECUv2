@@ -9,7 +9,7 @@
 #include "config_global.h"
 #include "config_common.h"
 
-static error_t calcdata_resolve_io(const ecu_config_engine_calibration_t *cal, ecu_bank_t bank,
+static error_t calcdata_resolve_io(const ecu_config_cylinders_t *topology, ecu_bank_t bank,
     const ecu_core_calcdata_io_ref_t *io, ecu_config_parameter_id_t *id)
 {
   const ecu_config_common_io_role_t *binding;
@@ -22,7 +22,7 @@ static error_t calcdata_resolve_io(const ecu_config_engine_calibration_t *cal, e
     if(io->instance_mode == CALCDATA_INSTANCE_FIXED) {
       bank = io->instance;
     }
-    RETURN_IF(bank >= cal->cylinders.banks_count || bank >= ECU_BANK_MAX, E_PARAM);
+    RETURN_IF(bank >= topology->banks_count || bank >= ECU_BANK_MAX, E_PARAM);
     scope = ECU_COMMON_IO_BANK_1 + bank;
   }
 
@@ -68,7 +68,7 @@ error_t calcdata_resolve(const ecu_core_ctx_t *ctx, ecu_bank_t bank, ecu_cylinde
         id.bitfield.parameter = ref->bank.parameter;
         break;
       case CALCDATA_ADDRESS_IO:
-        err = calcdata_resolve_io(ctx->calibration, bank, &ref->io, &id);
+        err = calcdata_resolve_io(ctx->plan_topology, bank, &ref->io, &id);
         break;
       case CALCDATA_ADDRESS_CYLINDER:
         if(ref->cylinder.instance_mode == CALCDATA_INSTANCE_FIXED) {
@@ -76,7 +76,7 @@ error_t calcdata_resolve(const ecu_core_ctx_t *ctx, ecu_bank_t bank, ecu_cylinde
         } else {
           BREAK_IF_ACTION(ref->cylinder.instance_mode != CALCDATA_INSTANCE_CURRENT_CYLINDER, err = E_PARAM);
         }
-        BREAK_IF_ACTION(cylinder >= ctx->calibration->cylinders.cylinders_count, err = E_PARAM);
+        BREAK_IF_ACTION(cylinder >= ctx->plan_topology->cylinders_count, err = E_PARAM);
         BREAK_IF_ACTION(ref->cylinder.parameter >= ECU_CALCDATA_CYLINDER_READ_PARAM_MAX, err = E_PARAM);
         id.bitfield.type = ECU_CALCDATA_TYPE_CYLINDER;
         id.bitfield.instance = cylinder;
@@ -90,10 +90,10 @@ error_t calcdata_resolve(const ecu_core_ctx_t *ctx, ecu_bank_t bank, ecu_cylinde
     BREAK_IF(err != E_OK);
 
     if(id.bitfield.entity == ECU_COMMON_ENTITY_CALCDATA && id.bitfield.type == ECU_CALCDATA_TYPE_CYLINDER) {
-      BREAK_IF_ACTION(id.bitfield.instance >= ctx->calibration->cylinders.cylinders_count, err = E_PARAM);
+      BREAK_IF_ACTION(id.bitfield.instance >= ctx->plan_topology->cylinders_count, err = E_PARAM);
     }
     if(id.bitfield.entity == ECU_COMMON_ENTITY_CALCDATA && id.bitfield.type == ECU_CALCDATA_TYPE_BANK) {
-      BREAK_IF_ACTION(id.bitfield.instance >= ctx->calibration->cylinders.banks_count, err = E_PARAM);
+      BREAK_IF_ACTION(id.bitfield.instance >= ctx->plan_topology->banks_count, err = E_PARAM);
     }
 
     binding->id = id;

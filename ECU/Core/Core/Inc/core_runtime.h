@@ -75,8 +75,7 @@ typedef struct {
 }ecu_core_runtime_global_power_ctx_t;
 
 typedef struct {
-    uint32_t banks_count;
-    uint32_t cylinders_count;
+    ecu_config_cylinders_t topology;
 
     ecu_core_runtime_global_parameters_ctx_t parameters;
     ecu_core_runtime_global_parameters_ctx_t parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_MAX];

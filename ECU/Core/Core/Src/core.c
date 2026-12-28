@@ -90,6 +90,15 @@ ITCM_FUNC void core_loop_fast(void)
 
 }
 
+void core_get_topology(const ecu_config_cylinders_t **p_topology)
+{
+  ecu_core_ctx_t *ctx = &ecu_core_ctx;
+
+  if(p_topology != NULL) {
+    *p_topology = &ctx->runtime.global.topology;
+  }
+}
+
 void core_get_instance(ecu_core_ctx_t **p_ctx)
 {
   ecu_core_ctx_t *ctx = &ecu_core_ctx;

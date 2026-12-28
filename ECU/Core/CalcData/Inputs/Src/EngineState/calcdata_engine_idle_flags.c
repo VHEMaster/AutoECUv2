@@ -170,7 +170,7 @@ static error_t position_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_b
       .time = CALCDATA_DEPENDENCY_CURRENT
   };
   error_t err = E_OK;
-  uint32_t count = ctx->calibration->cylinders.banks_count;
+  uint32_t count = ctx->plan_topology->banks_count;
 
   do {
     switch(ctx->calibration->calcdata.setup.idle.pos_flag_mode) {
@@ -256,7 +256,7 @@ static error_t rpm_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata_builde
   error_t err = E_OK;
 
   do {
-    for(ecu_bank_t bank = 0; bank < ctx->calibration->cylinders.banks_count; bank++) {
+    for(ecu_bank_t bank = 0; bank < ctx->plan_topology->banks_count; bank++) {
       for(uint32_t i = 0; i < ITEMSOF(inputs); i++) {
         inputs[i].parameter.bank.instance = bank;
         err = calcdata_builder_input(builder, &inputs[i]);
@@ -274,14 +274,14 @@ static void engine_idle_rpm(ecu_core_ctx_t *ctx, const void *userdata)
   const ecu_core_calcdata_instance_t *step = userdata;
   bool running = ecu_get_value_safe(step->inputs[CALCDATA_ENGINE_IDLE_RPM_INPUT_RUNUP_FLAG].value, 0);
   bool high = running && ctx->runtime.state.global.idle_rpm;
-  bool speed = ctx->runtime.global.banks_count > 0;
+  bool speed = ctx->runtime.global.topology.banks_count > 0;
   ecu_core_calcdata_engine_idle_rpm_bank_input_t selection = high ?
       CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_THRESHOLD_HIGH : CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_THRESHOLD_LOW;
   uint32_t offset;
   const ecu_core_runtime_value_ctx_t *deviation;
   const ecu_core_runtime_value_ctx_t *threshold;
 
-  for(uint32_t i = 0; i < ctx->runtime.global.banks_count; i++) {
+  for(uint32_t i = 0; i < ctx->runtime.global.topology.banks_count; i++) {
     offset = CALCDATA_ENGINE_IDLE_RPM_INPUT_MAX + i * CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_MAX;
     deviation = step->inputs[offset + CALCDATA_ENGINE_IDLE_RPM_BANK_INPUT_DEVIATION].value;
     threshold = step->inputs[offset + selection].value;

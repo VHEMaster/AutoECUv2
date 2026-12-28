@@ -17,7 +17,7 @@ error_t ignition_init(ignition_ctx_t *ctx, const ignition_init_ctx_t *init_ctx)
 
   do {
     BREAK_IF_ACTION(ctx == NULL || init_ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(init_ctx->calibration_config == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(init_ctx->topology == NULL, err = E_PARAM);
 
     memset(ctx, 0u, sizeof(ignition_ctx_t));
     memcpy(&ctx->init, init_ctx, sizeof(ignition_init_ctx_t));
@@ -113,7 +113,7 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
   const ignition_config_t *config;
   const ignition_config_group_setup_t *group_config;
   const timing_base_data_crankshaft_t *crankshaft;
-  const ecu_config_engine_calibration_t *calibration_config;
+  const ecu_config_cylinders_t *topology;
   const timing_base_data_crankshaft_t *crankshaft_data;
 
   bool input_valid;
@@ -178,9 +178,9 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
     runtime = &ctx->runtime;
     crankshaft = &timing_base_data->crankshaft;
 
-    calibration_config = ctx->init.calibration_config;
-    banks_count = calibration_config->cylinders.banks_count;
-    cylinders_count = calibration_config->cylinders.cylinders_count;
+    topology = ctx->init.topology;
+    banks_count = topology->banks_count;
+    cylinders_count = topology->cylinders_count;
     cylinders_count_inv = 1.0f / cylinders_count;
 
     (void)input_get_value(ctx->power_voltage_pin, &input_analog_value, NULL);
@@ -216,7 +216,7 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
     runtime->signal_prepare_advance = signal_prepare_advance;
 
     for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
-      bank_cy = calibration_config->cylinders.setup.cylinders[cy].bank;
+      bank_cy = topology->setup.cylinders[cy].bank;
       ignition_acceptance_cy = &runtime->cylinders[cy].ignition_acceptance;
       ignition_inhibition_cy = &runtime->cylinders[cy].ignition_inhibition;
       if(use_ignition_acceptance) {
@@ -392,15 +392,15 @@ ITCM_FUNC void ignition_signal_update_callback(ignition_ctx_t *ctx, const timing
 
             if(!needtoclear) {
               for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
-                bank_cy = calibration_config->cylinders.setup.cylinders[cy].bank;
+                bank_cy = topology->setup.cylinders[cy].bank;
                 runtime_cy = &runtime_gr->cylinders[cy];
                 ignition_acceptance_gr_cy = &runtime_cy->ignition_acceptance;
                 ignition_inhibition_gr_cy = &runtime_cy->ignition_inhibition;
                 if(!group_config->cylinders[cy].disabled) {
                   ignition_advance_cy_add = group_config->cylinders[cy].advance_add;
 
-                  cy_opposite = calibration_config->cylinders.setup.cylinders[cy].cy_opposed;
-                  if(cy_opposite < ECU_CYLINDER_MAX && cy != cy_opposite &&
+                  cy_opposite = topology->setup.cylinders[cy].cy_opposed;
+                  if(cy_opposite < cylinders_count && cy != cy_opposite &&
                       sequentialed_mode == TIMING_RUNTIME_CYLINDER_SEMISEQUENTIAL_DISTRIBUTOR) {
                     if(cy_opposite > cy && !group_config->cylinders[cy_opposite].disabled) {
                       ignition_advance_cy_add = MIN(ignition_advance_cy_add, group_config->cylinders[cy_opposite].advance_add);

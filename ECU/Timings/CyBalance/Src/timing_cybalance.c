@@ -17,7 +17,7 @@ error_t cybalance_init(cybalance_ctx_t *ctx, const cybalance_init_ctx_t *init_ct
 
   do {
     BREAK_IF_ACTION(ctx == NULL || init_ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(init_ctx->calibration_config == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(init_ctx->topology == NULL, err = E_PARAM);
 
     memset(ctx, 0u, sizeof(cybalance_ctx_t));
     memcpy(&ctx->init, init_ctx, sizeof(cybalance_init_ctx_t));
@@ -89,7 +89,7 @@ OPTIMIZE_FAST
 ITCM_FUNC void cybalance_signal_update_callback(cybalance_ctx_t *ctx, const timing_base_data_t *timing_base_data)
 {
   timing_base_crankshaft_mode_t crankshaft_mode;
-  const ecu_config_engine_calibration_t *calibration_config;
+  const ecu_config_cylinders_t *topology;
   const timing_base_data_crankshaft_t *crankshaft_data;
   const cybalance_config_t *config;
   cybalance_runtime_ctx_t *runtime;
@@ -111,12 +111,12 @@ ITCM_FUNC void cybalance_signal_update_callback(cybalance_ctx_t *ctx, const timi
 
     ctx->timing_base_data = timing_base_data;
 
-    calibration_config = ctx->init.calibration_config;
+    topology = ctx->init.topology;
     crankshaft_mode = timing_base_data->crankshaft.mode;
     sequentialed_mode = TIMING_RUNTIME_CYLINDER_SEQUENTIALED_NONE;
     runtime = &ctx->runtime;
 
-    cylinders_count = calibration_config->cylinders.cylinders_count;
+    cylinders_count = topology->cylinders_count;
 
     start_pos = config->measure_startpoint;
     mid_pos = config->measure_midpoint;

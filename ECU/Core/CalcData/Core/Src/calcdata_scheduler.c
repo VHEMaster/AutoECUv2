@@ -344,7 +344,7 @@ static error_t calcdata_sort(ecu_core_calcdata_scheduler_t *scheduler)
 
 error_t calcdata_scheduler_build(const ecu_core_ctx_t *ctx, ecu_core_calcdata_scheduler_t *scheduler)
 {
-  const ecu_config_engine_calibration_t *cal;
+  const ecu_config_cylinders_t *topology;
   error_t err = E_OK;
 
   do {
@@ -356,10 +356,10 @@ error_t calcdata_scheduler_build(const ecu_core_ctx_t *ctx, ecu_core_calcdata_sc
     memset(workspace.producer, 0xFF, sizeof(workspace.producer));
 
     BREAK_IF_ACTION(ctx == NULL || ctx->calibration == NULL, err = E_PARAM);
-    cal = ctx->calibration;
-    BREAK_IF_ACTION(!cal->cylinders.cylinders_count || cal->cylinders.cylinders_count > ECU_CYLINDER_MAX, err = E_PARAM);
-    for(uint32_t i = 0; i < cal->cylinders.cylinders_count; i++) {
-      BREAK_IF_ACTION(cal->cylinders.setup.cylinders[i].bank >= cal->cylinders.banks_count, err = E_PARAM);
+    topology = ctx->plan_topology;
+    BREAK_IF_ACTION(!topology->cylinders_count || topology->cylinders_count > ECU_CYLINDER_MAX, err = E_PARAM);
+    for(uint32_t i = 0; i < topology->cylinders_count; i++) {
+      BREAK_IF_ACTION(topology->setup.cylinders[i].bank >= topology->banks_count, err = E_PARAM);
     }
     BREAK_IF(err != E_OK);
 

@@ -8,6 +8,7 @@
 #include "common.h"
 #include "config_knockwindow.h"
 #include "config_timings.h"
+#include "core.h"
 #include "versioned_timings.h"
 
 typedef struct ecu_timings_knockwindow_ctx_tag ecu_timings_knockwindow_ctx_t;
@@ -100,9 +101,7 @@ error_t ecu_timings_knockwindow_init(ecu_timing_knockwindow_t instance, knockwin
 
     timing_ctx->config_default.enabled = ecu_timings_knockwindow_enabled_default[instance];
 
-    err = ecu_config_global_get_engine_calibration_config(&timing_ctx->init.calibration_config);
-    BREAK_IF_ACTION(err != E_OK, err = E_FAULT);
-    BREAK_IF_ACTION(timing_ctx->init.calibration_config == NULL, err = E_FAULT);
+    core_get_topology(&timing_ctx->init.topology);
 
     err = knockwindow_init(timing_ctx->ctx, &timing_ctx->init);
     BREAK_IF(err != E_OK);

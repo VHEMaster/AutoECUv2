@@ -18,6 +18,7 @@
 
 #ifdef CORE_CM7
 error_t ecu_config_common_init(ecu_core_ctx_t *ctx);
+void ecu_config_common_invalidate(void);
 void ecu_config_common_io_apply(const ecu_core_ctx_t *ctx);
 #endif /* CORE_CM7 */
 void ecu_config_common_ipc_init(void);

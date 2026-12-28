@@ -23,7 +23,7 @@ error_t knockwindow_init(knockwindow_ctx_t *ctx, const knockwindow_init_ctx_t *i
 
   do {
     BREAK_IF_ACTION(ctx == NULL || init_ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(init_ctx->calibration_config == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(init_ctx->topology == NULL, err = E_PARAM);
 
     memset(ctx, 0u, sizeof(knockwindow_ctx_t));
     memcpy(&ctx->init, init_ctx, sizeof(knockwindow_init_ctx_t));
@@ -113,7 +113,7 @@ ITCM_FUNC void knockwindow_signal_update_callback(knockwindow_ctx_t *ctx, const 
 {
   error_t err;
   timing_base_crankshaft_mode_t crankshaft_mode;
-  const ecu_config_engine_calibration_t *calibration_config;
+  const ecu_config_cylinders_t *topology;
   const timing_base_data_crankshaft_t *crankshaft_data;
   const knockwindow_config_t *config;
   const knockwindow_config_setup_ctx_t *config_setup;
@@ -139,8 +139,8 @@ ITCM_FUNC void knockwindow_signal_update_callback(knockwindow_ctx_t *ctx, const 
     BREAK_IF(config->enabled == false);
 
     crankshaft_mode = timing_base_data->crankshaft.mode;
-    calibration_config = ctx->init.calibration_config;
-    cylinders_count = calibration_config->cylinders.cylinders_count;
+    topology = ctx->init.topology;
+    cylinders_count = topology->cylinders_count;
 
     for(knockwindow_config_setup_t s = 0; s < KNOCKWINDOW_CONFIG_SETUP_MAX; s++) {
       config_setup = &config->setups[s];
@@ -162,7 +162,7 @@ ITCM_FUNC void knockwindow_signal_update_callback(knockwindow_ctx_t *ctx, const 
 
         CONTINUE_IF(cy_config->enabled == false && setup_runtime->cylinder_occupied != cy);
 
-        bank_cy = calibration_config->cylinders.setup.cylinders[cy].bank;
+        bank_cy = topology->setup.cylinders[cy].bank;
         inputs = &runtime->input_banked[bank_cy];
         crankshaft_data = &timing_base_data->sequentialed[TIMING_RUNTIME_CYLINDER_SEQUENTIAL].cylinders[cy].crankshaft_data;
         runtime_cy = &setup_runtime->cylinder[cy];

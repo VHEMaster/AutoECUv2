@@ -228,20 +228,20 @@ ITCM_FUNC error_t timing_calculate_cylinders_positions(timing_base_ctx_t *ctx, b
 {
   error_t err = E_OK;
   timing_base_data_crankshaft_t snapshot;
-  const ecu_config_engine_calibration_t *calibration_config = NULL;
+  const ecu_config_cylinders_t *topology = NULL;
   timing_base_cylinder_sequentialed_cylinder_ctx_t *sequentialed;
   float pos_offset;
   uint32_t prim;
 
-  calibration_config = ctx->init.calibration_config;
+  topology = ctx->init.topology;
 
   prim = EnterCritical();
   snapshot = ctx->data.crankshaft;
   ExitCritical(prim);
 
   if(sequential) {
-    for(ecu_cylinder_t cy = 0; cy < calibration_config->cylinders.cylinders_count; cy++) {
-      pos_offset = calibration_config->cylinders.setup.cylinders[cy].pos_offset;
+    for(ecu_cylinder_t cy = 0; cy < topology->cylinders_count; cy++) {
+      pos_offset = topology->setup.cylinders[cy].pos_offset;
 
       sequentialed = &ctx->data.sequentialed[TIMING_RUNTIME_CYLINDER_SEQUENTIAL].cylinders[cy];
       err = timing_calculate_offset_position_from_snapshot(ctx, &snapshot,
@@ -253,8 +253,8 @@ ITCM_FUNC error_t timing_calculate_cylinders_positions(timing_base_ctx_t *ctx, b
   }
 
   if(semisequential) {
-    for(ecu_cylinder_t cy = 0; cy < calibration_config->cylinders.cylinders_count; cy++) {
-      pos_offset = calibration_config->cylinders.setup.cylinders[cy].pos_offset;
+    for(ecu_cylinder_t cy = 0; cy < topology->cylinders_count; cy++) {
+      pos_offset = topology->setup.cylinders[cy].pos_offset;
 
       sequentialed = &ctx->data.sequentialed[TIMING_RUNTIME_CYLINDER_SEMISEQUENTIAL_DISTRIBUTOR].cylinders[cy];
       err = timing_calculate_offset_position_from_snapshot(ctx, &snapshot,

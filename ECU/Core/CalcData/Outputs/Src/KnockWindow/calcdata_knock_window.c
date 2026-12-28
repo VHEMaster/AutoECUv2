@@ -125,7 +125,7 @@ static error_t knock_window_global_configure(const ecu_core_ctx_t *ctx, ecu_core
   };
   error_t err = E_OK;
 
-  for(ecu_cylinder_t i = 0; i < ctx->calibration->cylinders.cylinders_count; i++) {
+  for(ecu_cylinder_t i = 0; i < ctx->plan_topology->cylinders_count; i++) {
     input.parameter.cylinder.instance = i;
     err = calcdata_builder_input(builder, &input);
     BREAK_IF(err != E_OK);

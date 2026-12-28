@@ -312,6 +312,11 @@ error_t ecu_config_common_init(ecu_core_ctx_t *ctx)
   return err;
 }
 
+void ecu_config_common_invalidate(void)
+{
+  memset(ecu_config_common_ctx.shareable.sources, 0, sizeof(ecu_config_common_ctx.shareable.sources));
+}
+
 STATIC_ASSERT(ECU_COMMON_IO_SCOPE_MAX == ECU_BANK_MAX + 1u, "Common IO bank count");
 
 #define ECU_COMMON_IO_GLOBAL(ROLE, ENTITY, TYPE, FIELD) \
@@ -346,7 +351,7 @@ STATIC_ASSERT(ECU_COMMON_IO_SCOPE_MAX == ECU_BANK_MAX + 1u, "Common IO bank coun
 void ecu_config_common_io_apply(const ecu_core_ctx_t *ctx)
 {
   const ecu_config_io_banked_t *io = &ctx->calibration->io.banked;
-  const uint32_t banks = ctx->calibration->cylinders.banks_count;
+  const uint32_t banks = ctx->plan_topology != NULL ? ctx->plan_topology->banks_count : ctx->runtime.global.topology.banks_count;
   ecu_config_common_io_role_t *roles = ecu_config_common_ctx.shareable.io;
   ecu_config_common_io_role_t *binding;
   uint32_t instance;

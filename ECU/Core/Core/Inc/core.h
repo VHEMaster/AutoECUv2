@@ -32,6 +32,7 @@ typedef struct {
     const ecu_config_global_engine_t *engine_config;
     const ecu_config_engine_calibration_t *calibration;
     ecu_config_engine_runtime_t *runtime_config;
+    const ecu_config_cylinders_t *plan_topology;
     ecu_core_comm_ctx_t comm;
 
     bool initialized;
@@ -51,6 +52,7 @@ void core_loop_slow(void);
 void core_loop_comm(void);
 void core_loop_fast(void);
 
+void core_get_topology(const ecu_config_cylinders_t **p_topology);
 void core_get_instance(ecu_core_ctx_t **p_ctx);
 
 #endif /* CORE_INC_CORE_H_ */

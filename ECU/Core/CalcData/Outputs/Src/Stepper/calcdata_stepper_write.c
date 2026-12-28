@@ -51,7 +51,7 @@ static error_t stepper_write_configure(const ecu_core_ctx_t *ctx, ecu_core_calcd
   error_t err = E_OK;
 
   do {
-    for(ecu_bank_t bank = 0; bank < ctx->calibration->cylinders.banks_count; bank++) {
+    for(ecu_bank_t bank = 0; bank < ctx->plan_topology->banks_count; bank++) {
       input.parameter.bank.instance = bank;
       err = calcdata_builder_input(builder, &input);
       BREAK_IF(err != E_OK);

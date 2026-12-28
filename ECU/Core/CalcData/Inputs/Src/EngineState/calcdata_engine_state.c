@@ -57,7 +57,7 @@ static const ecu_core_calcdata_node_t node_config = {
 static void engine_counts(ecu_core_ctx_t *ctx, const void *userdata)
 {
   const ecu_core_calcdata_instance_t *step = userdata;
-  const ecu_config_cylinders_t *cylinders = &ctx->calibration->cylinders;
+  const ecu_config_cylinders_t *cylinders = &ctx->runtime.global.topology;
 
   calcdata_step_publish(ctx, step, CALCDATA_ENGINE_STATE_OUTPUT_BANKS_COUNT, (ecu_core_runtime_value_ctx_t) {
       .value = cylinders->banks_count,

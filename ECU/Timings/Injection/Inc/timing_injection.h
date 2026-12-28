@@ -81,7 +81,7 @@ typedef struct {
 }injection_runtime_ctx_t;
 
 typedef struct {
-    const ecu_config_engine_calibration_t *calibration_config;
+    const ecu_config_cylinders_t *topology;
 
 }injection_init_ctx_t;
 

@@ -116,7 +116,7 @@ typedef struct {
     ecu_sensor_cmp_t cmp_instances[ECU_SENSOR_CMP_MAX];
     timing_base_signal_update_cb_t signal_update_cb;
     void *signal_update_usrdata;
-    const ecu_config_engine_calibration_t *calibration_config;
+    const ecu_config_cylinders_t *topology;
     ecu_powermoding_cb_funcs_t powermoding_funcs;
 }timing_base_init_ctx_t;
 
@@ -146,6 +146,7 @@ typedef struct {
 
 error_t timing_base_init(timing_base_ctx_t *ctx, const timing_base_init_ctx_t *init_ctx);
 error_t timing_base_configure(timing_base_ctx_t *ctx, const timing_base_config_t *config);
+void timing_base_pulses_clean(timing_base_ctx_t *ctx);
 error_t timing_base_reset(timing_base_ctx_t *ctx);
 
 void timing_base_ckp_signal_update(timing_base_ctx_t *ctx, const ckp_data_t *data, const ckp_diag_t *diag);

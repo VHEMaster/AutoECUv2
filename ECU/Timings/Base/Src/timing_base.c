@@ -14,11 +14,11 @@
 #include "config_timings.h"
 
 OPTIMIZE_FAST
-ITCM_FUNC static void timing_base_pulses_clean(timing_base_ctx_t *ctx)
+ITCM_FUNC void timing_base_pulses_clean(timing_base_ctx_t *ctx)
 {
   ignition_ctx_t *ignition_ctx = ctx->runtime.ignition_ctx;
   injection_ctx_t *injection_ctx = ctx->runtime.injection_ctx;
-  uint32_t cylinders_count = ctx->init.calibration_config->cylinders.cylinders_count;
+  uint32_t cylinders_count = ctx->init.topology->cylinders_count;
   error_t err;
 
   for(ignition_config_group_t gr = 0; gr < IGNITION_CONFIG_GROUP_MAX; gr++) {
@@ -46,7 +46,7 @@ error_t timing_base_init(timing_base_ctx_t *ctx, const timing_base_init_ctx_t *i
 
   do {
     BREAK_IF_ACTION(ctx == NULL || init_ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(init_ctx->calibration_config == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(init_ctx->topology == NULL, err = E_PARAM);
 
     memset(ctx, 0u, sizeof(timing_base_ctx_t));
     memcpy(&ctx->init, init_ctx, sizeof(timing_base_init_ctx_t));
@@ -368,6 +368,8 @@ ITCM_FUNC void timing_base_signal_update_cb(void *usrdata, const timing_base_dat
   do {
     BREAK_IF(ctx->configured == false);
     BREAK_IF(ctx->config.enabled == false);
+
+    BREAK_IF(ctx->init.topology->banks_count == 0);
 
     if(ctx->runtime.configured != true) {
       // TODO: assign proper instance

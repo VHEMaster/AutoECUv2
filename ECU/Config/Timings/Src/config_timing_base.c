@@ -8,6 +8,7 @@
 #include "common.h"
 #include "compiler.h"
 #include "config_timing_base.h"
+#include "core.h"
 #include "config_extern.h"
 #include "config_ckp.h"
 #include "config_cmp.h"
@@ -106,9 +107,7 @@ error_t ecu_timings_base_init(ecu_timing_base_t instance, timing_base_ctx_t *ctx
     }
     BREAK_IF(err != E_OK);
 
-    err = ecu_config_global_get_engine_calibration_config(&timing_ctx->init.calibration_config);
-    BREAK_IF_ACTION(err != E_OK, err = E_FAULT);
-    BREAK_IF_ACTION(timing_ctx->init.calibration_config == NULL, err = E_FAULT);
+    core_get_topology(&timing_ctx->init.topology);
 
     err = timing_base_init(timing_ctx->ctx, &timing_ctx->init);
     BREAK_IF(err != E_OK);

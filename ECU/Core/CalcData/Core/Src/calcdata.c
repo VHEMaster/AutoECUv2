@@ -17,7 +17,6 @@
 #include "calcdata_plan.h"
 #include "calcdata_simulation.h"
 
-static void calcdata_prepare(ecu_core_ctx_t *ctx);
 static void calcdata_inputs_read(ecu_core_ctx_t *ctx);
 static void calcdata_inputs_write(ecu_core_ctx_t *ctx);
 static void calcdata_inputs_read_internal(ecu_core_ctx_t *ctx);
@@ -38,6 +37,7 @@ error_t core_calcdata_init(ecu_core_ctx_t *ctx)
 
 void core_calcdata_loop_slow(ecu_core_ctx_t *ctx)
 {
+  calcdata_plan_check_topology(ctx);
   if(!calcdata_plan_is_ready()) {
     return;
   }
@@ -47,7 +47,6 @@ void core_calcdata_loop_slow(ecu_core_ctx_t *ctx)
 
   TIME_MSMT_START(&time_calcdata);
 
-  calcdata_prepare(ctx);
   ctx->runtime.global.misc.calc_tick = time_now_us();
 
   calcdata_inputs_read(ctx);
@@ -57,12 +56,6 @@ void core_calcdata_loop_slow(ecu_core_ctx_t *ctx)
   calcdata_plan_commit();
 
   TIME_MSMT_STOP(&time_calcdata);
-}
-
-STATIC_INLINE void calcdata_prepare(ecu_core_ctx_t *ctx)
-{
-  ctx->runtime.global.cylinders_count = ctx->calibration->cylinders.cylinders_count;
-  ctx->runtime.global.banks_count = ctx->calibration->cylinders.banks_count;
 }
 
 STATIC_INLINE void calcdata_inputs_read(ecu_core_ctx_t *ctx)

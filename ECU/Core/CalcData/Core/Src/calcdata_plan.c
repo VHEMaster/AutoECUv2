@@ -8,6 +8,7 @@
 #include "calcdata_plan.h"
 #include "calcdata_tables.h"
 #include "calcdata_banked.h"
+#include "calcdata_timings.h"
 #include "config_global.h"
 #include "config_common.h"
 
@@ -35,6 +36,7 @@ static const ecu_core_calcdata_node_get_func_t node_getters[] = {
 };
 
 static BSS_SECTION ecu_core_calcdata_scheduler_t scheduler;
+static BSS_SECTION ecu_config_cylinders_t requested;
 
 static error_t calcdata_plan_register(ecu_core_ctx_t *ctx)
 {
@@ -42,7 +44,7 @@ static error_t calcdata_plan_register(ecu_core_ctx_t *ctx)
 
   do {
     err = calcdata_nodes_register(&scheduler.registry, node_getters, ITEMSOF(node_getters),
-        &ctx->calibration->cylinders);
+        ctx->plan_topology);
     scheduler.diagnostic.location = scheduler.registry.current;
     scheduler.diagnostic.required = scheduler.registry.required;
     scheduler.diagnostic.capacity = scheduler.registry.capacity;
@@ -68,16 +70,24 @@ error_t calcdata_plan_get_diagnostic(const ecu_core_calcdata_diagnostic_t **diag
   return err;
 }
 
-error_t calcdata_plan_configure(ecu_core_ctx_t *ctx)
+static error_t calcdata_plan_build(ecu_core_ctx_t *ctx, const ecu_config_cylinders_t *topology)
 {
-  error_t err = E_OK;
-  ecu_core_runtime_global_instance_parameters_ctx_t *internal;
-  ecu_core_runtime_global_instance_parameters_ctx_t *final;
+  error_t err;
+  uint32_t prim;
 
+  // Remember failed attempts too. Do not rebuild the same invalid graph on every tick.
+  requested = *topology;
+  ctx->plan_topology = topology;
   memset(&scheduler, 0, sizeof(scheduler));
+  ecu_config_common_invalidate();
+  if(ctx->initialized) {
+    core_calcdata_timings_invalidate(ctx);
+  }
+  memset(&ctx->runtime.state, 0, sizeof(ctx->runtime.state));
+  memset(&ctx->runtime.banked, 0, sizeof(ctx->runtime.banked));
+
   do {
-    BREAK_IF_ACTION(ctx == NULL || ctx->calibration == NULL, err = E_PARAM);
-    err = calcdata_tables_reset(ctx->calibration);
+    err = calcdata_tables_reset(ctx->calibration, topology->banks_count);
     BREAK_IF(err != E_OK);
 
     err = calcdata_plan_register(ctx);
@@ -87,26 +97,41 @@ error_t calcdata_plan_configure(ecu_core_ctx_t *ctx)
     err = calcdata_scheduler_build(ctx, &scheduler);
     BREAK_IF(err != E_OK);
 
-    for(ecu_calcdata_type_t type = 0; type < ECU_CALCDATA_TYPE_MAX; type++) {
-      for(uint32_t j = 0; j < ECU_ENTITY_INSTANCE_MAX; j++) {
-        internal = &ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL].calcdata[type][j];
-        final = &ctx->runtime.global.parameters.calcdata[type][j];
-        for(uint32_t i = 0; i < final->count[ECU_COMMON_READ]; i++) {
-          internal->params[ECU_COMMON_READ][i].valid = false;
-          final->params[ECU_COMMON_READ][i].valid = false;
-        }
-      }
-    }
-    ctx->runtime.banked.banked_initialized = false;
     core_calcdata_banked_apply(ctx);
-    memset(&ctx->runtime.banked.source, 0, sizeof(ctx->runtime.banked.source));
-    calcdata_virtual_prepare_write(ctx);
-    memset(&ctx->runtime.state, 0, sizeof(ctx->runtime.state));
     ctx->runtime.state.global.calc_tick_last = time_now_us();
+
+    prim = EnterCritical();
+    ctx->runtime.global.topology = *topology;
+    ExitCritical(prim);
   } while(0);
 
+  ctx->plan_topology = &ctx->runtime.global.topology;
+  if(err != E_OK) {
+    scheduler.plan.items = NULL;
+    ecu_config_common_io_apply(ctx);
+  }
   scheduler.diagnostic.error = err;
   return err;
+}
+
+error_t calcdata_plan_configure(ecu_core_ctx_t *ctx)
+{
+  ecu_config_cylinders_t topology;
+
+  RETURN_IF(ctx == NULL || ctx->calibration == NULL, E_PARAM);
+  topology = ctx->calibration->cylinders;
+
+  return calcdata_plan_build(ctx, &topology);
+}
+
+void calcdata_plan_check_topology(ecu_core_ctx_t *ctx)
+{
+  const ecu_config_cylinders_t topology = ctx->calibration->cylinders;
+
+  if(topology.banks_count != requested.banks_count || topology.cylinders_count != requested.cylinders_count ||
+      memcmp(&topology.setup, &requested.setup, sizeof(topology.setup)) != 0) {
+    (void)calcdata_plan_build(ctx, &topology);
+  }
 }
 
 void calcdata_plan_process(ecu_core_ctx_t *ctx)

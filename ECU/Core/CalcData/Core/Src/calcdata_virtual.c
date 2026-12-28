@@ -124,38 +124,6 @@ void calcdata_virtual_read(ecu_core_ctx_t *ctx)
   calcdata_virtual_read_timings(ctx);
 }
 
-#define CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, TYPEUPPERCASE, typelowercase, INSTUPPERCASE, instlowercase) \
-{ \
-  for(ecu_##typelowercase##_##instlowercase##_t i = 0; ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_WRITE_PARAM_MAX > 0 && i < ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_MAX; i++) { \
-    params = internal->typelowercase##s[ECU_##TYPEUPPERCASE##_TYPE_##INSTUPPERCASE][i].params[ECU_COMMON_WRITE]; \
-    for(ecu_runtime_param_index_t p = 0; p < ECU_##TYPEUPPERCASE##_##INSTUPPERCASE##_WRITE_PARAM_MAX; p++) { \
-      params[p].valid = false; \
-    } \
-  } \
-}
-
-void calcdata_virtual_prepare_write(ecu_core_ctx_t *ctx)
-{
-  ecu_core_runtime_global_parameters_ctx_t *internal = &ctx->runtime.global.parameters_virtual[ECU_CORE_RUNTIME_PARAMS_VIRT_SOURCE_INTERNAL];
-  ecu_core_runtime_value_ctx_t *params;
-
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, DEVICE, device, WBO2, wbo2);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, DEVICE, device, STEPPER, stepper);
-
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, MODULE, module, ETC, etc);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, MODULE, module, VVT, vvt);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, MODULE, module, COOLINGFAN, coolingfan);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, MODULE, module, IGNPOWER, ignpower);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, MODULE, module, WGCV, wgcv);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, MODULE, module, GENERAL_INPUT, general_input);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, MODULE, module, GENERAL_OUTPUT, general_output);
-
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, TIMING, timing, IGNITION, ignition);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, TIMING, timing, INJECTION, injection);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, TIMING, timing, KNOCKWINDOW, knockwindow);
-  CALCDATA_VIRTUAL_INVALIDATE_WRITE(internal, params, TIMING, timing, CYBALANCE, cybalance);
-}
-
 void calcdata_virtual_write(ecu_core_ctx_t *ctx)
 {
   calcdata_virtual_write_timings(ctx);

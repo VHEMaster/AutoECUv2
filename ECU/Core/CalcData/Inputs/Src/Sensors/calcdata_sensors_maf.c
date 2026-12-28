@@ -81,7 +81,7 @@ static error_t sensor_maf_configure(const ecu_core_ctx_t *ctx, ecu_core_calcdata
     BREAK_IF(!step->inputs_count);
 
     // A global MAF and banks mapped to the same channel both share one measurement.
-    for(ecu_bank_t i = 0; i < ctx->calibration->cylinders.banks_count; i++) {
+    for(ecu_bank_t i = 0; i < ctx->plan_topology->banks_count; i++) {
       CONTINUE_IF(i == bank);
       err = calcdata_resolve(ctx, i, ECU_CYLINDER_MAX, &ref, &binding);
       if(err == E_NOTRDY) {

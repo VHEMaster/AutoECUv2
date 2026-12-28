@@ -10,6 +10,7 @@
 
 #include "calcdata.h"
 
+void core_calcdata_timings_invalidate(ecu_core_ctx_t *ctx);
 void core_calcdata_timings_read(ecu_core_ctx_t *ctx);
 void core_calcdata_timings_write(ecu_core_ctx_t *ctx);
 

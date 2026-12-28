@@ -19,7 +19,7 @@ error_t injection_init(injection_ctx_t *ctx, const injection_init_ctx_t *init_ct
 
   do {
     BREAK_IF_ACTION(ctx == NULL || init_ctx == NULL, err = E_PARAM);
-    BREAK_IF_ACTION(init_ctx->calibration_config == NULL, err = E_PARAM);
+    BREAK_IF_ACTION(init_ctx->topology == NULL, err = E_PARAM);
 
     memset(ctx, 0u, sizeof(injection_ctx_t));
     memcpy(&ctx->init, init_ctx, sizeof(injection_init_ctx_t));
@@ -302,7 +302,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
   const injection_config_group_setup_t *group_config;
   const injection_config_group_cylinder_setup_t *cy_config;
   const timing_base_data_crankshaft_t *crankshaft;
-  const ecu_config_engine_calibration_t *calibration_config;
+  const ecu_config_cylinders_t *topology;
   const timing_base_data_crankshaft_t *crankshaft_data_cy;
 
   float signal_prepare_advance;
@@ -403,13 +403,13 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
     ctx->signal_handle_last = now;
     BREAK_IF(last == 0);
 
-    calibration_config = ctx->init.calibration_config;
+    topology = ctx->init.topology;
     config = &ctx->config;
     runtime = &ctx->runtime;
     crankshaft = &timing_base_data->crankshaft;
 
-    banks_count = calibration_config->cylinders.banks_count;
-    cylinders_count = calibration_config->cylinders.cylinders_count;
+    banks_count = topology->banks_count;
+    cylinders_count = topology->cylinders_count;
 
     banks_count_r = 1.0f / banks_count;
 
@@ -574,7 +574,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
             }
 
             for(ecu_cylinder_t cy = 0; cy < cylinders_count; cy++) {
-              bank_cy = calibration_config->cylinders.setup.cylinders[cy].bank;
+              bank_cy = topology->setup.cylinders[cy].bank;
               injection_mass_us_gr = performance_gr_b[bank_cy];
               injection_mass_gr = input_injection_mass_b[bank_cy] * runtime->fuel_factor[cy];
 
@@ -685,8 +685,8 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
 
                     injection_phase_cy_add = cy_config->phase_add;
 
-                    cy_opposite = calibration_config->cylinders.setup.cylinders[cy].cy_opposed;
-                    if(cy_opposite < ECU_CYLINDER_MAX && cy != cy_opposite &&
+                    cy_opposite = topology->setup.cylinders[cy].cy_opposed;
+                    if(cy_opposite < cylinders_count && cy != cy_opposite &&
                         sequentialed_mode_cy == TIMING_RUNTIME_CYLINDER_SEMISEQUENTIAL_DISTRIBUTOR) {
                       if(cy_opposite > cy && !group_config->cylinders[cy_opposite].disabled) {
                         injection_phase_cy_add = MIN(injection_phase_cy_add, group_config->cylinders[cy_opposite].phase_add);
@@ -711,7 +711,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                       }
                     }
 
-                    bank_cy = calibration_config->cylinders.setup.cylinders[cy].bank;
+                    bank_cy = topology->setup.cylinders[cy].bank;
                     injection_phase_cy = injection_phase_gr_b[bank_cy] + injection_phase_cy_add;
                     crankshaft_data_cy = &timing_base_data->sequentialed[sequentialed_mode_cy].cylinders[cy].crankshaft_data;
                     position_cy = crankshaft_data_cy->sensor_data.current_position;
@@ -869,7 +869,7 @@ ITCM_FUNC void injection_signal_update_callback(injection_ctx_t *ctx, const timi
                               timing_position_clamp(injection_phase_gr_b[bank_cy] +
                                   injection_phase_cy_add -
                                   crankshaft->sensor_data.current.position -
-                                  calibration_config->cylinders.setup.cylinders[cy].pos_offset,
+                                  topology->setup.cylinders[cy].pos_offset,
                                   true, &phase_distance);
 
                               if(fabsf(phase_distance) < 90.0f) {

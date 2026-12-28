@@ -121,7 +121,7 @@ static void air_charge(ecu_core_ctx_t *ctx, const void *userdata)
         } else if(source->iat_influence.direct_type == CALCDATA_IAT_DIRECT_INFLUENCE_TYPE_TABLE && factor->valid) {
           density *= factor->value;
         }
-        result.value = ve->value * density * (ctx->calibration->cylinders.setup.engine_displacement / ctx->runtime.global.cylinders_count);
+        result.value = ve->value * density * (ctx->runtime.global.topology.setup.engine_displacement / ctx->runtime.global.topology.cylinders_count);
         result.valid = true;
         break;
       }

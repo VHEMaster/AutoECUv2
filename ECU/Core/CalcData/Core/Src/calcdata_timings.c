@@ -66,6 +66,19 @@ static void calcdata_timing_read_base(ecu_core_ctx_t *ctx, void *userdata)
   params[ECU_TIMING_BASE_READ_PARAM_REVS_COUNT].valid = ready;
 }
 
+void core_calcdata_timings_invalidate(ecu_core_ctx_t *ctx)
+{
+  timing_base_ctx_t *base;
+
+  // Stop CKP callbacks before clearing pulses for the outgoing cylinders.
+  ctx->runtime.global.topology.banks_count = 0;
+  if(ecu_timings_get_base_ctx(ECU_TIMING_BASE_1, &base) == E_OK && base != NULL && base->runtime.configured) {
+    timing_base_pulses_clean(base);
+  }
+  core_calcdata_timings_write(ctx);
+  memset(&ctx->runtime.global.topology, 0, sizeof(ctx->runtime.global.topology));
+}
+
 void core_calcdata_timings_read(ecu_core_ctx_t *ctx)
 {
   const ecu_core_calcdata_timing_ctx_t *timing_ctx;
@@ -125,7 +138,7 @@ static void calcdata_timing_read_ignition(ecu_core_ctx_t *ctx, void *userdata)
   for(int i = 0; i < IGNITION_CONFIG_GROUP_MAX; i++) {
     runtime_gr = &dst_ctx->groups[i];
     param_index_base_gr = ECU_TIMING_IGNITION_READ_PARAM_GR1_START + ((ECU_TIMING_IGNITION_READ_PARAM_GR1_END - ECU_TIMING_IGNITION_READ_PARAM_GR1_START + 1) * i);
-    for(ecu_cylinder_t cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
+    for(ecu_cylinder_t cy = 0; cy < ctx->runtime.global.topology.cylinders_count; cy++) {
       runtime_cy = &runtime_gr->cylinders[cy];
       param_index_base_gr_cy = param_index_base_gr + ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_START + ((ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_END - ECU_TIMING_IGNITION_READ_PARAM_GR1_CY1_START + 1) * cy);
 
@@ -206,7 +219,7 @@ static void calcdata_timing_read_injection(ecu_core_ctx_t *ctx, void *userdata)
 
     for(ecu_bank_t b = 0; b < ECU_BANK_MAX; b++) {
       param_index_base_b = param_index_base + ECU_TIMING_INJECTION_READ_PARAM_GR1_B1_START + ((ECU_TIMING_INJECTION_READ_PARAM_GR1_B1_END - ECU_TIMING_INJECTION_READ_PARAM_GR1_B1_START + 1) * b);
-      valid = dst_ctx->groups[i].initialized && b < ctx->calibration->cylinders.banks_count;
+      valid = dst_ctx->groups[i].initialized && b < ctx->runtime.global.topology.banks_count;
 
       param_index = param_index_base_b + ECU_TIMING_INJECTION_READ_PARAM_GR1_B1_PERFORMANCE_CALC_STRATEGY - ECU_TIMING_INJECTION_READ_PARAM_GR1_B1_START;
       params_rd_ctx[param_index].value = dst_ctx->groups[i].performance_calc_strategy_banked[b];
@@ -217,7 +230,7 @@ static void calcdata_timing_read_injection(ecu_core_ctx_t *ctx, void *userdata)
       params_rd_ctx[param_index].valid = valid;
     }
 
-    for(ecu_cylinder_t cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
+    for(ecu_cylinder_t cy = 0; cy < ctx->runtime.global.topology.cylinders_count; cy++) {
       runtime_cy = &dst_ctx->groups[i].cylinders[cy];
       param_index_base_cy = param_index_base + ECU_TIMING_INJECTION_READ_PARAM_GR1_CY1_START + ((ECU_TIMING_INJECTION_READ_PARAM_GR1_CY1_END - ECU_TIMING_INJECTION_READ_PARAM_GR1_CY1_START + 1) * cy);
 
@@ -254,7 +267,7 @@ static void calcdata_timing_read_cybalance(ecu_core_ctx_t *ctx, void *userdata)
     BREAKPOINT(0);
   }
 
-  for(ecu_cylinder_t cy = 0; cy < ECU_CYLINDER_MAX; cy++) {
+  for(ecu_cylinder_t cy = 0; cy < ctx->runtime.global.topology.cylinders_count; cy++) {
     param_index_base_cy = ECU_TIMING_CYBALANCE_READ_PARAM_CY1_START + ((ECU_TIMING_CYBALANCE_READ_PARAM_CY1_END - ECU_TIMING_CYBALANCE_READ_PARAM_CY1_START + 1) * cy);
 
     param_index = param_index_base_cy + ECU_TIMING_CYBALANCE_READ_PARAM_CY1_BALANCE - ECU_TIMING_CYBALANCE_READ_PARAM_CY1_START;
@@ -314,7 +327,7 @@ static void calcdata_timing_write_ignition(ecu_core_ctx_t *ctx, void *userdata)
     }
     input_ctx->ignition_advance.valid = params_wr_ctx[param_index].valid;
   }
-  for(ecu_cylinder_t cy = 0; cy < ctx->runtime.global.cylinders_count; cy++) {
+  for(ecu_cylinder_t cy = 0; cy < ctx->runtime.global.topology.cylinders_count; cy++) {
     dst_ctx->advance_additive[cy] = ecu_get_value_safe(&params_wr_ctx[ECU_TIMING_IGNITION_WRITE_PARAM_CY1_ADVANCE_ADDITIVE + cy], 0.0f);
   }
 }
@@ -371,7 +384,7 @@ static void calcdata_timing_write_injection(ecu_core_ctx_t *ctx, void *userdata)
     param_index = param_index_base + ECU_TIMING_INJECTION_WRITE_PARAM_B1_FUEL_TEMPERATURE - ECU_TIMING_INJECTION_WRITE_PARAM_B1_START;
     input_ctx->fuel_temperatures[ECU_CONFIG_IO_FTS_PRIMARY] = params_wr_ctx[param_index];
   }
-  for(ecu_cylinder_t cy = 0; cy < ctx->runtime.global.cylinders_count; cy++) {
+  for(ecu_cylinder_t cy = 0; cy < ctx->runtime.global.topology.cylinders_count; cy++) {
     dst_ctx->fuel_factor[cy] = ecu_get_value_safe(&params_wr_ctx[ECU_TIMING_INJECTION_WRITE_PARAM_CY1_FUEL_FACTOR + cy], 1.0f);
   }
 }

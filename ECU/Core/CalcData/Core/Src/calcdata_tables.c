@@ -417,7 +417,7 @@ static error_t table_multimap(const ecu_config_tables_t *tables, const ecu_confi
   return err;
 }
 
-error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
+error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal, uint32_t banks_count)
 {
   const ecu_config_calcdata_t *config = &cal->calcdata;
   const ecu_config_calcdata_table_t *table;
@@ -457,7 +457,7 @@ error_t calcdata_tables_reset(const ecu_config_engine_calibration_t *cal)
     }
     BREAK_IF(err != E_OK);
 
-    tables_ctx.share_common = cal->cylinders.banks_count > 1;
+    tables_ctx.share_common = banks_count > 1;
     tables_ctx.multimap_count = config->multimaps_count;
     __atomic_store_n(&tables_ctx.active_multimap, CALCDATA_MULTIMAP_BASE, __ATOMIC_RELEASE);
     __atomic_store_n(&tables_ctx.requested_multimap, CALCDATA_MULTIMAP_BASE, __ATOMIC_RELEASE);
