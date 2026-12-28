@@ -440,3 +440,34 @@ ITCM_FUNC float math_interpolate_1d_direct(float value, const float *input, cons
 
   return result;
 }
+
+uint32_t math_interpolate_1d_window(const sMathInterpolateInput *input, float threshold, uint32_t indexes[2])
+{
+  uint32_t count = 0;
+
+  if(input->mult < 0.0f || input->mult > 1.0f || threshold < 0.0f || threshold > 1.0f)
+    return 0;
+
+  if(1.0f - input->mult >= threshold)
+    indexes[count++] = input->indexes[0];
+  if(input->mult >= threshold && (!count || input->indexes[1] != indexes[0]))
+    indexes[count++] = input->indexes[1];
+
+  return count;
+}
+
+uint32_t math_interpolate_2d_window(const sMathInterpolateInput *input_x, const sMathInterpolateInput *input_y,
+    uint32_t x_size, float threshold, uint32_t indexes[4])
+{
+  uint32_t x[2], y[2];
+  uint32_t nx = math_interpolate_1d_window(input_x, threshold, x);
+  uint32_t ny = math_interpolate_1d_window(input_y, threshold, y);
+  uint32_t count = 0;
+
+  for(uint32_t j = 0; j < ny; j++) {
+    for(uint32_t i = 0; i < nx; i++)
+      indexes[count++] = y[j] * x_size + x[i];
+  }
+
+  return count;
+}

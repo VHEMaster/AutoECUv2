@@ -24,6 +24,10 @@ typedef struct {
 #define math_interpolate_1d(x,y) math_interpolate_1d_nolimit(x,y)
 #define math_interpolate_2d(x,y,a,b) math_interpolate_2d_nolimit(x,y,a,b)
 
+uint32_t math_interpolate_1d_window(const sMathInterpolateInput *input, float threshold, uint32_t indexes[2]);
+uint32_t math_interpolate_2d_window(const sMathInterpolateInput *input_x, const sMathInterpolateInput *input_y,
+    uint32_t x_size, float threshold, uint32_t indexes[4]);
+
 void math_interpolate_test(void);
 
 sMathInterpolateInput math_interpolate_input(float value, const float *table, uint32_t size);
