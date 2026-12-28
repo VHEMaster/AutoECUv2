@@ -134,6 +134,14 @@ void ecu_storage_status(ecu_storage_status_t *status)
 
 static bool storage_select(uint32_t type, ecu_storage_scope_t scope, const void *page, uint32_t size)
 {
+  const ecu_config_storage_t *config = sections[FLASH_SECTION_TYPE_STORAGE].config->data_ptr;
+
+  if(scope == ECU_STORAGE_SHUTDOWN) {
+    if(storage.status.applied && (type == BASE_SECTION || type == ADAPTATION_SECTION)) {
+      return config->save_applied_calibrations_on_shutdown;
+    }
+    return type == ADAPTATION_SECTION ? config->save_adaptations_on_shutdown : config->save_configuration_on_shutdown;
+  }
   if(scope == ECU_STORAGE_PAGE) {
     return storage_instances(&sections[type], page, size) != 0;
   }

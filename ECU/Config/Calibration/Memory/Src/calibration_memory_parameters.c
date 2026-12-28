@@ -28,6 +28,9 @@ extern ecu_config_global_engine_t ecu_config_global_engine;
     .size = sizeof(ecu_config_global_engine.member)
 
 static const ecu_calibration_parameter_page_t pages[ECU_CALIBRATION_PARAMETER_MAX] = {
+    [ECU_CALIBRATION_PARAMETER_STORAGE] = {
+        PARAMETER_PAGE_DATA(calibration.storage),
+    },
     [ECU_CALIBRATION_PARAMETER_ENGINE] = {
         PARAMETER_PAGE_DATA(calibration.cylinders),
     },

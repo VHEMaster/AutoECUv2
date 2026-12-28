@@ -62,11 +62,19 @@ typedef struct {
 }ecu_config_engine_timings_t;
 
 typedef struct {
+    uint32_t save_adaptations_on_shutdown;
+    uint32_t save_configuration_on_shutdown;
+    uint32_t save_applied_calibrations_on_shutdown;
+    uint32_t reserved[5];
+}ecu_config_storage_t ALIGNED_CACHE;
+
+typedef struct {
     ecu_config_data_identification_t id;
     ecu_config_io_t io;
     ecu_config_powermoding_t powermoding;
     ecu_config_cylinders_t cylinders;
     ecu_config_calcdata_t calcdata;
+    ecu_config_storage_t storage;
     ecu_config_tables_t tables;
 
 }ecu_config_engine_calibration_t;

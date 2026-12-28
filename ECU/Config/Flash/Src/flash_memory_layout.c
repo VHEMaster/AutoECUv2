@@ -935,6 +935,13 @@ static const flash_mem_layout_section_info_t flash_mem_layout_sections[] = {
     },
 
     {
+        .section_type = FLASH_SECTION_TYPE_STORAGE,
+        .section_length = ECU_FLASH_SECTOR_SIZE,
+        .block_index = 12,
+        .sector_index = 9,
+    },
+
+    {
         .section_type = FLASH_SECTION_TYPE_CALIBRATION_TABLES,
         .section_length = ECU_FLASH_BLOCK_SIZE_128K,
         .block_index = 13,

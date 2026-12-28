@@ -571,6 +571,18 @@ static const ecu_config_device_config_t ecu_config_global_timing_config[ECU_CONF
     },
 };
 
+static error_t storage_default_config(ecu_index_type_t index, void *data)
+{
+  ecu_config_storage_t *config = data;
+
+  RETURN_IF(index != 0 || config == NULL, E_PARAM);
+  *config = (ecu_config_storage_t){
+      .save_adaptations_on_shutdown = true,
+  };
+
+  return E_OK;
+}
+
 static const ecu_config_generic_config_t ecu_config_global_calibration_config[ECU_CONFIG_CALIB_TYPE_ALL] = {
     [ECU_CONFIG_CALIB_TYPE_ID] = {
         .flash_section_type = FLASH_SECTION_TYPE_ID,
@@ -639,6 +651,18 @@ static const ecu_config_generic_config_t ecu_config_global_calibration_config[EC
                 .version = ECU_CONFIG_CALCDATA_VERSION_V1,
                 .size = sizeof(ecu_config_calcdata_v1_t),
                 .translate_func = NULL,
+            }
+        },
+    },
+    [ECU_CONFIG_CALIB_TYPE_STORAGE] = {
+        .flash_section_type = FLASH_SECTION_TYPE_STORAGE,
+        .get_default_cfg_func = storage_default_config,
+        .data_ptr = &ecu_config_global_engine.calibration.storage,
+        .data_size = sizeof(ecu_config_storage_t),
+        .versions_count = 1,
+        .versions = {
+            [0] = {
+                .size = sizeof(ecu_config_storage_t),
             }
         },
     },
